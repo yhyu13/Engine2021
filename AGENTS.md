@@ -52,6 +52,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Config: `./scripts/validate-config.py engine-config.json`.
 - Asset cache: `./scripts/asset-cache.py <dir> [--verify]`.
 - Package: `./scripts/package.sh debug [--list]` -> `dist/*.tar.gz`.
+- Licenses: `./scripts/license-report.py [--json] [--strict]`.
 - Tooling tests: `./scripts/test-tooling.sh`.
 - Task flow: `./scripts/task-branch.sh T-042 entity-spawn [--dry-run]`,
   `./scripts/pr-body.sh T-042 "summary"`.

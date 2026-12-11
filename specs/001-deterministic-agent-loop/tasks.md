@@ -257,6 +257,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   test-package.sh extracts outside the repo and the packaged app answers a
   handshake, hashes 57 entities and quits cleanly.
 
+- [x] **T-070** License report (AF-081): license-report.py scans 17 known
+  dependencies for LICENSE/COPYING files, flags missing ones, supports --json
+  and --strict. Done: 13 found, 4 missing (Lua540, Remotery, FMOD, minizip).
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

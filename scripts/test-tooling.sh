@@ -56,6 +56,16 @@ r = json.load(open(sys.argv[1])); assert r["updated"] == 1, r
 PY
 echo "PASS: asset cache hit/miss/update"
 
+"$ROOT/scripts/license-report.py" --json >"$TMP/licenses.json"
+python3 - "$TMP/licenses.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+assert len(r["dependencies"]) == 17, r
+found = [d for d in r["dependencies"] if d["status"] == "found"]
+assert len(found) >= 10, len(found)
+PY
+echo "PASS: license report"
+
 "$ROOT/scripts/convention-check.sh" >/dev/null
 echo "PASS: conventions"
 echo "TOOLING: PASS"

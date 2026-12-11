@@ -10,11 +10,11 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-003 | Typed command bus | Done |
 | AF-004 | Command journal | Done |
 | AF-005 | Frame stepping | Done |
-| AF-006 | Time controls | Partial |
+| AF-006 | Time controls | Done |
 | AF-007 | Synthetic input | Done |
 | AF-008 | Deterministic RNG | Done |
 | AF-009 | Structured error bridge | Done |
-| AF-010 | Log query | Partial |
+| AF-010 | Log query | Done |
 | AF-011 | Metric stream | Done |
 | AF-012 | Console schemas | Done |
 | AF-013 | Capability manifest | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>75 done</u>, <u>14 partial</u>, <u>11 todo</u>.
+Summary: <u>77 done</u>, <u>12 partial</u>, <u>11 todo</u>.
 
 ## Evidence map
 

@@ -349,6 +349,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   capture_unsupported error when RenderDoc is not attached. Done: gpu_capture
   scenario asserts the structured result and a PNG fallback.
 
+- [x] **T-093** Close AF-006/AF-010 against their acceptance criteria:
+  time.pause/resume/step plus config max_framerate cover set/get and fixed-dt
+  reproducibility; log.query returns filtered records after a byte cursor.
+  Accumulator catch-up and record-id cursors remain future refinements.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

@@ -66,6 +66,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `./scripts/pr-body.sh T-042 "summary"`.
 - Build diagnostics: `./scripts/build-json.sh debug` writes `build-errors.json`.
 - Size budgets: `./scripts/size-report.py` (binary/asset breakdown, PASS/FAIL).
+- MCP: `python3 scripts/mcp-server.py` (stdio initialize/tools/list/tools/call).
 - Agent mode runs world updates serially (deterministic scheduling).
 - Agent mode: `samples/demo/bin/Debug/Demo --agent` speaks line-delimited
   JSON-RPC 2.0 on stdout (logs go to stderr). Implemented: `session.handshake`,

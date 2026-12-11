@@ -341,6 +341,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   all LightCom intensity multipliers; light.intensity edits one. Done: lighting
   scenario darkens the scene by 34% of pixels and restores day.
 
+- [x] **T-091** MCP stdio server (AF-002): mcp-server.py bridges initialize,
+  tools/list and tools/call to one agent process. Done: test-mcp.py exposes 77
+  tools and calls scene.hash.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

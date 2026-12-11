@@ -6,7 +6,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | ID | Feature | Status |
 |---|---|---|
 | AF-001 | Agent daemon mode | Done |
-| AF-002 | MCP server | Partial |
+| AF-002 | MCP server | Done |
 | AF-003 | Typed command bus | Done |
 | AF-004 | Command journal | Done |
 | AF-005 | Frame stepping | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>73 done</u>, <u>15 partial</u>, <u>12 todo</u>.
+Summary: <u>74 done</u>, <u>14 partial</u>, <u>12 todo</u>.
 
 ## Evidence map
 

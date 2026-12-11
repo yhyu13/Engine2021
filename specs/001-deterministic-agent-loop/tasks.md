@@ -188,6 +188,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   validated against tasks.md; `--dry-run` prints the branch; PR body links the
   task and test commands. No issue-tracker/PR creation yet.
 
+- [x] **T-054** Frame stats (AF-067): renderer draw-call and instance counters
+  exposed by metrics.snapshot. Done: stats scenario shows 17 -> 107 draw calls
+  after one step, 6 instance draws.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

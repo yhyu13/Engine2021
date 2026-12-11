@@ -12,6 +12,15 @@ namespace longmarch
 		NONCOPYABLE(RendererAPI);
 		RendererAPI() = default;
 
+		// Cumulative draw statistics for agent metrics (AF-067).
+		inline static std::atomic<std::uint64_t> s_drawCalls{ 0 };
+		inline static std::atomic<std::uint64_t> s_instanceDraws{ 0 };
+		static void ResetDrawStats()
+		{
+			s_drawCalls.store(0);
+			s_instanceDraws.store(0);
+		}
+
 		enum class API : uint8_t
 		{
 			None = 0, 

@@ -1,0 +1,9 @@
+{
+  "name": "stats",
+  "steps": [
+    {"tool": "metrics.snapshot", "save": "m0"},
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "metrics.snapshot", "expect": {"path": "draw_calls", "op": "gt", "ref": "m0.draw_calls"}},
+    {"tool": "metrics.snapshot", "expect": {"path": "draw_calls", "op": "gt", "value": 0}}
+  ]
+}

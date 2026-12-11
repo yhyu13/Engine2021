@@ -72,6 +72,7 @@ namespace longmarch
 
 	void OpenGLRendererAPI::DrawTriangleIndexed(const std::shared_ptr<VertexArray>& vertexArray)
 	{
+		++RendererAPI::s_drawCalls;
 		GLenum indexFormat;
 		size_t elementSize = vertexArray->GetIndexBuffer()->GetElementSize();
 		switch (elementSize)
@@ -94,6 +95,7 @@ namespace longmarch
 
 	void OpenGLRendererAPI::DrawLineIndexed(const std::shared_ptr<VertexArray>& vertexArray)
 	{
+		++RendererAPI::s_drawCalls;
 		GLenum indexFormat;
 		size_t elementSize = vertexArray->GetIndexBuffer()->GetElementSize();
 		switch (elementSize)
@@ -116,6 +118,8 @@ namespace longmarch
 
 	void OpenGLRendererAPI::DrawTriangleIndexedInstanced(const std::shared_ptr<VertexArray>& vertexArray, uint32_t count)
 	{
+		++RendererAPI::s_drawCalls;
+		RendererAPI::s_instanceDraws += count;
 		GLenum indexFormat;
 		size_t elementSize = vertexArray->GetIndexBuffer()->GetElementSize();
 		switch (elementSize)
@@ -138,6 +142,8 @@ namespace longmarch
 
 	void OpenGLRendererAPI::DrawLineIndexedInstanced(const std::shared_ptr<VertexArray>& vertexArray, uint32_t count)
 	{
+		++RendererAPI::s_drawCalls;
+		RendererAPI::s_instanceDraws += count;
 		GLenum indexFormat;
 		size_t elementSize = vertexArray->GetIndexBuffer()->GetElementSize();
 		switch (elementSize)
@@ -160,6 +166,7 @@ namespace longmarch
 
 	void OpenGLRendererAPI::MultiDrawTriangleIndexedIndirect(const std::shared_ptr<VertexArray>& vertexArray, const std::shared_ptr<IndexedIndirectCommandBuffer>& commandBuffer)
 	{
+		++RendererAPI::s_drawCalls;
 		GLenum indexFormat;
 		size_t elementSize = vertexArray->GetIndexBuffer()->GetElementSize();
 		switch (elementSize)

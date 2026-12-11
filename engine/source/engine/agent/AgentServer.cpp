@@ -12,6 +12,7 @@
 #include "engine/core/utility/RngService.h"
 #include "engine/input/InputManager.h"
 #include "engine/renderer/Renderer3D.h"
+#include "engine/renderer/RendererAPI.h"
 #include "engine/ecs/components/PerspectiveCameraCom.h"
 #include "engine/ecs/components/IDNameCom.h"
 #include "engine/ecs/components/3d/Transform3DCom.h"
@@ -1226,6 +1227,8 @@ namespace longmarch
 			result["allocated_bytes"] = Json::Value::UInt64(MemoryManager::GetCurrentManagedMemory());
 			result["world_updates"] = Json::Value::UInt64(
 				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->GetUpdateCount() : 0);
+			result["draw_calls"] = Json::Value::UInt64(RendererAPI::s_drawCalls.load());
+			result["instance_draws"] = Json::Value::UInt64(RendererAPI::s_instanceDraws.load());
 			WriteResponse(id, result);
 			AfterCompleted();
 			return;

@@ -47,6 +47,9 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Known gaps: silent audio, no hot-reload watcher, Remotery disabled on Linux.
   Details: `DOC/linux/PORTING.md`.
 - Environment check: `./scripts/doctor.sh` (PASS/FAIL table).
+- Conventions: `./scripts/convention-check.sh` (docs, script hygiene, counts).
+- Task flow: `./scripts/task-branch.sh T-042 entity-spawn [--dry-run]`,
+  `./scripts/pr-body.sh T-042 "summary"`.
 - Build diagnostics: `./scripts/build-json.sh debug` writes `build-errors.json`.
 - Size budgets: `./scripts/size-report.py` (binary/asset breakdown, PASS/FAIL).
 - Agent mode: `samples/demo/bin/Debug/Demo --agent` speaks line-delimited

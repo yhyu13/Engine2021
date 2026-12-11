@@ -181,6 +181,13 @@ Each task ends with a runnable check; "Done" means the check passed.
   from/to diffs and atomic apply. Done: proposals scenario leaves the hash
   unchanged until apply, then changes it; re-apply returns not found.
 
+- [x] **T-052** Convention checker (AF-099): required docs, executable
+  shebang scripts, AGENTS entry points, API row count, task count. Done:
+  `scripts/convention-check.sh` PASS (51 tasks, 53 tool rows).
+- [x] **T-053** Task branch + PR body helpers (AF-098 partial): task id is
+  validated against tasks.md; `--dry-run` prints the branch; PR body links the
+  task and test commands. No issue-tracker/PR creation yet.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

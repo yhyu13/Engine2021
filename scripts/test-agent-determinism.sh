@@ -39,6 +39,7 @@ for n in 1 2; do
   timeout 120 ./run-linux.sh --agent <"$REQ" >"${!out_var}" 2>"$ERR" || {
     echo "FAIL: run $n exited non-zero"; tail -20 "$ERR"; exit 1
   }
+  sleep 2  # let GLFW/X tear down before the next process
 done
 
 A="$(extract "$OUT1")"

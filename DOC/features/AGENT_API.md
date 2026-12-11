@@ -1,0 +1,63 @@
+# Agent API (Wave 1)
+
+Engine2021 speaks line-delimited JSON-RPC 2.0 on stdout when started as
+`Demo --agent`. Engine logs move to stderr so stdout stays machine-readable.
+One JSON object per line; requests may be pipelined. Mutating calls accept an
+optional `idempotency_key` and are recorded in the command journal.
+
+Error objects always contain: `code`, `message`, `hint`, `doc` (plus `file`
+and `line` where the engine can supply them).
+
+## Tools
+
+| Tool | Tier | Params | Returns |
+|---|---|---|---|
+| `session.handshake` | read | – | protocol/schema version, engine, capabilities |
+| `tools.list` | read | – | tool descriptors + input schemas |
+| `schema.components` | read | – | component names, fields, types, defaults |
+| `scene.hash` | read | – | `hash`, `entities`, `algorithm`, `frame` |
+| `scene.snapshot` | read | – | id-sorted entities, components, `hash` |
+| `scene.patch` | mutate | `ops[]` (`entity`, `component`, `field`, `value`) | `applied`, `hash` |
+| `frame.capture` | mutate | `path` (relative, .png) | `path`, `width`, `height`, `non_black_pixels`, `frame` |
+| `frame.compare` | read | `a`, `b`, `tolerance?` | `changed_pixels`, `percent`, `bounding_box` |
+| `log.query` | read | `since` (byte cursor), `limit?`, `contains?` | `lines`, `next_cursor`, `log_size` |
+| `metrics.snapshot` | read | – | `fps`, `frame_ms`, `entities`, `allocated_bytes` |
+| `journal.query` | read | `since` (seq), `limit?` | `entries[]`, `next_cursor` |
+| `engine.status` | read | – | `paused`, `frame`, `sim_time` |
+| `time.pause` | mutate | – | `true` |
+| `time.resume` | mutate | – | `true` |
+| `time.step` | mutate | `frames` (1–10000), `dt?` (0.0001–0.25) | `frames`, `frame`, `sim_time`, `dt` |
+| `engine.quit` | destructive | – | `true` |
+
+## Components exposed to patches
+
+- `Transform3DCom`: `position` (vec3), `scale` (vec3)
+- `IDNameCom`: `name` (string)
+
+`scene.patch` validates every op before applying any; a failed op returns
+`invalid_patch` and leaves the world hash unchanged.
+
+## Notes and limits
+
+- `scene.hash` digests entity ids, types, component masks and Transform3D
+  positions in canonical (id-sorted) order (`fnv1a64-ecs-v1`).
+- `frame.capture` reads the back buffer before the window swap; the image
+  includes the editor UI and is written under the working directory only.
+- `time.step` uses the requested `dt` as a frame-time override and re-pauses
+  when the step completes.
+- Known gaps: camera control, log cursors by record id (currently byte offset),
+  Vulkan capture, and audio are not part of Wave 1.
+
+## Example
+
+```bash
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"session.handshake"}' \
+  '{"jsonrpc":"2.0","id":2,"method":"time.step","params":{"frames":3,"dt":0.0166667}}' \
+  '{"jsonrpc":"2.0","id":3,"method":"scene.hash"}' \
+  '{"jsonrpc":"2.0","id":4,"method":"engine.quit"}' \
+| samples/demo/run-linux.sh --agent
+```
+
+Tests: `scripts/test-agent-all.sh` (contract, two-process determinism,
+snapshot/patch atomicity, capture/compare).

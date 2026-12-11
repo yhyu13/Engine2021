@@ -18,6 +18,7 @@ timeout 120 ./run-linux.sh --agent <"$SNAP_REQ" >"$SNAP_OUT" 2>"$ERR" || {
   echo "FAIL: snapshot phase exited non-zero"; tail -20 "$ERR"; exit 1
 }
 
+sleep 2
 ENTITY_ID="$(python3 - "$SNAP_OUT" <<'PY'
 import json, sys
 replies = {}

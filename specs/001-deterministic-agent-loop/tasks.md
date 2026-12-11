@@ -65,13 +65,13 @@ Each task ends with a runnable check; "Done" means the check passed.
 
 ## Phase 5 — Observability
 
-- [ ] **T-020** Log ring buffer + `log.query` with cursor/limit/filters. Done:
+- [x] **T-020** Log ring buffer + `log.query` with cursor/limit/filters. Done:
   only records after the cursor are returned. (AF-010)
 - [x] **T-021** `metrics.snapshot` (fps, frame ms, entity count). Done: values
   match `/proc`-free engine counters within one frame. (AF-011)
-- [ ] **T-022** `scripts/test-agent.sh` orchestrating T-002..T-021. Done: one
+- [x] **T-022** `scripts/test-agent.sh` orchestrating T-002..T-021. Done: one
   command returns PASS/FAIL JSON and exits non-zero on any failure.
-- [ ] **T-023** Document tools in `DOC/features/AGENT_API.md` (generated table
+- [x] **T-023** Document tools in `DOC/features/AGENT_API.md` (generated table
   from `tools.list`) and add to AGENTS.md. Done: docs match live schemas.
 
 ## Dependencies summary

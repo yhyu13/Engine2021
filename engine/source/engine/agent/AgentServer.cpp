@@ -9,6 +9,7 @@
 #include "engine/framerate-controller/FramerateController.h"
 #include "engine/core/allocator/MemoryManager.h"
 
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #if !defined(_WIN32)
@@ -165,6 +166,8 @@ namespace longmarch
 		                  R"({"type":"object","required":["ops"],"properties":{"ops":{"type":"array","items":{"type":"object","required":["entity","component","field","value"],"properties":{"entity":{"type":"integer"},"component":{"type":"string"},"field":{"type":"string"},"value":{}}}}}})"));
 		tools.append(tool("engine.status", "Paused state, frame index, simulation time", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("log.query", "Tail engine log lines from a byte cursor", "read",
+		                  R"({"type":"object","properties":{"since":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":500},"contains":{"type":"string"}}})"));
 		tools.append(tool("metrics.snapshot", "FPS, frame time, entities, managed memory", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("time.pause", "Pause the simulation loop", "mutate",
@@ -361,6 +364,47 @@ namespace longmarch
 		if (method == "journal.query")
 		{
 			WriteResponse(id, JournalQuery(request.get("params", Json::Value(Json::objectValue))));
+			return;
+		}
+
+		if (method == "log.query")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::uint64_t since = params.get("since", 0).asUInt64();
+			const std::uint64_t limit = std::min<std::uint64_t>(params.get("limit", 100).asUInt64(), 500);
+			const std::string contains = params.get("contains", "").asString();
+
+			std::ifstream log("eng_log.txt", std::ios::binary);
+			if (!log)
+			{
+				WriteError(id, "log_unavailable", "eng_log.txt not found",
+				           "Logs are written next to the executable working directory.");
+				return;
+			}
+			log.seekg(0, std::ios::end);
+			const std::uint64_t size = static_cast<std::uint64_t>(log.tellg());
+			if (since > size)
+			{
+				WriteError(id, "invalid_params", "since is past the end of the log",
+				           "Use the next_cursor returned by the previous query.");
+				return;
+			}
+			log.seekg(static_cast<std::streamoff>(since));
+
+			Json::Value lines(Json::arrayValue);
+			std::string line;
+			std::uint64_t cursor = since;
+			while (lines.size() < limit && std::getline(log, line))
+			{
+				cursor = static_cast<std::uint64_t>(log.tellg());
+				if (!contains.empty() && line.find(contains) == std::string::npos) continue;
+				lines.append(line);
+			}
+			Json::Value result;
+			result["lines"] = lines;
+			result["next_cursor"] = Json::Value::UInt64(cursor);
+			result["log_size"] = Json::Value::UInt64(size);
+			WriteResponse(id, result);
 			return;
 		}
 

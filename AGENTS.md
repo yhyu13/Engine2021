@@ -54,7 +54,9 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),
   `./scripts/test-agent-determinism.sh` (two-process hash),
   `./scripts/test-agent-edit.sh` (snapshot/patch/atomicity),
-  `./scripts/test-agent-capture.sh` (capture/compare). Spec and roadmap:
+  `./scripts/test-agent-capture.sh` (capture/compare);
+  `./scripts/test-agent-all.sh` runs the whole agent suite. API reference:
+  `DOC/features/AGENT_API.md`. Spec and roadmap:
   `specs/001-deterministic-agent-loop/` and `DOC/features/REVIEW.md`.
 
 ---

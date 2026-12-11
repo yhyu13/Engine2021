@@ -56,6 +56,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Licenses: `./scripts/license-report.py [--json] [--strict]`.
 - Incremental build: `./scripts/test-incremental.sh` (no-op <=10s).
 - Perf gate: `./scripts/perf-check.py [--update]` (baseline is machine-local).
+- Budget report: `./scripts/budget-report.py [--json] [--no-load]`.
 - Tooling tests: `./scripts/test-tooling.sh`.
 - Task flow: `./scripts/task-branch.sh T-042 entity-spawn [--dry-run]`,
   `./scripts/pr-body.sh T-042 "summary"`.

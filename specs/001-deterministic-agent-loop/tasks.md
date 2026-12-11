@@ -296,6 +296,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   lines with a runtime shader before swap; debug.clear removes them. Done:
   debug_lines scenario captured a red line at y=540 and read a red-shifted strip.
 
+- [x] **T-081** Budget report (AF-046): budget-report.py reports binary size,
+  per-group asset size/counts, and cold-start-to-handshake time. Done: 492.6 MB
+  binary, 169.8 MB assets across 303 files, 772 ms cold start.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

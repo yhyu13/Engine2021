@@ -56,6 +56,16 @@ r = json.load(open(sys.argv[1])); assert r["updated"] == 1, r
 PY
 echo "PASS: asset cache hit/miss/update"
 
+"$ROOT/scripts/budget-report.py" --json --no-load >"$TMP/budget.json"
+python3 - "$TMP/budget.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+assert r["binary"]["bytes"] > 0, r
+assert r["asset_total"]["count"] > 100, r
+assert len(r["asset_groups"]) >= 5, r
+PY
+echo "PASS: budget report"
+
 "$ROOT/scripts/license-report.py" --json >"$TMP/licenses.json"
 python3 - "$TMP/licenses.json" <<'PY'
 import json, sys

@@ -123,6 +123,17 @@ namespace longmarch
 		bool m_frameSeedActive{ false };
 		std::map<std::uint32_t, std::string> m_leases;
 		std::map<std::string, LongMarch_Vector<std::uint32_t>> m_selections;
+
+		struct AgentEvent
+		{
+			std::uint64_t seq{ 0 };
+			std::string type;
+			double time{ 0.0 };
+			Json::Value data;
+		};
+		std::deque<AgentEvent> m_events;
+		std::uint64_t m_nextEvent{ 1 };
+		std::set<std::string> m_eventTypes;
 		struct Proposal
 		{
 			std::uint64_t id{ 0 };

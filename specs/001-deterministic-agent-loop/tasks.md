@@ -318,6 +318,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   scenario evaluates math/strings, sees os as nil, and terminates an infinite
   loop with lua_error.
 
+- [x] **T-086** Event subscriptions (AF-018): events.emit/subscribe/poll with a
+  shared sequence, cursor, type filters, and watchdog recording. Done: events
+  scenario filters custom/other, returns zero after the cursor, then sees the
+  next event.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

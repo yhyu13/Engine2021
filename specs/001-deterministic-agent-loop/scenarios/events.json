@@ -1,0 +1,14 @@
+{
+  "name": "events",
+  "steps": [
+    {"tool": "events.subscribe", "params": {"types": ["custom"]}},
+    {"tool": "events.emit", "params": {"type": "custom", "data": {"v": 1}}},
+    {"tool": "events.emit", "params": {"type": "other", "data": {"v": 2}}},
+    {"tool": "events.poll", "params": {"since": 0}, "expect": {"path": "events.#", "op": "eq", "value": 1}},
+    {"tool": "events.poll", "params": {"since": 0, "types": ["other"]},
+     "expect": {"path": "events.#", "op": "eq", "value": 1}},
+    {"tool": "events.poll", "params": {"since": 2}, "expect": {"path": "events.#", "op": "eq", "value": 0}},
+    {"tool": "events.emit", "params": {"type": "custom", "data": {"v": 3}}},
+    {"tool": "events.poll", "params": {"since": 2}, "expect": {"path": "events.#", "op": "eq", "value": 1}}
+  ]
+}

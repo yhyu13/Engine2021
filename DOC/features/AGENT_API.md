@@ -45,6 +45,9 @@ and `line` where the engine can supply them).
 | `camera.set` | mutate | `position`, `target`, `entity?`/`name?` | `entity`, `position`, `target` |
 | `log.query` | read | `since` (byte cursor), `limit?`, `contains?` | `lines`, `next_cursor`, `log_size` |
 | `engine.capabilities` | read | – | build, backends, hash, gaps |
+| `events.subscribe` | mutate | `types[]` | filter list |
+| `events.poll` | read | `since`, `types?`, `limit?` | `events[]`, `next_cursor` |
+| `events.emit` | mutate | `type`, `data?` | `seq`, `type` |
 | `lua.eval` | mutate | `code`, `limit?` | `result` (number/string/bool/null/stringified) |
 | `material.color` | mutate | `entity`, `color` [r,g,b] | `entity`, `color` |
 | `render.state` | read | – | feature flags |
@@ -117,6 +120,9 @@ and `line` where the engine can supply them).
 - Engine singleton types (1 SceneRoot, 10 EditorCamera, 12 PlayerCamera) are
   rejected with `invalid_params`; app-defined singletons (demo: 15 Player)
   remain the caller's responsibility.
+- `events.poll` is cursor-based (exactly-once per client cursor); emitted,
+  watchdog and error events share one sequence. `events.subscribe` sets the
+  default type filter when `types` is omitted.
 - `lua.eval` runs Lua in a fresh state with base/math/string/table only and an
   instruction limit (default 100k); os/io/package are unavailable.
 - `material.color` sets Material::Kd on every material of an entity's scene

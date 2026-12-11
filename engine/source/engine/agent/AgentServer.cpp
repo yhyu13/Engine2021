@@ -376,6 +376,12 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.snapshot", "World snapshot sorted by entity id", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("events.subscribe", "Filter events returned by poll when types are omitted", "mutate",
+		                  R"({"type":"object","properties":{"types":{"type":"array","items":{"type":"string"}}}})"));
+		tools.append(tool("events.poll", "Read events after a cursor", "read",
+		                  R"({"type":"object","properties":{"since":{"type":"integer","minimum":0},"types":{"type":"array","items":{"type":"string"}},"limit":{"type":"integer","maximum":500}}})"));
+		tools.append(tool("events.emit", "Emit a custom agent event", "mutate",
+		                  R"({"type":"object","required":["type"],"properties":{"type":{"type":"string"},"data":{}}})"));
 		tools.append(tool("lua.eval", "Run Lua in a sandboxed state with an instruction limit", "mutate",
 		                  R"({"type":"object","required":["code"],"properties":{"code":{"type":"string"},"limit":{"type":"integer","minimum":100,"maximum":10000000}}})"));
 		tools.append(tool("material.color", "Set the diffuse color of an entity's materials", "mutate",
@@ -628,6 +634,79 @@ namespace longmarch
 			result["granted_tiers"].append("mutate");
 			if (m_grantedDestructive) result["granted_tiers"].append("destructive");
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "events.subscribe")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			m_eventTypes.clear();
+			if (params["types"].isArray())
+			{
+				for (const auto& v : params["types"]) m_eventTypes.insert(v.asString());
+			}
+			Json::Value result;
+			result["types"] = Json::Value(Json::arrayValue);
+			for (const auto& type : m_eventTypes) result["types"].append(type);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "events.emit")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string type = params.get("type", "").asString();
+			if (type.empty())
+			{
+				WriteError(id, "invalid_params", "type is required",
+				           "Send {\"type\":\"custom\",\"data\":{}}.");
+				return;
+			}
+			AgentEvent event;
+			event.seq = m_nextEvent++;
+			event.type = type;
+			event.time = std::chrono::duration<double>(
+				std::chrono::system_clock::now().time_since_epoch()).count();
+			event.data = params.get("data", Json::Value(Json::objectValue));
+			m_events.push_back(event);
+			while (m_events.size() > 1000) m_events.pop_front();
+			Json::Value result;
+			result["seq"] = Json::Value::UInt64(event.seq);
+			result["type"] = type;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "events.poll")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::uint64_t since = params.get("since", 0).asUInt64();
+			const std::uint64_t limit = std::min<std::uint64_t>(params.get("limit", 100).asUInt64(), 500);
+			std::set<std::string> filter;
+			if (params["types"].isArray()) for (const auto& v : params["types"]) filter.insert(v.asString());
+			else filter = m_eventTypes;
+			Json::Value events(Json::arrayValue);
+			std::uint64_t cursor = since;
+			for (const auto& e : m_events)
+			{
+				if (e.seq <= since) continue;
+				if (!filter.empty() && !filter.count(e.type)) continue;
+				if (events.size() >= limit) break;
+				Json::Value v;
+				v["seq"] = Json::Value::UInt64(e.seq);
+				v["type"] = e.type;
+				v["time"] = e.time;
+				v["data"] = e.data;
+				events.append(v);
+				cursor = e.seq;
+			}
+			Json::Value result;
+			result["events"] = events;
+			result["next_cursor"] = Json::Value::UInt64(cursor);
+			WriteResponse(id, result);
 			AfterCompleted();
 			return;
 		}
@@ -2855,6 +2934,14 @@ namespace longmarch
 				params["frame_ms"] = frameMs;
 				params["threshold_ms"] = m_maxFrameMs;
 				WriteNotification("engine.watchdog", params);
+				AgentEvent ev;
+				ev.seq = m_nextEvent++;
+				ev.type = "watchdog";
+				ev.time = std::chrono::duration<double>(
+					std::chrono::system_clock::now().time_since_epoch()).count();
+				ev.data = params;
+				m_events.push_back(ev);
+				while (m_events.size() > 1000) m_events.pop_front();
 			}
 		}
 		if (m_debugFrames > 0) --m_debugFrames;

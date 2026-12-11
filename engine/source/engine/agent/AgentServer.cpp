@@ -445,6 +445,26 @@ namespace longmarch
 
 	void AgentServer::Poll()
 	{
+		if (m_gpuQueryEnded)
+		{
+			GLuint available = 0;
+			glGetQueryObjectuiv(m_gpuQuery, GL_QUERY_RESULT_AVAILABLE, &available);
+			if (available)
+			{
+				GLuint64 ns = 0;
+				glGetQueryObjectui64v(m_gpuQuery, GL_QUERY_RESULT, &ns);
+				m_lastGpuMs = static_cast<double>(ns) / 1e6;
+				m_gpuTimerReady = true;
+				m_gpuQueryEnded = false;
+			}
+		}
+		if (!m_gpuQueryActive && !m_gpuQueryEnded)
+		{
+			if (m_gpuQuery == 0) glGenQueries(1, &m_gpuQuery);
+			glBeginQuery(GL_TIME_ELAPSED, m_gpuQuery);
+			m_gpuQueryActive = true;
+		}
+
 		// A step or capture owns the engine until it completes; keep later
 		// requests queued so ordering is preserved.
 		if (m_stepActive || m_capturePending || m_readPending) return;
@@ -1258,6 +1278,8 @@ namespace longmarch
 				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->GetUpdateCount() : 0);
 			result["draw_calls"] = Json::Value::UInt64(RendererAPI::s_drawCalls.load());
 			result["instance_draws"] = Json::Value::UInt64(RendererAPI::s_instanceDraws.load());
+			result["gpu_frame_ms"] = m_gpuTimerReady ? m_lastGpuMs : 0.0;
+			result["gpu_timer_ready"] = m_gpuTimerReady;
 			WriteResponse(id, result);
 			AfterCompleted();
 			return;
@@ -1974,6 +1996,12 @@ namespace longmarch
 
 	void AgentServer::OnPreSwap()
 	{
+		if (m_gpuQueryActive)
+		{
+			glEndQuery(GL_TIME_ELAPSED);
+			m_gpuQueryActive = false;
+			m_gpuQueryEnded = true;
+		}
 		if (m_readPending)
 		{
 			std::string error;

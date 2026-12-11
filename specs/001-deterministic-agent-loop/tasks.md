@@ -196,6 +196,13 @@ Each task ends with a runnable check; "Done" means the check passed.
   center RGBA for a back-buffer region. Done: readback scenario reads 64x64 and
   rejects an out-of-bounds region.
 
+- [x] **T-056** GPU frame timer (AF-068): GL_TIME_ELAPSED query spans the frame;
+  metrics expose gpu_frame_ms/gpu_timer_ready. Done: gpu scenario reports a
+  non-zero GPU time (~56 ms on the debug demo scene).
+- [x] **T-057** ImGui monitor fallback: BeginFrame repopulates the monitor list
+  from GLFW when init saw none; three back-to-back runs pass without the
+  NewFrame assertion.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

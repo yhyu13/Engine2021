@@ -125,6 +125,39 @@ namespace longmarch
 
 	void ImGuiDriver::BeginFrame()
 	{
+		// If GLFW reported no monitors during platform init, ImGui::NewFrame
+		// asserts. Populate the monitor list ourselves once GLFW sees one.
+		if (ImGui::GetPlatformIO().Monitors.Size == 0)
+		{
+			int count = 0;
+			GLFWmonitor** monitors = glfwGetMonitors(&count);
+			for (int attempt = 0; attempt < 200 && count == 0; ++attempt)
+			{
+				glfwPollEvents();
+				std::this_thread::sleep_for(std::chrono::milliseconds(10));
+				monitors = glfwGetMonitors(&count);
+			}
+			if (count > 0)
+			{
+				auto& platformIO = ImGui::GetPlatformIO();
+				platformIO.Monitors.resize(0);
+				for (int i = 0; i < count; ++i)
+				{
+					const GLFWvidmode* mode = glfwGetVideoMode(monitors[i]);
+					if (!mode) continue;
+					int x = 0, y = 0;
+					glfwGetMonitorPos(monitors[i], &x, &y);
+					ImGuiPlatformMonitor monitor;
+					monitor.MainPos = ImVec2(static_cast<float>(x), static_cast<float>(y));
+					monitor.MainSize = ImVec2(static_cast<float>(mode->width), static_cast<float>(mode->height));
+					monitor.WorkPos = monitor.MainPos;
+					monitor.WorkSize = monitor.MainSize;
+					monitor.DpiScale = 1.0f;
+					platformIO.Monitors.push_back(monitor);
+				}
+			}
+		}
+
 		switch (s_api)
 		{
 		case 0:

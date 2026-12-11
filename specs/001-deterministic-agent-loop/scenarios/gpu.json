@@ -1,0 +1,8 @@
+{
+  "name": "gpu",
+  "steps": [
+    {"tool": "time.step", "params": {"frames": 3}},
+    {"tool": "metrics.snapshot", "expect": {"path": "gpu_timer_ready", "op": "eq", "value": true}},
+    {"tool": "metrics.snapshot", "expect": {"path": "gpu_frame_ms", "op": "gt", "value": 0}}
+  ]
+}

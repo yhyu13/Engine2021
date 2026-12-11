@@ -146,6 +146,12 @@ namespace longmarch
 		Json::Value m_readId;
 		int m_readX{ 0 }, m_readY{ 0 }, m_readW{ 0 }, m_readH{ 0 };
 		FrameCapture::ReadResult m_readResult;
+
+		unsigned int m_gpuQuery{ 0 };
+		bool m_gpuQueryActive{ false };
+		bool m_gpuQueryEnded{ false };
+		bool m_gpuTimerReady{ false };
+		double m_lastGpuMs{ 0.0 };
 		bool m_captureHasImage{ false };
 		int m_captureWidth{ 0 };
 		int m_captureHeight{ 0 };

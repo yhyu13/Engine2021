@@ -1,0 +1,83 @@
+# Tasks: Deterministic Agent Loop
+
+Legend: `[P]` can run in parallel with neighbours; `→` hard dependency.
+Each task ends with a runnable check; "Done" means the check passed.
+
+## Phase 1 — Transport and control plane
+
+- [ ] **T-001** Create `engine/source/engine/agent/` skeleton (`AgentServer`,
+  `ToolRegistry`, `CommandBus`, `ErrorCatalog`) and add `--agent` parsing in
+  `Main.h`. Done: binary starts, prints one JSON `{"ready":true}` line, exits on
+  EOF.
+- [ ] **T-002** JSON-RPC envelope + request loop on stdin, drained in
+  `Engine::PreUpdate`. Done: `session.handshake` returns protocol/schema version
+  and engine version.
+- [ ] **T-003** `ErrorCatalog` with ~20 stable codes and hints; all failures use
+  `MakeError`. Done: unknown method returns `method_not_found` with hint; process
+  survives. (AF-100)
+- [ ] **T-004** `ToolRegistry` with schema generation; `tools.list`. Done: ≥12
+  tools with name/description/input schema/tier. (AF-013)
+- [ ] **T-005** `CommandBus` with idempotency keys, journal sequence, main-thread
+  execution. Done: duplicate `idempotency_key` returns cached result; journal seq
+  increments once. (AF-003)
+- [ ] **T-006** `engine call <tool> --json` CLI shim over the same protocol.
+  Done: CI test calls `engine call session.handshake --json` without an MCP client.
+
+## Phase 2 — Determinism (blocks everything else)
+
+- [ ] **T-007** Fixed timestep + accumulator in `Engine::Run`; `time.pause`,
+  `time.resume`. Done: paused frame counter does not advance. (AF-006)
+- [ ] **T-008** `time.step {frames, dt?}` synchronous stepping. Done: one frame
+  advances exactly one update+render; reply contains frame/time. (AF-005)
+- [ ] **T-009** `RngService` with named streams; replace global RNG in sim paths.
+  Done: reseed reproduces the same draw sequence. (AF-008)
+- [ ] **T-010 → T-007** `GameWorld::CanonicalEntityView()` sorted by ID; switch
+  hashing/serialization to it. Done: iteration order differs from `EntityView`
+  but is stable. (AF-085)
+- [ ] **T-011 → T-010** Monotonic entity IDs (no reset on `RemoveAll`). Done:
+  deleted ID never reappears in a session. (AF-021)
+- [ ] **T-012 → T-010, T-009** `WorldHasher` + `scene.hash`. Done: two fresh
+  processes produce equal hashes; one component change changes the hash.
+  (AF-033)
+- [ ] **T-013 → T-012** Two-process determinism test `tests/agent/hash.sh`.
+  Done: exit 0 only on equal digests. (SC-001)
+
+## Phase 3 — Registry, snapshot, patch
+
+- [ ] **T-014 → T-004** `ComponentSchemaRegistry` for demo-scene components;
+  `schema.components`. Done: registry lists fields/types/defaults; unknown field
+  error names allowed fields. (AF-022)
+- [ ] **T-015 → T-014, T-010** `scene.snapshot` (sorted, versioned, includes
+  hash). Done: snapshot loads back to the same hash for the demo scene. (AF-027)
+- [ ] **T-016 → T-015** `scene.patch` with type validation and atomic apply.
+  Done: valid patch changes exactly one field; invalid patch leaves hash
+  unchanged with `invalid_path`/`type_mismatch`. (AF-023)
+
+## Phase 4 — Capture and compare
+
+- [ ] **T-017 → T-008** `camera.set` on the active camera. Done: pose round-trip
+  and capture reflects it. (AF-064)
+- [ ] **T-018 → T-008** `frame.capture` writing PNG under an allowlisted root.
+  Done: non-empty PNG with requested dimensions + metadata. (AF-065)
+- [ ] **T-019 → T-018** `frame.compare` pixel diff + heatmap. Done: identical
+  images report 0%; one-pixel edit is detected. (AF-048/049)
+
+## Phase 5 — Observability
+
+- [ ] **T-020** Log ring buffer + `log.query` with cursor/limit/filters. Done:
+  only records after the cursor are returned. (AF-010)
+- [ ] **T-021** `metrics.snapshot` (fps, frame ms, entity count). Done: values
+  match `/proc`-free engine counters within one frame. (AF-011)
+- [ ] **T-022** `scripts/test-agent.sh` orchestrating T-002..T-021. Done: one
+  command returns PASS/FAIL JSON and exits non-zero on any failure.
+- [ ] **T-023** Document tools in `DOC/features/AGENT_API.md` (generated table
+  from `tools.list`) and add to AGENTS.md. Done: docs match live schemas.
+
+## Dependencies summary
+
+T-001 → T-002 → {T-003, T-004} → T-005 → T-006
+T-007 → T-008 → T-017/T-018
+T-007 → T-010 → T-011/T-012 → T-013
+T-004 → T-014 → T-015 → T-016
+T-008 → T-018 → T-019
+{T-005, T-012} → T-022

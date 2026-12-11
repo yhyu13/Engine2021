@@ -56,8 +56,59 @@ r = json.load(open(sys.argv[1])); assert r["updated"] == 1, r
 PY
 echo "PASS: asset cache hit/miss/update"
 
+mkdir -p "$TMP/shaders"
+echo 'float x;' >"$TMP/shaders/ok.h"
+printf '#include "ok.h"\n' >"$TMP/shaders/main.frag"
+"$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null || { echo "FAIL: clean shader rejected"; exit 1; }
+printf '#include "missing.h"\n' >"$TMP/shaders/bad.frag"
+if "$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null 2>&1; then
+  echo "FAIL: missing include accepted"; exit 1
+fi
+rm -f "$TMP/shaders/bad.frag"
+printf '#include "b.h"\n' >"$TMP/shaders/a.h"
+printf '#include "a.h"\n' >"$TMP/shaders/b.h"
+printf '#include "a.h"\n' >"$TMP/shaders/cyc.frag"
+if "$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null 2>&1; then
+  echo "FAIL: include cycle accepted"; exit 1
+fi
+echo "PASS: shader include validation"
+
 "$ROOT/scripts/proc-texture.py" "$TMP/t1.png" --size 32 --seed 5 >/dev/null
+mkdir -p "$TMP/shaders"
+echo 'float x;' >"$TMP/shaders/ok.h"
+printf '#include "ok.h"\n' >"$TMP/shaders/main.frag"
+"$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null || { echo "FAIL: clean shader rejected"; exit 1; }
+printf '#include "missing.h"\n' >"$TMP/shaders/bad.frag"
+if "$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null 2>&1; then
+  echo "FAIL: missing include accepted"; exit 1
+fi
+rm -f "$TMP/shaders/bad.frag"
+printf '#include "b.h"\n' >"$TMP/shaders/a.h"
+printf '#include "a.h"\n' >"$TMP/shaders/b.h"
+printf '#include "a.h"\n' >"$TMP/shaders/cyc.frag"
+if "$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null 2>&1; then
+  echo "FAIL: include cycle accepted"; exit 1
+fi
+echo "PASS: shader include validation"
+
 "$ROOT/scripts/proc-texture.py" "$TMP/t2.png" --size 32 --seed 5 >/dev/null
+mkdir -p "$TMP/shaders"
+echo 'float x;' >"$TMP/shaders/ok.h"
+printf '#include "ok.h"\n' >"$TMP/shaders/main.frag"
+"$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null || { echo "FAIL: clean shader rejected"; exit 1; }
+printf '#include "missing.h"\n' >"$TMP/shaders/bad.frag"
+if "$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null 2>&1; then
+  echo "FAIL: missing include accepted"; exit 1
+fi
+rm -f "$TMP/shaders/bad.frag"
+printf '#include "b.h"\n' >"$TMP/shaders/a.h"
+printf '#include "a.h"\n' >"$TMP/shaders/b.h"
+printf '#include "a.h"\n' >"$TMP/shaders/cyc.frag"
+if "$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null 2>&1; then
+  echo "FAIL: include cycle accepted"; exit 1
+fi
+echo "PASS: shader include validation"
+
 "$ROOT/scripts/proc-texture.py" "$TMP/t3.png" --size 32 --seed 6 >/dev/null
 H1=$(sha256sum "$TMP/t1.png" | cut -d' ' -f1); H2=$(sha256sum "$TMP/t2.png" | cut -d' ' -f1); H3=$(sha256sum "$TMP/t3.png" | cut -d' ' -f1)
 [ "$H1" = "$H2" ] || { echo "FAIL: same seed texture differs"; exit 1; }

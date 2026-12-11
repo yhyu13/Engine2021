@@ -323,6 +323,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   scenario filters custom/other, returns zero after the cursor, then sees the
   next event.
 
+- [x] **T-087** Shader include validation (AF-042): validate-shaders.py walks
+  includes, resolves relative to the including file, and reports missing files
+  and cycles. Done: project shaders pass; temp missing/cycle cases fail.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

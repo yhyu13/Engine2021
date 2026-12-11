@@ -16,6 +16,8 @@ namespace longmarch
 	class ENGINE_API EngineException
 	{
 	public:
+		inline static bool s_graceful{ false };
+		inline static void SetGraceful(bool v) { s_graceful = v; }
 		EngineException() = delete;
 		/*
 			example :

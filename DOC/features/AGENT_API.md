@@ -5,6 +5,10 @@ Engine2021 speaks line-delimited JSON-RPC 2.0 on stdout when started as
 One JSON object per line; requests may be pipelined. Mutating calls accept an
 optional `idempotency_key` and are recorded in the command journal.
 
+Fatal frame errors (engine exceptions) are delivered as a notification:
+`{"jsonrpc":"2.0","method":"engine.error","params":{"code":"engine_exception","message":"..."}}`
+and the process exits 0 instead of trapping.
+
 Error objects always contain: `code`, `message`, `hint`, `doc` (plus `file`
 and `line` where the engine can supply them).
 

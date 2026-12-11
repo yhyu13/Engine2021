@@ -1638,6 +1638,26 @@ namespace longmarch
 		}
 	}
 
+	void AgentServer::NotifyEngineError(const std::string& message)
+	{
+		GetInstance()->WriteEngineError(message);
+	}
+
+	void AgentServer::WriteEngineError(const std::string& message)
+	{
+		Json::Value notification;
+		notification["jsonrpc"] = "2.0";
+		notification["method"] = "engine.error";
+		notification["params"]["code"] = "engine_exception";
+		notification["params"]["message"] = message;
+		Json::StreamWriterBuilder builder;
+		builder["indentation"] = "";
+		const std::string text = Json::writeString(builder, notification);
+		std::lock_guard<std::mutex> lock(m_writeMutex);
+		std::cout << text << "\n";
+		std::cout.flush();
+	}
+
 	void AgentServer::AfterCompleted()
 	{
 		if (m_exitAfter > 0)

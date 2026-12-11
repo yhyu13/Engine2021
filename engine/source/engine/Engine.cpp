@@ -191,6 +191,7 @@ namespace longmarch
 		while (!Engine::GetQuit())
 		{
 			rateController->FrameStart();
+			try
 			{
 				// Pre update
 				PreUpdate().Update();
@@ -231,6 +232,32 @@ namespace longmarch
 
 				// Post update
 				PostRenderUpdate().Update();
+			}
+			catch (const EngineException& e)
+			{
+				if (!s_gracefulExceptions) throw;
+				const std::string msg = Str(e.GetFullMessage());
+				s_gracefulError = true;
+				ENGINE_CRITICAL("Graceful engine error: {0}", msg);
+				if (s_errorHandler)
+				{
+					s_errorHandler(msg);
+					std::_Exit(0); // skip teardown of a broken world
+				}
+				SetQuit(true);
+			}
+			catch (const std::exception& e)
+			{
+				if (!s_gracefulExceptions) throw;
+				const std::string msg = e.what();
+				s_gracefulError = true;
+				ENGINE_CRITICAL("Graceful STL error: {0}", msg);
+				if (s_errorHandler)
+				{
+					s_errorHandler(msg);
+					std::_Exit(0);
+				}
+				SetQuit(true);
 			}
 			rateController->FrameEnd();
 		}

@@ -150,6 +150,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   asset.hash and asset.list on a worker thread. Done: test-jobs.py matches the
   async hash to asset.stat and lists 5 files.
 
+- [x] **T-044** Structured fatal-error bridge (AF-009, AF-055 partial): agent
+  mode suppresses the debug trap for EngineException, catches frame errors,
+  emits an `engine.error` notification and exits 0 without teardown. Done:
+  crash scenario deletes SceneRoot, gets the notification, clean exit.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

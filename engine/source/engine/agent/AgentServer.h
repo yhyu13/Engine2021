@@ -31,6 +31,8 @@ namespace longmarch
 		void Stop();
 		bool IsRunning() const { return m_running.load(); }
 
+		// Emit a JSON-RPC notification for a fatal engine error (graceful mode).
+		static void NotifyEngineError(const std::string& message);
 		// Main thread: drain queued requests.
 		void Poll();
 		// Main thread: read the back buffer before the window swap.
@@ -54,6 +56,7 @@ namespace longmarch
 		                         const std::string& method, const Json::Value& params,
 		                         const std::string& idempotencyKey);
 		Json::Value JournalQuery(const Json::Value& params);
+		void WriteEngineError(const std::string& message);
 		void WriteError(const Json::Value& id, const std::string& code,
 		                const std::string& message, const std::string& hint);
 		static Json::Value MakeError(const std::string& code, const std::string& message,

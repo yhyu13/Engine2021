@@ -107,6 +107,16 @@ namespace longmarch
 
 		//! Agent-controlled timestep override (seconds); <= 0 means use wall clock.
 		inline static void SetFrameTimeOverride(double dt) { s_frameTimeOverride = dt; }
+		inline static void SetGracefulExceptions(bool v)
+		{
+			s_gracefulExceptions = v;
+			EngineException::SetGraceful(v);
+		}
+		inline static bool HadGracefulError() { return s_gracefulError; }
+		inline static void SetErrorHandler(std::function<void(const std::string&)> handler)
+		{
+			s_errorHandler = std::move(handler);
+		}
 		inline static double GetFrameTimeOverride() { return s_frameTimeOverride; }
 
 		inline static void SetEngineMode(ENGINE_MODE mode) { s_instance->m_engineMode = mode; }
@@ -124,6 +134,9 @@ namespace longmarch
 	private:
 		inline static Engine* s_instance{ nullptr };
 		inline static double s_frameTimeOverride{ 0.0 };
+		inline static bool s_gracefulExceptions{ false };
+		inline static std::function<void(const std::string&)> s_errorHandler;
+		inline static bool s_gracefulError{ false };
 	};
 
 	//! Must implement this function in your application.cpp

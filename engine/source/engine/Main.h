@@ -38,6 +38,10 @@ int main(int argc, char** argv)
 			longmarch::RngService::Seed("world", 0);
 			longmarch::RngService::Seed("fx", 0);
 			longmarch::Engine::SetPaused(true);
+			longmarch::Engine::SetGracefulExceptions(true);
+			longmarch::Engine::SetErrorHandler([](const std::string& msg) {
+				longmarch::AgentServer::GetInstance()->NotifyEngineError(msg);
+			});
 			longmarch::AgentServer::GetInstance()->Start(agentExitAfter);
 			engine->PreUpdate().Connect([]() { longmarch::AgentServer::GetInstance()->Poll(); });
 			engine->PreRender().Connect([]() { longmarch::AgentServer::GetInstance()->OnPreSwap(); });
@@ -45,6 +49,13 @@ int main(int argc, char** argv)
 		}
 		engine->Run();
 		longmarch::AgentServer::GetInstance()->Stop();
+		if (longmarch::Engine::HadGracefulError())
+		{
+			// The world is in an undefined state after a fatal frame error;
+			// skip teardown (which may assert) and exit cleanly.
+			std::cout.flush();
+			std::_Exit(0);
+		}
 	}
 	catch (const EngineException& e)
 	{

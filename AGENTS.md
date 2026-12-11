@@ -69,7 +69,8 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `./scripts/test-agent-call.sh` (CLI shim),
   `./scripts/test-agent-golden.sh` (golden-frame baseline),
   `./scripts/test-agent-scenario.sh` (JSON scenarios),
-  `./scripts/test-agent-fuzz.sh` (patch fuzzer). Scenarios live in
+  `./scripts/test-agent-fuzz.sh` (patch fuzzer),
+  `./scripts/test-agent-crash.sh` (fatal error bridge). Scenarios live in
   `specs/001-deterministic-agent-loop/scenarios/`; runner:
   `scripts/scenario-run.py <file.json>`. One-shot CLI:
   `./scripts/engine-call.sh scene.hash '{}'`.

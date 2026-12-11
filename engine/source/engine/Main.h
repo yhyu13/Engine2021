@@ -52,7 +52,7 @@ int main(int argc, char** argv)
 		const std::wstring eMsg = std::wstring(whatStr.begin(), whatStr.end()) +
 			L"\n\nException caught!";
 		ERROR_PRINT("Unhandled STL Exception");
-		ERROR_PRINT(Str(eMsg));
+		ERROR_PRINT(whatStr);
 		ASSERT(false, "STL Exception Caught, please check log");
 		longmarch::Engine::ShowMessageBox(wStr("Unhandled STL Exception"), eMsg);
 		longmarch::Engine::SetQuit(true); 

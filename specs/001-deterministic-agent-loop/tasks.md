@@ -15,8 +15,8 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [ ] **T-003** `ErrorCatalog` with ~20 stable codes and hints; all failures use
   `MakeError`. Done: unknown method returns `method_not_found` with hint; process
   survives. (AF-100) — codes carry hint + doc; full 20-code catalog pending.
-- [ ] **T-004** `ToolRegistry` with schema generation; `tools.list`. Done: ≥12
-  tools with name/description/input schema/tier. (AF-013) — 9 registered; 12-tool target pending.
+- [x] **T-004** `ToolRegistry` with schema generation; `tools.list`. Done: ≥12
+  tools with name/description/input schema/tier. (AF-013) — 12 tools registered.
 - [x] **T-005** `CommandBus` with idempotency keys, journal sequence, main-thread
   execution. Done: duplicate `idempotency_key` returns cached result; journal seq
   increments once. (AF-003) — idempotency + journal + journal.query landed.
@@ -45,12 +45,12 @@ Each task ends with a runnable check; "Done" means the check passed.
 
 ## Phase 3 — Registry, snapshot, patch
 
-- [ ] **T-014 → T-004** `ComponentSchemaRegistry` for demo-scene components;
+- [x] **T-014 → T-004** `ComponentSchemaRegistry` for demo-scene components;
   `schema.components`. Done: registry lists fields/types/defaults; unknown field
   error names allowed fields. (AF-022)
-- [ ] **T-015 → T-014, T-010** `scene.snapshot` (sorted, versioned, includes
+- [x] **T-015 → T-014, T-010** `scene.snapshot` (sorted, versioned, includes
   hash). Done: snapshot loads back to the same hash for the demo scene. (AF-027)
-- [ ] **T-016 → T-015** `scene.patch` with type validation and atomic apply.
+- [x] **T-016 → T-015** `scene.patch` with type validation and atomic apply.
   Done: valid patch changes exactly one field; invalid patch leaves hash
   unchanged with `invalid_path`/`type_mismatch`. (AF-023)
 

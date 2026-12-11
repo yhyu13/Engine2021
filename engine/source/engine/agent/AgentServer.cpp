@@ -4,6 +4,7 @@
 #include "engine/Engine.h"
 #include "WorldHasher.h"
 #include "engine/ecs/GameWorld.h"
+#include "ComponentRegistry.h"
 
 #include <iostream>
 #include <sstream>
@@ -111,6 +112,8 @@ namespace longmarch
 			result["capabilities"]["step"] = true;
 			result["capabilities"]["pause"] = true;
 			result["capabilities"]["hash"] = true;
+			result["capabilities"]["snapshot"] = true;
+			result["capabilities"]["patch"] = true;
 			result["capabilities"]["capture"] = false;
 			WriteResponse(id, result);
 			return;
@@ -151,6 +154,12 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.hash", "Deterministic digest of the current world", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("schema.components", "Component types, fields and defaults", "read",
+		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("scene.snapshot", "World snapshot sorted by entity id", "read",
+		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("scene.patch", "Atomically patch component fields", "mutate",
+		                  R"({"type":"object","required":["ops"],"properties":{"ops":{"type":"array","items":{"type":"object","required":["entity","component","field","value"],"properties":{"entity":{"type":"integer"},"component":{"type":"string"},"field":{"type":"string"},"value":{}}}}}})"));
 		tools.append(tool("engine.status", "Paused state, frame index, simulation time", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("time.pause", "Pause the simulation loop", "mutate",
@@ -210,6 +219,78 @@ namespace longmarch
 			result["algorithm"] = hash.algorithm;
 			result["frame"] = Json::Value::Int64(m_frame);
 			WriteResponse(id, result);
+			return;
+		}
+
+		if (method == "schema.components")
+		{
+			WriteResponse(id, ComponentRegistry::Schema());
+			return;
+		}
+
+		if (method == "scene.snapshot")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			if (!world)
+			{
+				WriteError(id, "engine_not_ready", "No world is loaded yet",
+				           "Wait for asset loading to finish, then retry scene.snapshot.");
+				return;
+			}
+			Json::Value entities(Json::arrayValue);
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				entities.append(ComponentRegistry::SnapshotEntity(world, e));
+			}
+			const auto hash = WorldHasher::HashCurrentWorld();
+			Json::Value result;
+			result["schema_version"] = 1;
+			result["world"] = world->GetName();
+			result["hash"] = WorldHasher::ToHex(hash.hash);
+			result["entities"] = entities;
+			WriteResponse(id, result);
+			return;
+		}
+
+		if (method == "scene.patch")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string key = params.get("idempotency_key", "").asString();
+			if (!key.empty())
+			{
+				if (auto it = m_idempotent.find(key); it != m_idempotent.end())
+				{
+					Json::Value cached = it->second;
+					if (cached.isObject()) cached["replayed"] = true;
+					WriteResponse(id, cached);
+					return;
+				}
+			}
+			LongMarch_Vector<ComponentRegistry::PatchOp> ops;
+			std::string error, hint;
+			if (!ComponentRegistry::ParseOps(params.get("ops", Json::Value(Json::arrayValue)), ops, error, hint))
+			{
+				WriteError(id, "invalid_params", error, hint);
+				return;
+			}
+			for (const auto& op : ops)
+			{
+				if (!ComponentRegistry::Validate(world, op, error, hint))
+				{
+					WriteError(id, "invalid_patch", error, hint);
+					return; // atomic: nothing applied
+				}
+			}
+			for (const auto& op : ops)
+			{
+				ComponentRegistry::Apply(world, op);
+			}
+			const auto hash = WorldHasher::HashCurrentWorld();
+			Json::Value result;
+			result["applied"] = Json::Value::UInt(static_cast<unsigned>(ops.size()));
+			result["hash"] = WorldHasher::ToHex(hash.hash);
+			WriteMutatingResult(id, result, method, params, key);
 			return;
 		}
 
@@ -311,7 +392,10 @@ namespace longmarch
 		{
 			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
 			WriteMutatingResult(id, Json::Value(true), method, params, "");
-			Engine::SetQuit(true);
+			// Defer shutdown one rendered frame so teardown never races a paused boot.
+			Engine::SetFrameTimeOverride(0.0);
+			Engine::SetPaused(false);
+			m_quitPending = true;
 			return;
 		}
 
@@ -322,6 +406,12 @@ namespace longmarch
 	void AgentServer::OnFrameEnd()
 	{
 		++m_frame;
+		if (m_quitPending)
+		{
+			m_quitPending = false;
+			Engine::SetQuit(true);
+			return;
+		}
 		if (!m_stepActive) return;
 
 		m_simTime += m_stepDt;

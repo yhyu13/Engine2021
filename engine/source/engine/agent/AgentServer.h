@@ -87,5 +87,6 @@ namespace longmarch
 		std::uint64_t m_nextSeq{ 1 };
 		std::unordered_map<std::string, Json::Value> m_idempotent;
 		std::string m_pendingStepKey;
+		bool m_quitPending{ false };
 	};
 }

@@ -48,7 +48,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-041 | Material graph JSON | Todo |
 | AF-042 | Shader include validation | Partial |
 | AF-043 | Asset thumbnails | Todo |
-| AF-044 | Asset diff | Todo |
+| AF-044 | Asset diff | Done |
 | AF-045 | Placeholder synthesis | Done |
 | AF-046 | Budget reports | Todo |
 | AF-047 | Asset cache | Todo |
@@ -84,7 +84,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-077 | Build diagnostics JSON | Done |
 | AF-078 | CI matrix | Todo |
 | AF-079 | Package/export CLI | Todo |
-| AF-080 | Config schema | Partial |
+| AF-080 | Config schema | Done |
 | AF-081 | License report | Todo |
 | AF-082 | Reproducible builds | Todo |
 | AF-083 | Size budgets | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>47 done</u>, <u>25 partial</u>, <u>28 todo</u>.
+Summary: <u>49 done</u>, <u>25 partial</u>, <u>26 todo</u>.
 
 ## Evidence map
 

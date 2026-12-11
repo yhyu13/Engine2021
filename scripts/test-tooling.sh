@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Repo tooling tests: config schema, asset diff, conventions. Exit 0 = PASS.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+"$ROOT/scripts/validate-config.py" "$ROOT/samples/demo/application/engine-config.json" >/dev/null
+echo "PASS: engine config schema"
+
+python3 - "$TMP/bad.json" <<'PY'
+import json, sys
+json.dump({"window": {"Title": "x", "Width": 0, "Height": 10, "V-sync": "yes",
+                      "GPU-sync": False, "API": 9, "Full-screen": 2}}, open(sys.argv[1], "w"))
+PY
+if "$ROOT/scripts/validate-config.py" "$TMP/bad.json" >/dev/null 2>&1; then
+  echo "FAIL: invalid config accepted"; exit 1
+fi
+echo "PASS: invalid config rejected"
+
+"$ROOT/scripts/asset-diff.py" "$ROOT/engine/asset" "$ROOT/engine/asset" >"$TMP/same.json"
+python3 - "$TMP/same.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+assert r["identical"] is True, r
+PY
+echo "PASS: identical asset dirs"
+
+mkdir -p "$TMP/a" "$TMP/b"
+printf one >"$TMP/a/x.txt"; printf one >"$TMP/b/x.txt"
+printf two >"$TMP/a/y.txt"; printf three >"$TMP/b/y.txt"
+if "$ROOT/scripts/asset-diff.py" "$TMP/a" "$TMP/b" --fail-on-diff >"$TMP/diff.json"; then
+  echo "FAIL: changed assets not detected"; exit 1
+fi
+python3 - "$TMP/diff.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+assert r["identical"] is False and len(r["changed"]) == 1, r
+PY
+echo "PASS: asset diff detects changes"
+
+"$ROOT/scripts/convention-check.sh" >/dev/null
+echo "PASS: conventions"
+echo "TOOLING: PASS"

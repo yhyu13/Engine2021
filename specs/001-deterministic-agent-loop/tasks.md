@@ -229,6 +229,12 @@ Each task ends with a runnable check; "Done" means the check passed.
   creates two fallbacks, deletes them, and rejects a missing prefab without the
   flag.
 
+- [x] **T-063** Asset diff (AF-044): asset-diff.py compares path/size/FNV with
+  identical/added/removed/changed and --fail-on-diff.
+- [x] **T-064** Config schema (AF-080): validate-config.py strips engine comments
+  and trailing commas, then checks the window keys/types/ranges. Done:
+  test-tooling.sh validates the real config and rejects a bad one.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

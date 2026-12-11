@@ -48,6 +48,9 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   Details: `DOC/linux/PORTING.md`.
 - Environment check: `./scripts/doctor.sh` (PASS/FAIL table).
 - Conventions: `./scripts/convention-check.sh` (docs, script hygiene, counts).
+- Assets: `./scripts/asset-diff.py <a> <b> [--fail-on-diff]`.
+- Config: `./scripts/validate-config.py engine-config.json`.
+- Tooling tests: `./scripts/test-tooling.sh`.
 - Task flow: `./scripts/task-branch.sh T-042 entity-spawn [--dry-run]`,
   `./scripts/pr-body.sh T-042 "summary"`.
 - Build diagnostics: `./scripts/build-json.sh debug` writes `build-errors.json`.

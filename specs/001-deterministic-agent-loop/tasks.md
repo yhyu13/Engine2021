@@ -95,6 +95,12 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-030** `asset.stat` / `asset.list` (AF-036/038 partial): sandboxed
   stat, FNV hash, directory listing. Done: assets scenario PASS.
 
+- [x] **T-031** `scene.validate` (AF-029): transform finiteness, non-zero
+  scale, unique/non-empty names. Done: validate scenario PASS (0 issues,
+  negative zero-scale case detected).
+- [x] **T-032** `scripts/size-report.py` (AF-083): binary/asset budgets with
+  per-type breakdown. Done: 490.3 MB binary, 169.8 MB assets, PASS.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

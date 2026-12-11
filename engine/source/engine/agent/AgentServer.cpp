@@ -14,7 +14,9 @@
 #include "engine/ecs/components/IDNameCom.h"
 #include "engine/ecs/components/3d/Transform3DCom.h"
 
+#include <cmath>
 #include <filesystem>
+#include <set>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -201,6 +203,8 @@ namespace longmarch
 		tools.append(tool("scene.patch", "Atomically patch component fields", "mutate",
 		                  R"({"type":"object","required":["ops"],"properties":{"ops":{"type":"array","items":{"type":"object","required":["entity","component","field","value"],"properties":{"entity":{"type":"integer"},"component":{"type":"string"},"field":{"type":"string"},"value":{}}}}}})"));
 		tools.append(tool("engine.capabilities", "Build, backends, features and known gaps", "read",
+		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("scene.validate", "Check transform/name invariants in the world", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("asset.stat", "Stat and hash one asset file", "read",
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
@@ -612,6 +616,70 @@ namespace longmarch
 			result["gaps"].append("file-watcher: disabled on Linux");
 			result["gaps"].append("remotery: disabled on Linux");
 			result["gaps"].append("vulkan: compiles, not runtime-verified");
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "scene.validate")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			if (!world)
+			{
+				WriteError(id, "engine_not_ready", "No world is loaded yet",
+				           "Wait for asset loading to finish, then retry scene.validate.");
+				return;
+			}
+			Json::Value issues(Json::arrayValue);
+			std::set<std::string> names;
+			std::size_t checked = 0;
+			const auto entities = world->CanonicalEntityView();
+			for (const auto& e : entities)
+			{
+				++checked;
+				auto addIssue = [&](const char* check, const std::string& message)
+				{
+					if (issues.size() >= 50) return;
+					Json::Value v;
+					v["entity"] = Json::Value::UInt(e.m_id);
+					v["check"] = check;
+					v["message"] = message;
+					issues.append(v);
+				};
+				if (auto t = world->GetComponent<Transform3DCom>(e); t.Valid())
+				{
+					const auto p3 = t->GetGlobalPos();
+					const auto s3 = t->GetGlobalScale();
+					for (float v : {p3.x, p3.y, p3.z})
+					{
+						if (!std::isfinite(v)) { addIssue("transform_finite", "position has NaN/Inf"); break; }
+					}
+					for (float v : {s3.x, s3.y, s3.z})
+					{
+						if (!std::isfinite(v)) { addIssue("transform_finite", "scale has NaN/Inf"); break; }
+					}
+					if (s3.x == 0.0f || s3.y == 0.0f || s3.z == 0.0f)
+					{
+						addIssue("scale_nonzero", "scale component is zero");
+					}
+				}
+				if (auto n = world->GetComponent<IDNameCom>(e); n.Valid())
+				{
+					const std::string name = n->GetName();
+					if (name.empty())
+					{
+						addIssue("name_nonempty", "IDNameCom name is empty");
+					}
+					else if (!names.insert(name).second)
+					{
+						addIssue("name_unique", "duplicate name '" + name + "'");
+					}
+				}
+			}
+			Json::Value result;
+			result["ok"] = issues.empty();
+			result["checked"] = Json::Value::UInt64(checked);
+			result["issues"] = issues;
 			WriteResponse(id, result);
 			AfterCompleted();
 			return;

@@ -1,0 +1,16 @@
+{
+  "name": "validate",
+  "steps": [
+    {"tool": "scene.validate", "expect": {"path": "ok", "op": "eq", "value": true}},
+    {"tool": "scene.validate", "expect": {"path": "checked", "op": "gt", "value": 10}},
+    {"tool": "scene.patch",
+     "params": {"ops": [{"entity": 4, "component": "Transform3DCom", "field": "scale", "value": [0, 0, 0]}]},
+     "expect": {"path": "applied", "op": "eq", "value": 1}},
+    {"tool": "scene.validate", "expect": {"path": "ok", "op": "eq", "value": false}},
+    {"tool": "scene.validate", "expect": {"path": "issues.#", "op": "gt", "value": 0}},
+    {"tool": "scene.patch",
+     "params": {"ops": [{"entity": 4, "component": "Transform3DCom", "field": "scale", "value": [1, 1, 1]}]},
+     "expect": {"path": "applied", "op": "eq", "value": 1}},
+    {"tool": "scene.validate", "expect": {"path": "ok", "op": "eq", "value": true}}
+  ]
+}

@@ -33,7 +33,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-026 | Spatial queries | Todo |
 | AF-027 | Scene export/import | Done |
 | AF-028 | Patch format | Partial |
-| AF-029 | Scene invariants | Todo |
+| AF-029 | Scene invariants | Done |
 | AF-030 | Live scene patches | Done |
 | AF-031 | Bulk operations | Partial |
 | AF-032 | Named selections | Todo |
@@ -87,7 +87,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-080 | Config schema | Partial |
 | AF-081 | License report | Todo |
 | AF-082 | Reproducible builds | Todo |
-| AF-083 | Size budgets | Todo |
+| AF-083 | Size budgets | Done |
 | AF-084 | Setup doctor | Done |
 | AF-085 | Deterministic iteration | Done |
 | AF-086 | Fixed timestep | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Todo |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>24 done</u>, <u>20 partial</u>, <u>56 todo</u>.
+Summary: <u>26 done</u>, <u>20 partial</u>, <u>54 todo</u>.
 
 ## Evidence map
 

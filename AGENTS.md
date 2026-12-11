@@ -48,12 +48,14 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   Details: `DOC/linux/PORTING.md`.
 - Environment check: `./scripts/doctor.sh` (PASS/FAIL table).
 - Build diagnostics: `./scripts/build-json.sh debug` writes `build-errors.json`.
+- Size budgets: `./scripts/size-report.py` (binary/asset breakdown, PASS/FAIL).
 - Agent mode: `samples/demo/bin/Debug/Demo --agent` speaks line-delimited
   JSON-RPC 2.0 on stdout (logs go to stderr). Implemented: `session.handshake`,
   `tools.list`, `engine.status`, `scene.hash`, `schema.components`,
   `scene.snapshot`, `scene.patch`, `frame.capture`, `frame.compare`,
   `rng.seed`, `rng.draw`, `camera.set`, `metrics.snapshot`, `journal.query`,
-  `engine.capabilities`, `asset.stat`, `asset.list`, `errors.list`,
+  `engine.capabilities`, `asset.stat`, `asset.list`, `scene.validate`,
+  `errors.list`,
   `time.pause`, `time.resume`, `time.step`, `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),
   `./scripts/test-agent-determinism.sh` (two-process hash),
   `./scripts/test-agent-edit.sh` (snapshot/patch/atomicity),

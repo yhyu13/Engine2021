@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Repo tooling tests: config schema, asset diff, conventions. Exit 0 = PASS.
+# Repo tooling tests: config, asset diff/cache, shaders, generators, budgets,
+# licenses, conventions. Exit 0 = PASS.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+# --- config schema ---------------------------------------------------------
 "$ROOT/scripts/validate-config.py" "$ROOT/samples/demo/application/engine-config.json" >/dev/null
 echo "PASS: engine config schema"
 
@@ -18,11 +20,11 @@ if "$ROOT/scripts/validate-config.py" "$TMP/bad.json" >/dev/null 2>&1; then
 fi
 echo "PASS: invalid config rejected"
 
+# --- asset diff ------------------------------------------------------------
 "$ROOT/scripts/asset-diff.py" "$ROOT/engine/asset" "$ROOT/engine/asset" >"$TMP/same.json"
 python3 - "$TMP/same.json" <<'PY'
 import json, sys
-r = json.load(open(sys.argv[1]))
-assert r["identical"] is True, r
+assert json.load(open(sys.argv[1]))["identical"] is True
 PY
 echo "PASS: identical asset dirs"
 
@@ -39,6 +41,7 @@ assert r["identical"] is False and len(r["changed"]) == 1, r
 PY
 echo "PASS: asset diff detects changes"
 
+# --- asset cache -----------------------------------------------------------
 mkdir -p "$TMP/cache"
 printf a >"$TMP/cache/one.txt"; printf b >"$TMP/cache/two.txt"
 "$ROOT/scripts/asset-cache.py" "$TMP/cache" >"$TMP/cache1.json"
@@ -52,10 +55,11 @@ printf c >"$TMP/cache/one.txt"
 "$ROOT/scripts/asset-cache.py" "$TMP/cache" >"$TMP/cache3.json"
 python3 - "$TMP/cache3.json" <<'PY'
 import json, sys
-r = json.load(open(sys.argv[1])); assert r["updated"] == 1, r
+assert json.load(open(sys.argv[1]))["updated"] == 1
 PY
 echo "PASS: asset cache hit/miss/update"
 
+# --- shader include validation --------------------------------------------
 mkdir -p "$TMP/shaders"
 echo 'float x;' >"$TMP/shaders/ok.h"
 printf '#include "ok.h"\n' >"$TMP/shaders/main.frag"
@@ -73,53 +77,25 @@ if "$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null 2>&1; then
 fi
 echo "PASS: shader include validation"
 
+# --- procedural texture ----------------------------------------------------
 "$ROOT/scripts/proc-texture.py" "$TMP/t1.png" --size 32 --seed 5 >/dev/null
-mkdir -p "$TMP/shaders"
-echo 'float x;' >"$TMP/shaders/ok.h"
-printf '#include "ok.h"\n' >"$TMP/shaders/main.frag"
-"$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null || { echo "FAIL: clean shader rejected"; exit 1; }
-printf '#include "missing.h"\n' >"$TMP/shaders/bad.frag"
-if "$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null 2>&1; then
-  echo "FAIL: missing include accepted"; exit 1
-fi
-rm -f "$TMP/shaders/bad.frag"
-printf '#include "b.h"\n' >"$TMP/shaders/a.h"
-printf '#include "a.h"\n' >"$TMP/shaders/b.h"
-printf '#include "a.h"\n' >"$TMP/shaders/cyc.frag"
-if "$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null 2>&1; then
-  echo "FAIL: include cycle accepted"; exit 1
-fi
-echo "PASS: shader include validation"
-
 "$ROOT/scripts/proc-texture.py" "$TMP/t2.png" --size 32 --seed 5 >/dev/null
-mkdir -p "$TMP/shaders"
-echo 'float x;' >"$TMP/shaders/ok.h"
-printf '#include "ok.h"\n' >"$TMP/shaders/main.frag"
-"$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null || { echo "FAIL: clean shader rejected"; exit 1; }
-printf '#include "missing.h"\n' >"$TMP/shaders/bad.frag"
-if "$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null 2>&1; then
-  echo "FAIL: missing include accepted"; exit 1
-fi
-rm -f "$TMP/shaders/bad.frag"
-printf '#include "b.h"\n' >"$TMP/shaders/a.h"
-printf '#include "a.h"\n' >"$TMP/shaders/b.h"
-printf '#include "a.h"\n' >"$TMP/shaders/cyc.frag"
-if "$ROOT/scripts/validate-shaders.py" "$TMP/shaders" >/dev/null 2>&1; then
-  echo "FAIL: include cycle accepted"; exit 1
-fi
-echo "PASS: shader include validation"
-
 "$ROOT/scripts/proc-texture.py" "$TMP/t3.png" --size 32 --seed 6 >/dev/null
-H1=$(sha256sum "$TMP/t1.png" | cut -d' ' -f1); H2=$(sha256sum "$TMP/t2.png" | cut -d' ' -f1); H3=$(sha256sum "$TMP/t3.png" | cut -d' ' -f1)
+H1=$(sha256sum "$TMP/t1.png" | cut -d' ' -f1)
+H2=$(sha256sum "$TMP/t2.png" | cut -d' ' -f1)
+H3=$(sha256sum "$TMP/t3.png" | cut -d' ' -f1)
 [ "$H1" = "$H2" ] || { echo "FAIL: same seed texture differs"; exit 1; }
 [ "$H1" != "$H3" ] || { echo "FAIL: different seed texture identical"; exit 1; }
 [ -s "$TMP/t1.png" ] || { echo "FAIL: texture empty"; exit 1; }
 echo "PASS: procedural texture determinism"
 
+# --- procedural mesh -------------------------------------------------------
 "$ROOT/scripts/proc-mesh.py" "$TMP/m1.obj" --shape cube --size 2 >/dev/null
 "$ROOT/scripts/proc-mesh.py" "$TMP/m2.obj" --shape cube --size 2 >/dev/null
 "$ROOT/scripts/proc-mesh.py" "$TMP/m3.obj" --shape sphere --size 2 --segments 8 --rings 4 >/dev/null
-M1=$(sha256sum "$TMP/m1.obj" | cut -d' ' -f1); M2=$(sha256sum "$TMP/m2.obj" | cut -d' ' -f1); M3=$(sha256sum "$TMP/m3.obj" | cut -d' ' -f1)
+M1=$(sha256sum "$TMP/m1.obj" | cut -d' ' -f1)
+M2=$(sha256sum "$TMP/m2.obj" | cut -d' ' -f1)
+M3=$(sha256sum "$TMP/m3.obj" | cut -d' ' -f1)
 [ "$M1" = "$M2" ] || { echo "FAIL: same cube args differ"; exit 1; }
 [ "$M1" != "$M3" ] || { echo "FAIL: sphere and cube identical"; exit 1; }
 python3 - "$TMP/m3.obj" <<'PY'
@@ -133,26 +109,28 @@ assert all(abs(math.sqrt(sum(v*v for v in n)) - 1.0) < 1e-3 for n in norms), "no
 PY
 echo "PASS: procedural mesh determinism and normals"
 
+# --- budget report ---------------------------------------------------------
 "$ROOT/scripts/budget-report.py" --json --no-load >"$TMP/budget.json"
 python3 - "$TMP/budget.json" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))
-assert r["binary"]["bytes"] > 0, r
-assert r["asset_total"]["count"] > 100, r
-assert len(r["asset_groups"]) >= 5, r
+assert r["binary"]["bytes"] > 0
+assert r["asset_total"]["count"] > 100
+assert len(r["asset_groups"]) >= 5
 PY
 echo "PASS: budget report"
 
+# --- license report --------------------------------------------------------
 "$ROOT/scripts/license-report.py" --json >"$TMP/licenses.json"
 python3 - "$TMP/licenses.json" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))
-assert len(r["dependencies"]) == 17, r
-found = [d for d in r["dependencies"] if d["status"] == "found"]
-assert len(found) >= 10, len(found)
+assert len(r["dependencies"]) == 17
+assert len([d for d in r["dependencies"] if d["status"] == "found"]) >= 10
 PY
 echo "PASS: license report"
 
+# --- conventions -----------------------------------------------------------
 "$ROOT/scripts/convention-check.sh" >/dev/null
 echo "PASS: conventions"
 echo "TOOLING: PASS"

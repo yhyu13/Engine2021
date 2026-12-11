@@ -327,6 +327,12 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.validate", "Check transform/name invariants in the world", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("lease.acquire", "Lease entities to an owner", "mutate",
+		                  R"({"type":"object","required":["entities"],"properties":{"entities":{"type":"array","items":{"type":"integer"}},"owner":{"type":"string"}}})"));
+		tools.append(tool("lease.release", "Release entity leases for an owner", "mutate",
+		                  R"({"type":"object","required":["entities"],"properties":{"entities":{"type":"array","items":{"type":"integer"}},"owner":{"type":"string"}}})"));
+		tools.append(tool("lease.list", "List current entity leases", "read",
+		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("config.get", "Read live runtime configuration", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("config.set", "Change a runtime setting without restart", "mutate",
@@ -756,6 +762,15 @@ namespace longmarch
 
 		if (method == "scene.delete")
 		{
+			const Json::Value delParams = request.get("params", Json::Value(Json::objectValue));
+			const std::string delOwner = delParams.get("owner", "local").asString();
+			if (auto it = m_leases.find(delParams.get("entity", 0).asUInt());
+			    it != m_leases.end() && it->second != delOwner)
+			{
+				WriteError(id, "lease_conflict", "entity is leased by '" + it->second + "'",
+				           "Release the lease or send the owning owner name.");
+				return;
+			}
 			if (!m_grantedDestructive)
 			{
 				WriteError(id, "permission_denied", "destructive tier not granted",
@@ -790,6 +805,7 @@ namespace longmarch
 					return;
 				}
 			}
+			const std::string owner = params.get("owner", "local").asString();
 			LongMarch_Vector<ComponentRegistry::PatchOp> ops;
 			std::string error, hint;
 			if (!ComponentRegistry::ParseOps(params.get("ops", Json::Value(Json::arrayValue)), ops, error, hint))
@@ -799,6 +815,13 @@ namespace longmarch
 			}
 			for (const auto& op : ops)
 			{
+				if (auto it = m_leases.find(op.entityId); it != m_leases.end() && it->second != owner)
+				{
+					WriteError(id, "lease_conflict", "entity " + std::to_string(op.entityId)
+					           + " is leased by '" + it->second + "'",
+					           "Release the lease or send the owning owner name.");
+					return;
+				}
 				if (!ComponentRegistry::Validate(world, op, error, hint))
 				{
 					WriteError(id, "invalid_patch", error, hint);
@@ -1261,6 +1284,74 @@ namespace longmarch
 			result["ok"] = issues.empty();
 			result["checked"] = Json::Value::UInt64(checked);
 			result["issues"] = issues;
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "lease.acquire" || method == "lease.release")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string owner = params.get("owner", "local").asString();
+			const Json::Value entities = params.get("entities", Json::Value(Json::arrayValue));
+			GameWorld* world = GameWorld::GetCurrent();
+			if (!world || !entities.isArray())
+			{
+				WriteError(id, "invalid_params", "entities array and a loaded world are required",
+				           "Send {\"entities\":[ids],\"owner\":\"name\"}.");
+				return;
+			}
+			Json::Value granted(Json::arrayValue);
+			for (const auto& e : entities)
+			{
+				const Entity entity = world->GetEntityFromID(e.asUInt());
+				if (!entity.Valid() || !world->HasEntity(entity))
+				{
+					WriteError(id, "unknown_entity", "entity not found",
+					           "Use scene.snapshot to list entity ids.");
+					return;
+				}
+				if (method == "lease.acquire")
+				{
+					if (auto it = m_leases.find(entity.m_id);
+					    it != m_leases.end() && it->second != owner)
+					{
+						WriteError(id, "lease_conflict", "entity is leased by '" + it->second + "'",
+						           "Release the lease or use the owning session.");
+						return;
+					}
+					m_leases[entity.m_id] = owner;
+				}
+				else
+				{
+					if (auto it = m_leases.find(entity.m_id);
+					    it != m_leases.end() && it->second == owner)
+					{
+						m_leases.erase(it);
+					}
+				}
+				granted.append(Json::Value::UInt(entity.m_id));
+			}
+			Json::Value result;
+			result["entities"] = granted;
+			result["owner"] = owner;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "lease.list")
+		{
+			Json::Value leases(Json::arrayValue);
+			for (const auto& [id, owner] : m_leases)
+			{
+				Json::Value l;
+				l["entity"] = Json::Value::UInt(id);
+				l["owner"] = owner;
+				leases.append(l);
+			}
+			Json::Value result;
+			result["leases"] = leases;
 			WriteResponse(id, result);
 			AfterCompleted();
 			return;

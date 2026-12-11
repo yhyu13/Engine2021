@@ -1,0 +1,16 @@
+{
+  "name": "leases",
+  "steps": [
+    {"tool": "lease.acquire", "params": {"entities": [4], "owner": "a"},
+     "expect": {"path": "owner", "op": "eq", "value": "a"}},
+    {"tool": "scene.patch", "params": {"owner": "b", "ops": [{"entity": 4, "component": "Transform3DCom", "field": "position", "value": [0, -10, 0]}]},
+     "expect_error": "lease_conflict"},
+    {"tool": "scene.patch", "params": {"owner": "a", "ops": [{"entity": 4, "component": "Transform3DCom", "field": "position", "value": [0, -10, 0]}]},
+     "expect": {"path": "applied", "op": "eq", "value": 1}},
+    {"tool": "lease.acquire", "params": {"entities": [4], "owner": "b"}, "expect_error": "lease_conflict"},
+    {"tool": "lease.release", "params": {"entities": [4], "owner": "a"}},
+    {"tool": "scene.patch", "params": {"owner": "b", "ops": [{"entity": 4, "component": "Transform3DCom", "field": "position", "value": [0, -11, 0]}]},
+     "expect": {"path": "applied", "op": "eq", "value": 1}},
+    {"tool": "lease.list", "expect": {"path": "leases.#", "op": "eq", "value": 0}}
+  ]
+}

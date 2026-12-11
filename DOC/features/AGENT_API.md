@@ -49,6 +49,9 @@ and `line` where the engine can supply them).
 | `session.grant` | mutate | `tier` (destructive) | granted tiers |
 | `scene.delete` | destructive | `entity`, `mode?` (single/subtree) | `deleted`, `deleted_count` |
 | `scene.validate` | read | – | `ok`, `checked`, `issues[]` |
+| `lease.acquire` | mutate | `entities[]`, `owner?` | leased ids + owner |
+| `lease.release` | mutate | `entities[]`, `owner?` | released ids + owner |
+| `lease.list` | read | – | active leases |
 | `config.get` | read | – | `max_framerate`, `target_frame_ms`, `high_precision` |
 | `config.set` | mutate | `key` (max_framerate/high_precision), `value` | applied value + target |
 | `limits.set` | mutate | `max_entities` (0 disables) | `max_entities` |

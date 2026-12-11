@@ -19,6 +19,7 @@ catalog is available through `errors.list`.
 | `path_not_allowed` | Path escapes the sandbox root | Use a relative .png path under the working directory. |
 | `log_unavailable` | Log file missing | Run at least one frame so the log exists. |
 | `permission_denied` | Tool tier not granted | Ask the session owner for a higher tool tier. |
+| `lease_conflict` | Entity is leased by another owner | Release the lease or use the owning owner name. |
 | `stale_snapshot` | Snapshot hash no longer matches | Take a fresh scene.snapshot before patching. |
 | `job_not_found` | Async job id unknown | Submit a new long-running request. |
 | `job_cancelled` | Async job was cancelled | Submit a new request. |
@@ -108,4 +109,9 @@ Configured limit exceeded. Reduce entities/assets or raise the configured cap.
 ## internal_error
 
 Unexpected internal failure. Check log.query for the engine error.
+
+
+## lease_conflict
+
+Entity is leased by another owner. Release the lease or use the owning owner name.
 

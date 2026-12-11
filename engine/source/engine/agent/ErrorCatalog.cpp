@@ -32,6 +32,7 @@ namespace longmarch
 				{"path_not_allowed", {"Use a relative .png path under the working directory.", "Path escapes the sandbox root"}},
 				{"log_unavailable", {"Run at least one frame so the log exists.", "Log file missing"}},
 				{"permission_denied", {"Ask the session owner for a higher tool tier.", "Tool tier not granted"}},
+				{"lease_conflict", {"Release the lease or use the owning owner name.", "Entity is leased by another owner"}},
 				{"stale_snapshot", {"Take a fresh scene.snapshot before patching.", "Snapshot hash no longer matches"}},
 				{"job_not_found", {"Use metrics.snapshot for engine health.", "Async job id unknown"}},
 				{"job_cancelled", {"Submit a new request.", "Async job was cancelled"}},

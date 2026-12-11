@@ -173,6 +173,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   high_precision, validated and applied without restart. Done: config scenario
   changes target frame time and rejects an invalid rate.
 
+- [x] **T-050** Workspace leases (AF-095): lease.acquire/release/list; patch and
+  delete enforce ownership with `lease_conflict`. Done: leases scenario blocks a
+  foreign write, allows the owner, and frees the lease.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

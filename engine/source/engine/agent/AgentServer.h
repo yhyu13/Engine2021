@@ -115,6 +115,7 @@ namespace longmarch
 		int m_completed{ 0 };
 		bool m_grantedDestructive{ false };
 		std::uint64_t m_maxEntities{ 0 }; // 0 = unlimited
+		std::map<std::uint32_t, std::string> m_leases;
 		bool m_watchdogEnabled{ false };
 		double m_maxFrameMs{ 5000.0 };
 		std::uint64_t m_watchdogCount{ 0 };

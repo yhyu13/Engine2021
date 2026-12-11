@@ -96,6 +96,8 @@ namespace longmarch
 		int m_exitAfter{ 0 };
 		int m_completed{ 0 };
 		bool m_grantedDestructive{ false };
+		std::vector<int> m_autoReleaseKeys;
+		bool m_autoReleaseRestorePaused{ false };
 
 		// frame.capture state (main thread only)
 		bool m_capturePending{ false };

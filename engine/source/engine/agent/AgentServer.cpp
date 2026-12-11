@@ -10,6 +10,8 @@
 #include "engine/framerate-controller/FramerateController.h"
 #include "engine/core/allocator/MemoryManager.h"
 #include "engine/core/utility/RngService.h"
+#include "engine/input/InputManager.h"
+#include "engine/renderer/Renderer3D.h"
 #include "engine/ecs/components/PerspectiveCameraCom.h"
 #include "engine/ecs/components/IDNameCom.h"
 #include "engine/ecs/components/3d/Transform3DCom.h"
@@ -297,6 +299,16 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.snapshot", "World snapshot sorted by entity id", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("render.state", "Renderer feature flags", "read",
+		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("render.set", "Toggle a renderer feature", "mutate",
+		                  R"({"type":"object","required":["feature","enabled"],"properties":{"feature":{"type":"string"},"enabled":{"type":"boolean"}}})"));
+		tools.append(tool("input.key", "Inject a keyboard action (tap/press/release)", "mutate",
+		                  R"({"type":"object","required":["key"],"properties":{"key":{"type":"integer","minimum":0,"maximum":512},"action":{"type":"string","enum":["tap","press","release"]}}})"));
+		tools.append(tool("input.state", "Read injected key state", "read",
+		                  R"({"type":"object","required":["key"],"properties":{"key":{"type":"integer"}}})"));
+		tools.append(tool("input.mouse", "Inject a cursor position", "mutate",
+		                  R"({"type":"object","required":["x","y"],"properties":{"x":{"type":"number"},"y":{"type":"number"}}})"));
 		tools.append(tool("entity.spawn", "Create an entity, optionally 3D with a transform", "mutate",
 		                  R"({"type":"object","properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["empty","3d"]},"type":{"type":"integer"},"position":{"type":"array","items":{"type":"number"}},"add_to_root":{"type":"boolean"}}})"));
 		tools.append(tool("entity.batch", "Spawn/delete several entities with per-item results", "mutate",
@@ -444,6 +456,120 @@ namespace longmarch
 			result["granted_tiers"].append("read");
 			result["granted_tiers"].append("mutate");
 			if (m_grantedDestructive) result["granted_tiers"].append("destructive");
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "render.state")
+		{
+			Json::Value result;
+			result["deferred_shading"] = Renderer3D::s_Data.enable_deferredShading;
+			result["reverse_z"] = Renderer3D::s_Data.enable_reverse_z;
+			result["shadow"] = Renderer3D::s_Data.enable_shadow;
+			result["fxaa"] = Renderer3D::s_Data.enable_fxaa;
+			result["taa"] = Renderer3D::s_Data.enable_taa;
+			result["wireframe"] = Renderer3D::s_Data.enable_wireframe;
+			result["bounding_volume"] = Renderer3D::s_Data.enable_drawingBoundingVolume;
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "render.set")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string feature = params.get("feature", "").asString();
+			const bool enabled = params.get("enabled", false).asBool();
+			bool* target = nullptr;
+			if (feature == "deferred_shading") target = &Renderer3D::s_Data.enable_deferredShading;
+			else if (feature == "reverse_z") target = &Renderer3D::s_Data.enable_reverse_z;
+			else if (feature == "shadow") target = &Renderer3D::s_Data.enable_shadow;
+			else if (feature == "fxaa") target = &Renderer3D::s_Data.enable_fxaa;
+			else if (feature == "taa") target = &Renderer3D::s_Data.enable_taa;
+			else if (feature == "wireframe") target = &Renderer3D::s_Data.enable_wireframe;
+			else if (feature == "bounding_volume") target = &Renderer3D::s_Data.enable_drawingBoundingVolume;
+			if (!target)
+			{
+				WriteError(id, "invalid_params", "unknown renderer feature '" + feature + "'",
+				           "Use render.state to list features.");
+				return;
+			}
+			*target = enabled;
+			Json::Value result;
+			result["feature"] = feature;
+			result["enabled"] = enabled;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "input.key")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const int key = params.get("key", -1).asInt();
+			const std::string action = params.get("action", "tap").asString();
+			if (key < 0 || key > 512)
+			{
+				WriteError(id, "invalid_params", "key must be in [0, 512]",
+				           "Use GLFW key codes (e.g. F1=290, W=87).");
+				return;
+			}
+			auto input = InputManager::GetInstance();
+			if (action == "release")
+			{
+				input->UpdateKeyboardState(key, false, false);
+			}
+			else if (action == "press" || action == "tap")
+			{
+				input->UpdateKeyboardState(key, true, false);
+				if (action == "tap")
+				{
+					m_autoReleaseKeys.push_back(key);
+					// The key must be held across an updated frame, otherwise a
+					// paused frame releases it before any system sees it.
+					m_autoReleaseRestorePaused = Engine::GetPaused();
+					Engine::SetFrameTimeOverride(0.0);
+					Engine::SetPaused(false);
+				}
+			}
+			else
+			{
+				WriteError(id, "invalid_params", "unknown action '" + action + "'",
+				           "Use tap, press or release.");
+				return;
+			}
+			Json::Value result;
+			result["key"] = key;
+			result["action"] = action;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "input.state")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const int key = params.get("key", 0).asInt();
+			auto input = InputManager::GetInstance();
+			Json::Value result;
+			result["key"] = key;
+			result["pressed"] = input->IsKeyPressed(key);
+			result["triggered"] = input->IsKeyTriggered(key);
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "input.mouse")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const float x = params.get("x", 0.0f).asFloat();
+			const float y = params.get("y", 0.0f).asFloat();
+			InputManager::GetInstance()->UpdateCursorPosition(x, y);
+			Json::Value result;
+			result["x"] = x;
+			result["y"] = y;
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;
@@ -1122,6 +1248,16 @@ namespace longmarch
 	void AgentServer::OnFrameEnd()
 	{
 		++m_frame;
+		for (int key : m_autoReleaseKeys)
+		{
+			InputManager::GetInstance()->UpdateKeyboardState(key, false, false);
+		}
+		if (!m_autoReleaseKeys.empty() && m_autoReleaseRestorePaused)
+		{
+			Engine::SetPaused(true);
+		}
+		m_autoReleaseKeys.clear();
+		m_autoReleaseRestorePaused = false;
 
 		if (m_capturePending)
 		{

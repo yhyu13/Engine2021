@@ -129,6 +129,13 @@ Each task ends with a runnable check; "Done" means the check passed.
   spawn_singleton scenario gets `invalid_params`, world validates, and the
   engine steps afterwards.
 
+- [x] **T-039** Render feature toggles (AF-063): `render.state` / `render.set`
+  for deferred, reverse-z, shadow, fxaa, taa, wireframe, bounding volume.
+  Done: render scenario PASS; wireframe capture verified visually.
+- [ ] **T-040** Synthetic input (AF-007 partial): `input.key` / `input.state` /
+  `input.mouse` write and read InputManager state, but F1/F3 did not reach the
+  editor camera system during agent steps; root cause open.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

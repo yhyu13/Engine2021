@@ -25,6 +25,11 @@ and `line` where the engine can supply them).
 | `camera.set` | mutate | `position`, `target`, `entity?`/`name?` | `entity`, `position`, `target` |
 | `log.query` | read | `since` (byte cursor), `limit?`, `contains?` | `lines`, `next_cursor`, `log_size` |
 | `engine.capabilities` | read | – | build, backends, hash, gaps |
+| `render.state` | read | – | feature flags |
+| `render.set` | mutate | `feature`, `enabled` | `feature`, `enabled` |
+| `input.key` | mutate | `key`, `action` (tap/press/release) | `key`, `action` |
+| `input.state` | read | `key` | `pressed`, `triggered` |
+| `input.mouse` | mutate | `x`, `y` | `x`, `y` |
 | `entity.batch` | mutate | `ops[]` (`spawn`/`delete`) | per-item `ok`, `result`/`error`, `applied`, `failed` |
 | `entity.spawn` | mutate | `name?`, `kind?` (empty/3d), `type?`, `position?`, `add_to_root?` | `entity`, `kind`, `name`, `position?` |
 | `session.grant` | mutate | `tier` (destructive) | granted tiers |
@@ -60,6 +65,10 @@ and `line` where the engine can supply them).
 - Engine singleton types (1 SceneRoot, 10 EditorCamera, 12 PlayerCamera) are
   rejected with `invalid_params`; app-defined singletons (demo: 15 Player)
   remain the caller's responsibility.
+- `input.key` writes into `InputManager`; state is observable via `input.state`,
+  but scene systems did not react during agent steps in testing (open item).
+- `render.set` supports deferred_shading, reverse_z, shadow, fxaa, taa,
+  wireframe, bounding_volume.
 - `entity.spawn` uses engine `GenerateEntity`/`GenerateEntity3DNoCollision`;
   `type` is the app's EntityType enum (2 is a static object in the demo).
 - `scene.delete` refuses an entity with children unless `mode` is `subtree`;

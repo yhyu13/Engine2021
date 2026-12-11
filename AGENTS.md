@@ -55,6 +55,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `scene.snapshot`, `scene.patch`, `frame.capture`, `frame.compare`,
   `rng.seed`, `rng.draw`, `camera.set`, `metrics.snapshot`, `journal.query`,
   `engine.capabilities`, `asset.stat`, `asset.list`, `scene.validate`,
+  `render.state`, `render.set`, `input.key`, `input.state`, `input.mouse`,
   `entity.spawn` (engine singleton types rejected), `entity.batch`, `scene.delete` (needs `session.grant`; `mode:"subtree"`
   cascades), `errors.list`,
   `time.pause`, `time.resume`, `time.step`, `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),

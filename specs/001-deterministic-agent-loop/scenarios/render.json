@@ -1,0 +1,14 @@
+{
+  "name": "render",
+  "steps": [
+    {"tool": "render.state", "expect": {"path": "wireframe", "op": "eq", "value": false}},
+    {"tool": "render.set", "params": {"feature": "wireframe", "enabled": true},
+     "expect": {"path": "enabled", "op": "eq", "value": true}},
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "render.state", "expect": {"path": "wireframe", "op": "eq", "value": true}},
+    {"tool": "frame.capture", "params": {"path": "captures/scenario_wire.png"},
+     "expect": {"path": "width", "op": "gt", "value": 0}},
+    {"tool": "render.set", "params": {"feature": "wireframe", "enabled": false}},
+    {"tool": "render.state", "expect": {"path": "wireframe", "op": "eq", "value": false}}
+  ]
+}

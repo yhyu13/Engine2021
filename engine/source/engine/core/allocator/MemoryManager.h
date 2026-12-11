@@ -115,8 +115,8 @@ namespace longmarch
         // 4KB per page size
         constexpr inline static uint32_t kPageSize = {1u << 12};
 
-        // 8 Byte per block size alignment
-        constexpr inline static uint32_t kAlignment = {1u << 3};
+        // 16 Byte per block alignment (glm SIMD types require 16; el*_pool adds a 16-byte header)
+        constexpr inline static uint32_t kAlignment = {1u << 4};
 
         // Number of elements in the block size array
         constexpr inline static uint32_t kNumBlockSizes = std::size(kBlockSizes);

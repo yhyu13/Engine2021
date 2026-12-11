@@ -4,8 +4,16 @@ C++ 20 <br/>
 OpenGL 4.5 <br/>
 VS2019 16.8 <br/>
 Win10 x64 <br/>
+Linux x64 (premake5/gmake2; see DOC/linux/PORTING.md) <br/>
 
-##Startup
+##Startup (Linux)
+
+```bash
+./scripts/build-linux.sh debug
+cd samples/demo && ./run-linux.sh
+```
+
+##Startup (Windows)
 
 The project contains source of the engine, and source sample applications.
 

@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**LongMarch Engine** is a C++20 game engine with OpenGL 4.5 and Vulkan support, developed for Windows 10 x64 using VS2019 16.8+.
+**LongMarch Engine** is a C++20 game engine with OpenGL 4.5 and Vulkan support, developed for Windows 10 x64 using VS2019 16.8+. A premake5/gmake2 Linux build is available (see `DOC/linux/PORTING.md`).
 
 ### Key Capabilities
 - **Rendering**: Deferred and forward rendering pipelines
@@ -27,6 +27,25 @@ Engine2021/
 │   └── 3/                   # Resource & scene management docs
 └── assets/                  # Game assets (via Git LFS)
 ```
+
+---
+
+## Building and running on Linux
+
+Deterministic entry points for agents (no interactive setup):
+
+```bash
+./scripts/build-linux.sh debug      # vendors + gmake2 + make
+cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
+./scripts/test-linux.sh 45          # PASS/FAIL smoke test (boots, loads, renders)
+```
+
+- Build file: `samples/demo/premake-linux.lua` (does not touch the MSVC path).
+- Runtime needs an X display; `scripts/test-linux.sh` expects exit 124 from
+  `timeout` as the success signal.
+- Viewport screenshot of a verified run: `DOC/linux/demo-running-on-linux.jpg`.
+- Known gaps: silent audio, no hot-reload watcher, Remotery disabled on Linux.
+  Details: `DOC/linux/PORTING.md`.
 
 ---
 

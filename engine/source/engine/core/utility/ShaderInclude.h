@@ -33,6 +33,14 @@ namespace longmarch
 				{
 					// Remove the include identifier, this will cause the path to remain
 					lineBuffer.erase(0, includeIndentifier.size());
+					// POSIX keeps trailing spaces/CR as part of the filename (Win32 trims them),
+					// so normalise the include path before resolving it.
+					const auto lastChar = lineBuffer.find_last_not_of(" \t\r\n");
+					lineBuffer.erase(lastChar == std::string::npos ? 0 : lastChar + 1);
+					if (lineBuffer.size() >= 2 && lineBuffer.front() == '"' && lineBuffer.back() == '"')
+					{
+						lineBuffer = lineBuffer.substr(1, lineBuffer.size() - 2);
+					}
 
 					// The include path is relative to the current shader file path
 					fs::path  dir = path;

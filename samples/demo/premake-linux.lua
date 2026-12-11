@@ -144,8 +144,10 @@ project "engine"
 		vendors .. "/sol2/include",
 		vendors .. "/Fast-BVH/include",
 		vendors .. "/miniz-cpp",
-		vendors .. "/assimp/include",
+		-- Debian Assimp 5.0.1 headers must win: the bundled headers are newer
+		-- (aiBone gained mArmature/mNode) and would break ABI with the 5.0.1 .so
 		assimp_prefix .. "/include",
+		vendors .. "/assimp/include",
 		vendors .. "/fmod/api/core/inc",
 		vendors .. "/fmod/api/fsbank/inc",
 		vendors .. "/fmod/api/studio/inc",
@@ -214,8 +216,10 @@ project "application"
 		vendors .. "/sol2/include",
 		vendors .. "/Fast-BVH/include",
 		vendors .. "/miniz-cpp",
-		vendors .. "/assimp/include",
+		-- Debian Assimp 5.0.1 headers must win: the bundled headers are newer
+		-- (aiBone gained mArmature/mNode) and would break ABI with the 5.0.1 .so
 		assimp_prefix .. "/include",
+		vendors .. "/assimp/include",
 		vendors .. "/fmod/api/core/inc",
 		vendors .. "/fmod/api/fsbank/inc",
 		vendors .. "/fmod/api/studio/inc",

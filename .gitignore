@@ -40,3 +40,8 @@
 ################################################################################
 **/bin-int/
 **/Makefile
+
+# Core dumps / local test output
+core
+core.*
+*.log

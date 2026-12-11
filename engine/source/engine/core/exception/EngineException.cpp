@@ -42,6 +42,7 @@ std::wstring longmarch::EngineException::GetExceptionType() const
 
 void longmarch::EngineException::Push(EngineException&& e)
 {
+    if (Logger::init) ENGINE_CRITICAL("Engine exception: {0}", Str(e.GetFullMessage()));
     m_queue.push(e);
     ASSERT(false, "EngineException::Push throw!");
 	throw e;

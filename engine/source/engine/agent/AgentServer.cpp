@@ -18,6 +18,7 @@
 #include "engine/ecs/components/3d/Transform3DCom.h"
 #include "engine/ecs/components/ParentCom.h"
 #include "engine/ecs/components/ChildrenCom.h"
+#include "engine/ecs/components/LightCom.h"
 #include "engine/scene-graph/Scene3DManager.h"
 #include "engine/ecs/components/3d/Body3DCom.h"
 #include "engine/physics/AABB.h"
@@ -404,6 +405,10 @@ namespace longmarch
 		                  R"({"type":"object","required":["lines"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":600},"lines":{"type":"array"}}})"));
 		tools.append(tool("debug.clear", "Clear pending debug lines", "mutate",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("scene.count", "Count entities by component via the archetype index", "read",
+		                  R"({"type":"object","required":["component"],"properties":{"component":{"type":"string"}}})"));
+		tools.append(tool("scene.find", "List entities by component via the archetype index", "read",
+		                  R"({"type":"object","required":["component"],"properties":{"component":{"type":"string"},"limit":{"type":"integer","maximum":500}}})"));
 		tools.append(tool("scene.query", "Sphere or ray query over entity AABBs", "read",
 		                  R"({"type":"object","properties":{"center":{"type":"array"},"radius":{"type":"number"},"origin":{"type":"array"},"direction":{"type":"array"},"max_distance":{"type":"number"},"limit":{"type":"integer","maximum":200}}})"));
 		tools.append(tool("entity.reparent", "Reparent an entity, preserving world transform", "mutate",
@@ -1042,6 +1047,60 @@ namespace longmarch
 			m_debugFrames = 0;
 			WriteMutatingResult(id, Json::Value(true), method,
 			                    request.get("params", Json::Value(Json::objectValue)), "");
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "scene.count" || method == "scene.find")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string name = params.get("component", "").asString();
+			if (!world)
+			{
+				WriteError(id, "engine_not_ready", "No world loaded", "Wait for asset loading.");
+				return;
+			}
+			BitMaskSignature mask;
+			if (name == "Transform3DCom") mask = BitMaskSignature::Create<Transform3DCom>();
+			else if (name == "IDNameCom") mask = BitMaskSignature::Create<IDNameCom>();
+			else if (name == "Scene3DCom") mask = BitMaskSignature::Create<Scene3DCom>();
+			else if (name == "Body3DCom") mask = BitMaskSignature::Create<Body3DCom>();
+			else if (name == "PerspectiveCameraCom") mask = BitMaskSignature::Create<PerspectiveCameraCom>();
+			else if (name == "LightCom") mask = BitMaskSignature::Create<LightCom>();
+			else if (name == "ParentCom") mask = BitMaskSignature::Create<ParentCom>();
+			else if (name == "ChildrenCom") mask = BitMaskSignature::Create<ChildrenCom>();
+			else
+			{
+				WriteError(id, "unknown_component", "component '" + name + "' is not indexed",
+				           "Use a core component name (Transform3DCom, IDNameCom, Scene3DCom, ...).");
+				return;
+			}
+			const auto start = std::chrono::steady_clock::now();
+			const auto entities = world->EntityView(mask);
+			const double ms = std::chrono::duration<double, std::milli>(
+				std::chrono::steady_clock::now() - start).count();
+			if (method == "scene.count")
+			{
+				Json::Value result;
+				result["component"] = name;
+				result["count"] = Json::Value::UInt64(entities.size());
+				result["indexed"] = true;
+				result["query_ms"] = ms;
+				WriteResponse(id, result);
+				AfterCompleted();
+				return;
+			}
+			const std::size_t limit = std::min<std::uint64_t>(params.get("limit", 50).asUInt64(), 500);
+			Json::Value ids(Json::arrayValue);
+			for (std::size_t i = 0; i < entities.size() && i < limit; ++i)
+				ids.append(Json::Value::UInt(entities[i].m_id));
+			Json::Value result;
+			result["component"] = name;
+			result["entities"] = ids;
+			result["indexed"] = true;
+			result["query_ms"] = ms;
+			WriteResponse(id, result);
 			AfterCompleted();
 			return;
 		}

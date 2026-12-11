@@ -59,6 +59,8 @@ and `line` where the engine can supply them).
 | `entity.batch` | mutate | `ops[]` (`spawn`/`delete`) | per-item `ok`, `result`/`error`, `applied`, `failed` |
 | `debug.lines` | mutate | `lines[]` (`from`,`to`,`color`), `frames?` | `lines`, `frames` |
 | `debug.clear` | mutate | – | `true` |
+| `scene.count` | read | `component` | `count`, `indexed`, `query_ms` |
+| `scene.find` | read | `component`, `limit?` | `entities[]`, `indexed`, `query_ms` |
 | `scene.query` | read | `center`+`radius` or `origin`+`direction`, `max_distance?`, `limit?` | sorted hits, `count` |
 | `entity.reparent` | mutate | `entity`, `parent` | `entity`, `parent` |
 | `entity.info` | read | `entity` | name, parent, children, position |
@@ -129,6 +131,8 @@ and `line` where the engine can supply them).
   node; the change is visible on the next rendered frame.
 - `debug.lines` draws screen-space lines (pixel coordinates) before the window
   swap for N frames; ideal for picking/region annotations.
+- `scene.count`/`scene.find` resolve core component masks and use the archetype
+  index (`EntityView(mask)`), reporting `indexed` and elapsed `query_ms`.
 - `scene.query` uses entity AABBs when present and transform points otherwise;
   ray hits on point-only entities use `point_threshold` (default 0.5).
 - `asset.validate` checks static/sky renderable types (2, 4, 5, 16 in the

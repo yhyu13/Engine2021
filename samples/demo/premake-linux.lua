@@ -179,12 +179,12 @@ project "engine"
 		optimize "Debug"
 		flags { "MultiProcessorCompile" }
 		vectorextensions "AVX2"
-		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations" }
+		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations", "-frandom-seed=longmarch2026" }
 	filter "configurations:Release"
 		optimize "Speed"
 		flags { "MultiProcessorCompile" }
 		vectorextensions "AVX2"
-		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations" }
+		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations", "-frandom-seed=longmarch2026" }
 
 -- ---------------------------------------------------------------------------
 -- sample application
@@ -251,9 +251,9 @@ project "application"
 		optimize "Debug"
 		flags { "MultiProcessorCompile" }
 		vectorextensions "AVX2"
-		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations" }
+		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations", "-frandom-seed=longmarch2026" }
 	filter "configurations:Release"
 		optimize "Speed"
 		flags { "MultiProcessorCompile" }
 		vectorextensions "AVX2"
-		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations" }
+		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations", "-frandom-seed=longmarch2026" }

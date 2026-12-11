@@ -86,7 +86,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-079 | Package/export CLI | Done |
 | AF-080 | Config schema | Done |
 | AF-081 | License report | Done |
-| AF-082 | Reproducible builds | Todo |
+| AF-082 | Reproducible builds | Done |
 | AF-083 | Size budgets | Done |
 | AF-084 | Setup doctor | Done |
 | AF-085 | Deterministic iteration | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>80 done</u>, <u>15 partial</u>, <u>5 todo</u>.
+Summary: <u>81 done</u>, <u>15 partial</u>, <u>4 todo</u>.
 
 ## Evidence map
 

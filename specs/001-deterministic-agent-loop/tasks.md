@@ -388,6 +388,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   camera. Done: overlay scenario shows red AGENT and green YBOT at the anchored
   entity. The earlier failure was face culling, not the draw list.
 
+- [x] **T-101** Reproducible builds (AF-082): adding
+  `-frandom-seed=longmarch2026` to engine/app builds made two clean release
+  builds byte-identical (`ccd8788d…`). `scripts/test-reproducible.sh` codifies
+  the check (about two full release builds).
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

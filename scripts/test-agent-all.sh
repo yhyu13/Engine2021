@@ -2,7 +2,7 @@
 # Run every agent contract test and print a summary. Exit 0 = all passed.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-declare -a NAMES=("contract" "determinism" "edit" "capture" "rng" "call" "golden" "scenario")
+declare -a NAMES=("contract" "determinism" "edit" "capture" "rng" "call" "golden" "scenario" "fuzz")
 declare -a CMDS=(
   "$ROOT/scripts/test-agent.sh"
   "$ROOT/scripts/test-agent-determinism.sh"
@@ -12,6 +12,7 @@ declare -a CMDS=(
   "$ROOT/scripts/test-agent-call.sh"
   "$ROOT/scripts/test-agent-golden.sh"
   "$ROOT/scripts/test-agent-scenario.sh"
+  "$ROOT/scripts/test-agent-fuzz.sh"
 )
 fail=0
 for i in "${!NAMES[@]}"; do

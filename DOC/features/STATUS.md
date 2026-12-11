@@ -58,7 +58,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-051 | Gameplay assertions | Done |
 | AF-052 | Physics determinism | Todo |
 | AF-053 | Replay record/playback | Todo |
-| AF-054 | Fuzz harness | Todo |
+| AF-054 | Fuzz harness | Done |
 | AF-055 | Crash reports | Todo |
 | AF-056 | Perf regression gate | Todo |
 | AF-057 | Leak hooks | Todo |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Todo |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>26 done</u>, <u>20 partial</u>, <u>54 todo</u>.
+Summary: <u>27 done</u>, <u>20 partial</u>, <u>53 todo</u>.
 
 ## Evidence map
 

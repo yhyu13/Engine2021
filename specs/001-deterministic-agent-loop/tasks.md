@@ -101,6 +101,11 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-032** `scripts/size-report.py` (AF-083): binary/asset budgets with
   per-type breakdown. Done: 490.3 MB binary, 169.8 MB assets, PASS.
 
+- [x] **T-033** Patch fuzzer (AF-054): `scripts/fuzz-agent.py` mixes valid and
+  invalid scene.patch ops in one session, requires structured errors and a valid
+  world afterwards. Done: 40 cases (27 applied, 13 rejected), 57 entities valid.
+  Shared client: `scripts/agent_client.py`.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

@@ -14,12 +14,12 @@ Each task ends with a runnable check; "Done" means the check passed.
   and engine version.
 - [ ] **T-003** `ErrorCatalog` with ~20 stable codes and hints; all failures use
   `MakeError`. Done: unknown method returns `method_not_found` with hint; process
-  survives. (AF-100) — base codes landed; full 20-code catalog pending.
+  survives. (AF-100) — codes carry hint + doc; full 20-code catalog pending.
 - [ ] **T-004** `ToolRegistry` with schema generation; `tools.list`. Done: ≥12
-  tools with name/description/input schema/tier. (AF-013) — 7 registered; 12-tool target pending.
-- [ ] **T-005** `CommandBus` with idempotency keys, journal sequence, main-thread
+  tools with name/description/input schema/tier. (AF-013) — 9 registered; 12-tool target pending.
+- [x] **T-005** `CommandBus` with idempotency keys, journal sequence, main-thread
   execution. Done: duplicate `idempotency_key` returns cached result; journal seq
-  increments once. (AF-003)
+  increments once. (AF-003) — idempotency + journal + journal.query landed.
 - [ ] **T-006** `engine call <tool> --json` CLI shim over the same protocol.
   Done: CI test calls `engine call session.handshake --json` without an MCP client.
 

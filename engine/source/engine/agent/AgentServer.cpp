@@ -159,6 +159,8 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("time.step", "Advance exactly N frames", "mutate",
 		                  R"({"type":"object","required":["frames"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":10000},"dt":{"type":"number","minimum":0.0001,"maximum":0.25}}})"));
+		tools.append(tool("journal.query", "Read the command journal since a cursor", "read",
+		                  R"({"type":"object","properties":{"since":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":500}}})"));
 		tools.append(tool("engine.quit", "Stop the engine process", "destructive",
 		                  R"({"type":"object","properties":{}})"));
 		return tools;
@@ -211,6 +213,12 @@ namespace longmarch
 			return;
 		}
 
+		if (method == "journal.query")
+		{
+			WriteResponse(id, JournalQuery(request.get("params", Json::Value(Json::objectValue))));
+			return;
+		}
+
 		if (method == "engine.status")
 		{
 			Json::Value result;
@@ -221,24 +229,58 @@ namespace longmarch
 			return;
 		}
 
-		if (method == "time.pause")
+		if (method == "time.pause" || method == "time.resume")
 		{
-			Engine::SetPaused(true);
-			WriteResponse(id, Json::Value(true));
-			return;
-		}
-
-		if (method == "time.resume")
-		{
-			Engine::SetFrameTimeOverride(0.0);
-			Engine::SetPaused(false);
-			WriteResponse(id, Json::Value(true));
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string key = params.get("idempotency_key", "").asString();
+			if (!key.empty())
+			{
+				if (auto it = m_idempotent.find(key); it != m_idempotent.end())
+				{
+					Json::Value cached = it->second;
+					if (cached.isObject()) cached["replayed"] = true;
+					else
+					{
+						Json::Value wrapped;
+						wrapped["replayed"] = true;
+						wrapped["result"] = cached;
+						cached = wrapped;
+					}
+					WriteResponse(id, cached);
+					return;
+				}
+			}
+			if (method == "time.pause") Engine::SetPaused(true);
+			else
+			{
+				Engine::SetFrameTimeOverride(0.0);
+				Engine::SetPaused(false);
+			}
+			WriteMutatingResult(id, Json::Value(true), method, params, key);
 			return;
 		}
 
 		if (method == "time.step")
 		{
 			Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string key = params.get("idempotency_key", "").asString();
+			if (!key.empty())
+			{
+				if (auto it = m_idempotent.find(key); it != m_idempotent.end())
+				{
+					Json::Value cached = it->second;
+					if (cached.isObject()) cached["replayed"] = true;
+					else
+					{
+						Json::Value wrapped;
+						wrapped["replayed"] = true;
+						wrapped["result"] = cached;
+						cached = wrapped;
+					}
+					WriteResponse(id, cached);
+					return;
+				}
+			}
 			const long long frames = params.get("frames", 0).asInt64();
 			if (frames <= 0 || frames > 10000)
 			{
@@ -258,6 +300,8 @@ namespace longmarch
 			m_stepFrames = frames;
 			m_stepActive = true;
 			m_stepId = id;
+			m_stepParams = params;
+			m_pendingStepKey = key;
 			Engine::SetFrameTimeOverride(m_stepDt);
 			Engine::SetPaused(false);
 			return; // replied from OnFrameEnd
@@ -265,7 +309,8 @@ namespace longmarch
 
 		if (method == "engine.quit")
 		{
-			WriteResponse(id, Json::Value(true));
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			WriteMutatingResult(id, Json::Value(true), method, params, "");
 			Engine::SetQuit(true);
 			return;
 		}
@@ -290,9 +335,52 @@ namespace longmarch
 			result["frame"] = Json::Value::Int64(m_frame);
 			result["sim_time"] = m_simTime;
 			result["dt"] = m_stepDt;
-			WriteResponse(m_stepId, result);
+			WriteMutatingResult(m_stepId, result, "time.step", m_stepParams, m_pendingStepKey);
 			m_stepId = Json::Value();
+			m_stepParams = Json::Value();
+			m_pendingStepKey.clear();
 		}
+	}
+
+	void AgentServer::WriteMutatingResult(const Json::Value& id, const Json::Value& result,
+	                                      const std::string& method, const Json::Value& params,
+	                                      const std::string& idempotencyKey)
+	{
+		JournalEntry entry;
+		entry.seq = m_nextSeq++;
+		entry.method = method;
+		entry.params = params;
+		entry.result = result;
+		m_journal.push_back(entry);
+		while (m_journal.size() > 10000) m_journal.pop_front();
+		if (!idempotencyKey.empty()) m_idempotent[idempotencyKey] = result;
+		WriteResponse(id, result);
+	}
+
+	Json::Value AgentServer::JournalQuery(const Json::Value& params)
+	{
+		const std::uint64_t since = params.get("since", 0).asUInt64();
+		const std::uint64_t limit = std::min<std::uint64_t>(params.get("limit", 50).asUInt64(), 500);
+
+		Json::Value entries(Json::arrayValue);
+		std::uint64_t cursor = since;
+		for (const auto& entry : m_journal)
+		{
+			if (entry.seq <= since) continue;
+			if (entries.size() >= limit) break;
+			Json::Value e;
+			e["seq"] = Json::Value::UInt64(entry.seq);
+			e["method"] = entry.method;
+			e["params"] = entry.params;
+			e["result"] = entry.result;
+			entries.append(e);
+			cursor = entry.seq;
+		}
+
+		Json::Value result;
+		result["entries"] = entries;
+		result["next_cursor"] = Json::Value::UInt64(cursor);
+		return result;
 	}
 
 	void AgentServer::WriteResponse(const Json::Value& id, const Json::Value& result)
@@ -335,6 +423,7 @@ namespace longmarch
 		error["code"] = code;
 		error["message"] = message;
 		error["hint"] = hint;
+		error["doc"] = std::string("specs/001-deterministic-agent-loop/spec.md#requirements");
 		return error;
 	}
 }

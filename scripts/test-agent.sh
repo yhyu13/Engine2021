@@ -15,7 +15,10 @@ cat >"$REQ" <<'JSONL'
 {"jsonrpc":"2.0","id":4,"method":"engine.status"}
 {"jsonrpc":"2.0","id":5,"method":"scene.hash"}
 {"jsonrpc":"2.0","id":6,"method":"nope.missing"}
-{"jsonrpc":"2.0","id":7,"method":"engine.quit"}
+{"jsonrpc":"2.0","id":7,"method":"time.pause","params":{"idempotency_key":"dup"}}
+{"jsonrpc":"2.0","id":8,"method":"time.pause","params":{"idempotency_key":"dup"}}
+{"jsonrpc":"2.0","id":9,"method":"journal.query","params":{"since":0}}
+{"jsonrpc":"2.0","id":10,"method":"engine.quit"}
 JSONL
 
 cd "$ROOT/samples/demo"
@@ -61,9 +64,15 @@ need(str(hash_result.get("hash", "")).startswith("0x"), "scene.hash digest forma
 err = replies.get(6, {}).get("error", {})
 need(err.get("code") == "not_implemented", "unknown method error code")
 need(bool(err.get("hint")), "unknown method has a hint")
+need(bool(err.get("doc")), "unknown method has a doc anchor")
 
-need(replies.get(7, {}).get("result") is True, "quit acknowledged")
-print(f"PASS: {len(tools)} tools, step={step.get('frames')} frames, hash={hash_result.get('hash')}")
+need(replies.get(8, {}).get("result", {}).get("replayed") is True, "idempotent replay flagged")
+journal = replies.get(9, {}).get("result", {})
+need(len(journal.get("entries", [])) >= 1, "journal has entries")
+need(journal.get("next_cursor", 0) >= 1, "journal cursor advanced")
+need(replies.get(10, {}).get("result") is True, "quit acknowledged")
+print(f"PASS: {len(tools)} tools, step={step.get('frames')} frames, "
+      f"hash={hash_result.get('hash')}, journal={len(journal.get('entries', []))}")
 PY
 
 echo "PASS: agent contract (log: $ERR)"

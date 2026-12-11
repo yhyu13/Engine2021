@@ -48,8 +48,8 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   Details: `DOC/linux/PORTING.md`.
 - Agent mode: `samples/demo/bin/Debug/Demo --agent` speaks line-delimited
   JSON-RPC 2.0 on stdout (logs go to stderr). Implemented: `session.handshake`,
-  `tools.list`, `engine.status`, `scene.hash`, `time.pause`, `time.resume`,
-  `time.step`, `engine.quit`. Contract test: `./scripts/test-agent.sh`;
+  `tools.list`, `engine.status`, `scene.hash`, `journal.query`, `time.pause`,
+  `time.resume`, `time.step`, `engine.quit`. Contract test: `./scripts/test-agent.sh`;
   cross-process determinism: `./scripts/test-agent-determinism.sh`. Spec and roadmap:
   `specs/001-deterministic-agent-loop/` and `DOC/features/REVIEW.md`.
 

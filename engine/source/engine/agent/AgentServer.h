@@ -5,6 +5,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unordered_map>
 
 #include <json/json.h>
 
@@ -43,6 +44,10 @@ namespace longmarch
 		void Dispatch(const Json::Value& request);
 
 		void WriteResponse(const Json::Value& id, const Json::Value& result);
+		void WriteMutatingResult(const Json::Value& id, const Json::Value& result,
+		                         const std::string& method, const Json::Value& params,
+		                         const std::string& idempotencyKey);
+		Json::Value JournalQuery(const Json::Value& params);
 		void WriteError(const Json::Value& id, const std::string& code,
 		                const std::string& message, const std::string& hint);
 		static Json::Value MakeError(const std::string& code, const std::string& message,
@@ -69,5 +74,18 @@ namespace longmarch
 		double m_stepDt{ 1.0 / 60.0 };
 		long long m_frame{ 0 };
 		double m_simTime{ 0.0 };
+
+		// Command journal + idempotency (AF-003/004)
+		struct JournalEntry
+		{
+			std::uint64_t seq{ 0 };
+			std::string method;
+			Json::Value params;
+			Json::Value result;
+		};
+		std::deque<JournalEntry> m_journal;
+		std::uint64_t m_nextSeq{ 1 };
+		std::unordered_map<std::string, Json::Value> m_idempotent;
+		std::string m_pendingStepKey;
 	};
 }

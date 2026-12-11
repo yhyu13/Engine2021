@@ -32,6 +32,7 @@ and `line` where the engine can supply them).
 | `scene.snapshot` | read | – | id-sorted entities, components, `hash` |
 | `scene.patch` | mutate | `ops[]` (`entity`, `component`, `field`, `value`) | `applied`, `hash` |
 | `frame.capture` | mutate | `path` (relative, .png) | `path`, `width`, `height`, `non_black_pixels`, `frame` |
+| `frame.read` | mutate | `x`, `y`, `width`, `height` | `average[4]`, `center[4]`, `frame` |
 | `frame.compare` | read | `a`, `b`, `tolerance?` | `changed_pixels`, `percent`, `bounding_box` |
 | `rng.seed` | mutate | `stream?`, `seed` | `stream`, `seed` |
 | `rng.draw` | mutate | `stream?`, `count?` | `values[]` |

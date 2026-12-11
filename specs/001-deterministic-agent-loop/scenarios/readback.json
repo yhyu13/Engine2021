@@ -1,0 +1,12 @@
+{
+  "name": "readback",
+  "steps": [
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "frame.read", "params": {"x": 0, "y": 0, "width": 64, "height": 64},
+     "expect": {"path": "width", "op": "eq", "value": 64}},
+    {"tool": "frame.read", "params": {"x": 0, "y": 0, "width": 64, "height": 64},
+     "expect": {"path": "height", "op": "eq", "value": 64}},
+    {"tool": "frame.read", "params": {"x": 99999, "y": 0, "width": 64, "height": 64},
+     "expect_error": "invalid_params"}
+  ]
+}

@@ -31,6 +31,17 @@ namespace longmarch
 			int x0{ 0 }, y0{ 0 }, x1{ 0 }, y1{ 0 };
 		};
 
+		struct ReadResult
+		{
+			int width{ 0 };
+			int height{ 0 };
+			float average[4]{ 0, 0, 0, 0 };
+			unsigned char center[4]{ 0, 0, 0, 0 };
+		};
+
+		//! Read a back-buffer region (pre-swap) and return average/center colors.
+		static bool ReadRegion(int x, int y, int width, int height, ReadResult& out, std::string& error);
+
 		//! Per-pixel max-channel diff above tolerance; bbox of changed pixels.
 		static bool ComparePng(const std::string& relativeA, const std::string& relativeB,
 		                       int tolerance, CompareResult& out, std::string& error);

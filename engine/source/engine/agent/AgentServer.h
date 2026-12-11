@@ -11,6 +11,7 @@
 #include <json/json.h>
 
 #include "ComponentRegistry.h"
+#include "FrameCapture.h"
 
 namespace longmarch
 {
@@ -139,6 +140,12 @@ namespace longmarch
 		bool m_captureRestorePaused{ false };
 		Json::Value m_captureId;
 		std::string m_capturePath;
+
+		bool m_readPending{ false };
+		bool m_readRestorePaused{ false };
+		Json::Value m_readId;
+		int m_readX{ 0 }, m_readY{ 0 }, m_readW{ 0 }, m_readH{ 0 };
+		FrameCapture::ReadResult m_readResult;
 		bool m_captureHasImage{ false };
 		int m_captureWidth{ 0 };
 		int m_captureHeight{ 0 };

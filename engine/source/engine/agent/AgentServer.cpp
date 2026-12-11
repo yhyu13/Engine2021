@@ -428,6 +428,8 @@ namespace longmarch
 		                  R"({"type":"object","required":["frames"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":10000},"dt":{"type":"number","minimum":0.0001,"maximum":0.25}}})"));
 		tools.append(tool("frame.capture", "Capture the presented frame to PNG", "mutate",
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
+		tools.append(tool("frame.read", "Read back-buffer region color statistics", "mutate",
+		                  R"({"type":"object","required":["x","y","width","height"],"properties":{"x":{"type":"integer","minimum":0},"y":{"type":"integer","minimum":0},"width":{"type":"integer","minimum":1},"height":{"type":"integer","minimum":1}}})"));
 		tools.append(tool("frame.compare", "Pixel-diff two PNG captures", "read",
 		                  R"({"type":"object","required":["a","b"],"properties":{"a":{"type":"string"},"b":{"type":"string"},"tolerance":{"type":"integer","minimum":0,"maximum":255}}})"));
 		tools.append(tool("journal.export", "Write the command journal to a JSON file", "mutate",
@@ -445,7 +447,7 @@ namespace longmarch
 	{
 		// A step or capture owns the engine until it completes; keep later
 		// requests queued so ordering is preserved.
-		if (m_stepActive || m_capturePending) return;
+		if (m_stepActive || m_capturePending || m_readPending) return;
 
 		std::deque<Json::Value> requests;
 		{
@@ -456,7 +458,7 @@ namespace longmarch
 		for (size_t i = 0; i < requests.size(); ++i)
 		{
 			HandleOnMainThread(requests[i]);
-			if (m_stepActive || m_capturePending)
+			if (m_stepActive || m_capturePending || m_readPending)
 			{
 				// Preserve ordering: later requests wait until the step completes.
 				std::lock_guard<std::mutex> lock(m_queueMutex);
@@ -918,12 +920,39 @@ namespace longmarch
 			return;
 		}
 
+		if (method == "frame.read")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			if (m_readPending || m_capturePending)
+			{
+				WriteError(id, "busy", "another frame read/capture is pending",
+				           "Wait for the previous frame read/capture reply.");
+				return;
+			}
+			m_readX = params.get("x", 0).asInt();
+			m_readY = params.get("y", 0).asInt();
+			m_readW = params.get("width", 0).asInt();
+			m_readH = params.get("height", 0).asInt();
+			if (m_readW <= 0 || m_readH <= 0)
+			{
+				WriteError(id, "invalid_params", "width and height must be positive",
+				           "Send {\"x\":0,\"y\":0,\"width\":64,\"height\":64}.");
+				return;
+			}
+			m_readPending = true;
+			m_readId = id;
+			m_readRestorePaused = Engine::GetPaused();
+			Engine::SetFrameTimeOverride(0.0);
+			Engine::SetPaused(false);
+			return;
+		}
+
 		if (method == "frame.capture")
 		{
 			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
-			if (m_capturePending)
+			if (m_capturePending || m_readPending)
 			{
-				WriteError(id, "busy", "A capture is already pending",
+				WriteError(id, "busy", "A capture/read is already pending",
 				           "Wait for the previous frame.capture reply.");
 				return;
 			}
@@ -1945,6 +1974,16 @@ namespace longmarch
 
 	void AgentServer::OnPreSwap()
 	{
+		if (m_readPending)
+		{
+			std::string error;
+			if (!FrameCapture::ReadRegion(m_readX, m_readY, m_readW, m_readH, m_readResult, error))
+			{
+				m_readResult.width = -1;
+				m_readResult.height = 0;
+			}
+			return;
+		}
 		if (!m_capturePending || m_captureHasImage) return;
 		FrameCapture::Result shot;
 		if (FrameCapture::CapturePng(m_capturePath, shot, m_captureError))
@@ -1985,6 +2024,35 @@ namespace longmarch
 		}
 		m_autoReleaseKeys.clear();
 		m_autoReleaseRestorePaused = false;
+
+		if (m_readPending)
+		{
+			m_readPending = false;
+			if (m_readResult.width > 0)
+			{
+				Json::Value result;
+				result["width"] = m_readResult.width;
+				result["height"] = m_readResult.height;
+				Json::Value avg(Json::arrayValue);
+				Json::Value center(Json::arrayValue);
+				for (int c = 0; c < 4; ++c)
+				{
+					avg.append(m_readResult.average[c]);
+					center.append(m_readResult.center[c]);
+				}
+				result["average"] = avg;
+				result["center"] = center;
+				result["frame"] = Json::Value::Int64(m_frame);
+				WriteResponse(m_readId, result);
+			}
+			else
+			{
+				WriteError(m_readId, "invalid_params", "region outside the framebuffer",
+				           "Keep the region inside the window size.");
+			}
+			m_readId = Json::Value();
+			if (m_readRestorePaused) Engine::SetPaused(true);
+		}
 
 		if (m_capturePending)
 		{

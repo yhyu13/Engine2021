@@ -192,6 +192,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   exposed by metrics.snapshot. Done: stats scenario shows 17 -> 107 draw calls
   after one step, 6 instance draws.
 
+- [x] **T-055** Framebuffer readback (AF-072): frame.read returns average and
+  center RGBA for a back-buffer region. Done: readback scenario reads 64x64 and
+  rejects an out-of-bounds region.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

@@ -142,6 +142,41 @@ namespace longmarch
 		return true;
 	}
 
+	bool FrameCapture::ReadRegion(int x, int y, int width, int height, ReadResult& out, std::string& error)
+	{
+		auto window = Engine::GetWindow();
+		if (!window) { error = "no window"; return false; }
+		const int fbW = static_cast<int>(window->GetWidth());
+		const int fbH = static_cast<int>(window->GetHeight());
+		if (width <= 0 || height <= 0 || x < 0 || y < 0 || x + width > fbW || y + height > fbH)
+		{
+			error = "region outside the framebuffer";
+			return false;
+		}
+		std::vector<unsigned char> pixels(static_cast<std::size_t>(width) * height * 4);
+		GLint prevReadFbo = 0;
+		glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &prevReadFbo);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+		glReadBuffer(GL_BACK);
+		glPixelStorei(GL_PACK_ALIGNMENT, 1);
+		glReadPixels(x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(prevReadFbo));
+		while (glGetError() != GL_NO_ERROR) {}
+
+		double sums[4] = { 0, 0, 0, 0 };
+		for (std::size_t i = 0; i < pixels.size(); i += 4)
+		{
+			for (int c = 0; c < 4; ++c) sums[c] += pixels[i + c];
+		}
+		const double count = static_cast<double>(width) * height;
+		for (int c = 0; c < 4; ++c) out.average[c] = static_cast<float>(sums[c] / count);
+		const std::size_t center = (static_cast<std::size_t>(height / 2) * width + width / 2) * 4;
+		for (int c = 0; c < 4; ++c) out.center[c] = pixels[center + c];
+		out.width = width;
+		out.height = height;
+		return true;
+	}
+
 	bool FrameCapture::ComparePng(const std::string& relativeA, const std::string& relativeB,
 	                              int tolerance, CompareResult& out, std::string& error)
 	{

@@ -52,6 +52,10 @@ and `line` where the engine can supply them).
 | `session.grant` | mutate | `tier` (destructive) | granted tiers |
 | `scene.delete` | destructive | `entity`, `mode?` (single/subtree) | `deleted`, `deleted_count` |
 | `scene.validate` | read | – | `ok`, `checked`, `issues[]` |
+| `selection.set` | mutate | `name`, `entities[]` | selection |
+| `selection.add` | mutate | `name`, `entities[]` | selection |
+| `selection.clear` | mutate | `name` | `removed` |
+| `selection.list` | read | – | named selections |
 | `proposal.stage` | mutate | `name?`, `ops[]`, `owner?` | `proposal`, `changes[]` |
 | `proposal.list` | read | – | staged proposals |
 | `proposal.show` | read | `proposal` | `changes[]` (from/to) |
@@ -112,6 +116,8 @@ and `line` where the engine can supply them).
   wireframe, bounding_volume.
 - `entity.spawn` uses engine `GenerateEntity`/`GenerateEntity3DNoCollision`;
   `type` is the app's EntityType enum (2 is a static object in the demo).
+- `scene.delete {selection:"name"}` deletes every entity in the selection and
+  clears it; normal delete rules (children, leases, grant) apply.
 - `scene.delete` refuses an entity with children unless `mode` is `subtree`;
   subtree deletion removes descendants and detaches the entity from its parent.
 - `camera.set` moves the camera transform; orientation follows the editor

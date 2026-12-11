@@ -36,7 +36,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-029 | Scene invariants | Done |
 | AF-030 | Live scene patches | Done |
 | AF-031 | Bulk operations | Done |
-| AF-032 | Named selections | Todo |
+| AF-032 | Named selections | Done |
 | AF-033 | World hash | Done |
 | AF-034 | Component indexes | Todo |
 | AF-035 | Cross-scene refs | Todo |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>49 done</u>, <u>25 partial</u>, <u>26 todo</u>.
+Summary: <u>50 done</u>, <u>25 partial</u>, <u>25 todo</u>.
 
 ## Evidence map
 

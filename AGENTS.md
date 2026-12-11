@@ -64,6 +64,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `frame.read`, `scene.save`, `scene.load`, `jobs.submit`, `jobs.status`, `jobs.wait`, `jobs.cancel`, `limits.set`,
   `limits.get`, `watchdog.configure`, `config.get`, `config.set`,
   `lease.acquire`, `lease.release`, `lease.list`,
+  `selection.set`, `selection.add`, `selection.clear`, `selection.list`,
   `proposal.stage`, `proposal.list`, `proposal.show`, `proposal.apply`,
   `proposal.drop`,
   `render.state`, `render.set`, `input.key`, `input.state`, `input.mouse`,

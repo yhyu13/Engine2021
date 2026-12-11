@@ -370,6 +370,14 @@ namespace longmarch
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
 		tools.append(tool("scene.load", "Replace saved entities from a scene file (destructive)", "destructive",
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
+		tools.append(tool("selection.set", "Store a named entity selection", "mutate",
+		                  R"({"type":"object","required":["name","entities"],"properties":{"name":{"type":"string"},"entities":{"type":"array","items":{"type":"integer"}}}})"));
+		tools.append(tool("selection.add", "Add entities to a named selection", "mutate",
+		                  R"({"type":"object","required":["name","entities"],"properties":{"name":{"type":"string"},"entities":{"type":"array","items":{"type":"integer"}}}})"));
+		tools.append(tool("selection.clear", "Remove a named selection", "mutate",
+		                  R"({"type":"object","required":["name"],"properties":{"name":{"type":"string"}}})"));
+		tools.append(tool("selection.list", "List named selections", "read",
+		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("proposal.stage", "Stage a scene patch for review", "mutate",
 		                  R"({"type":"object","required":["ops"],"properties":{"name":{"type":"string"},"owner":{"type":"string"},"ops":{"type":"array"}}})"));
 		tools.append(tool("proposal.list", "List staged proposals", "read",
@@ -853,6 +861,47 @@ namespace longmarch
 		{
 			const Json::Value delParams = request.get("params", Json::Value(Json::objectValue));
 			const std::string delOwner = delParams.get("owner", "local").asString();
+			if (delParams.isMember("selection"))
+			{
+				if (!m_grantedDestructive)
+				{
+					WriteError(id, "permission_denied", "destructive tier not granted",
+					           "Call session.grant {tier:\"destructive\"} first.");
+					return;
+				}
+				const std::string sel = delParams["selection"].asString();
+				auto it = m_selections.find(sel);
+				if (it == m_selections.end() || it->second.empty())
+				{
+					WriteError(id, "invalid_params", "selection '" + sel + "' is empty or unknown",
+					           "Create it with selection.set.");
+					return;
+				}
+				std::size_t total = 0;
+				for (auto id : it->second)
+				{
+					Json::Value p;
+					p["entity"] = Json::Value::UInt(id);
+					p["mode"] = delParams.get("mode", "single");
+					Json::Value out;
+					std::string code, error, hint;
+					if (!DeleteOp(GameWorld::GetCurrent(), p, out, code, error, hint))
+					{
+						WriteError(id, code, error, hint);
+						return;
+					}
+					total += out.get("deleted_count", 0).asUInt64();
+				}
+				const std::size_t n = it->second.size();
+				m_selections.erase(it);
+				Json::Value result;
+				result["deleted_entities"] = Json::Value::UInt64(n);
+				result["deleted_count"] = Json::Value::UInt64(total);
+				result["selection"] = sel;
+				WriteMutatingResult(id, result, method, delParams, delParams.get("idempotency_key", "").asString());
+				AfterCompleted();
+				return;
+			}
 			if (auto it = m_leases.find(delParams.get("entity", 0).asUInt());
 			    it != m_leases.end() && it->second != delOwner)
 			{
@@ -1571,6 +1620,73 @@ namespace longmarch
 			result["missing_prefabs"] = Json::Value::UInt64(missing);
 			result["hash"] = WorldHasher::ToHex(WorldHasher::HashCurrentWorld().hash);
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "selection.set" || method == "selection.add")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string name = params.get("name", "").asString();
+			const Json::Value entities = params.get("entities", Json::Value(Json::arrayValue));
+			if (name.empty() || !entities.isArray() || !world)
+			{
+				WriteError(id, "invalid_params", "name and entities are required",
+				           "Send {\"name\":\"group\",\"entities\":[ids]}.");
+				return;
+			}
+			auto& selection = m_selections[name];
+			if (method == "selection.set") selection.clear();
+			for (const auto& e : entities)
+			{
+				const Entity entity = world->GetEntityFromID(e.asUInt());
+				if (!entity.Valid() || !world->HasEntity(entity))
+				{
+					WriteError(id, "unknown_entity", "entity not found",
+					           "Use scene.snapshot to list entity ids.");
+					return;
+				}
+				selection.push_back(entity.m_id);
+			}
+			Json::Value ids(Json::arrayValue);
+			for (auto id : selection) ids.append(Json::Value::UInt(id));
+			Json::Value result;
+			result["name"] = name;
+			result["entities"] = ids;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "selection.clear")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string name = params.get("name", "").asString();
+			const auto removed = m_selections.erase(name);
+			Json::Value result;
+			result["name"] = name;
+			result["removed"] = removed > 0;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "selection.list")
+		{
+			Json::Value groups(Json::arrayValue);
+			for (const auto& [name, ids] : m_selections)
+			{
+				Json::Value g;
+				g["name"] = name;
+				Json::Value arr(Json::arrayValue);
+				for (auto id : ids) arr.append(Json::Value::UInt(id));
+				g["entities"] = arr;
+				groups.append(g);
+			}
+			Json::Value result;
+			result["selections"] = groups;
+			WriteResponse(id, result);
 			AfterCompleted();
 			return;
 		}

@@ -235,6 +235,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   and trailing commas, then checks the window keys/types/ranges. Done:
   test-tooling.sh validates the real config and rejects a bad one.
 
+- [x] **T-065** Named selections (AF-032): selection.set/add/clear/list and
+  scene.delete by selection. Done: selections scenario deletes two entities,
+  returns the count to 55, and rejects an emptied selection.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

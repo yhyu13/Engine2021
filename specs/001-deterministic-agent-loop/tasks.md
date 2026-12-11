@@ -261,6 +261,9 @@ Each task ends with a runnable check; "Done" means the check passed.
   dependencies for LICENSE/COPYING files, flags missing ones, supports --json
   and --strict. Done: 13 found, 4 missing (Lua540, Remotery, FMOD, minizip).
 
+- [x] **T-071** Incremental build check (AF-076): no-op build is 1s; touching
+  AgentServer.cpp rebuilds that unit and relinks in 47s; the next no-op is 1s.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

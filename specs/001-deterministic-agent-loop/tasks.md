@@ -124,6 +124,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   destructive grant. Done: batch scenario 3 spawns, 1 delete + 1 failure.
   Shared SpawnOp/DeleteOp helpers keep single and batch paths consistent.
 
+- [x] **T-038** Singleton spawn guard (safety): `entity.spawn` rejects engine
+  singleton types (1/10/12) in both single and batch paths. Done:
+  spawn_singleton scenario gets `invalid_params`, world validates, and the
+  engine steps afterwards.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

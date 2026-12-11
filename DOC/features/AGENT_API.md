@@ -57,9 +57,9 @@ and `line` where the engine can supply them).
   includes the editor UI and is written under the working directory only.
 - `time.step` uses the requested `dt` as a frame-time override and re-pauses
   when the step completes.
-- Do not spawn singleton entity types (demo: 1 SceneRoot, 10/12 cameras, 15
-  player); a duplicate singleton type aborts systems that call
-  `GetTheOnlyEntityWithType`.
+- Engine singleton types (1 SceneRoot, 10 EditorCamera, 12 PlayerCamera) are
+  rejected with `invalid_params`; app-defined singletons (demo: 15 Player)
+  remain the caller's responsibility.
 - `entity.spawn` uses engine `GenerateEntity`/`GenerateEntity3DNoCollision`;
   `type` is the app's EntityType enum (2 is a static object in the demo).
 - `scene.delete` refuses an entity with children unless `mode` is `subtree`;

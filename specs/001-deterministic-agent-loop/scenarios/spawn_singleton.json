@@ -1,0 +1,12 @@
+{
+  "name": "spawn_singleton",
+  "steps": [
+    {"tool": "entity.spawn", "params": {"type": 1}, "expect_error": "invalid_params"},
+    {"tool": "entity.spawn", "params": {"type": 10}, "expect_error": "invalid_params"},
+    {"tool": "entity.batch",
+     "params": {"ops": [{"op": "spawn", "type": 1}]},
+     "expect": {"path": "failed", "op": "eq", "value": 1}},
+    {"tool": "scene.validate", "expect": {"path": "ok", "op": "eq", "value": true}},
+    {"tool": "time.step", "params": {"frames": 1}, "expect": {"path": "frames", "op": "eq", "value": 1}}
+  ]
+}

@@ -67,6 +67,16 @@ namespace longmarch
 			if (!world) { error = "no world"; hint = "Wait for asset loading to finish."; return false; }
 			const std::string kind = params.get("kind", "empty").asString();
 			const EntityType type = static_cast<EntityType>(params.get("type", 0).asUInt());
+			// Engine singleton types are looked up with GetTheOnlyEntityWithType;
+			// a second instance aborts systems mid-frame.
+			if (type == static_cast<EntityType>(EngineEntityType::SCENE_ROOT)
+			    || type == static_cast<EntityType>(EngineEntityType::EDITOR_CAMERA)
+			    || type == static_cast<EntityType>(EngineEntityType::PLAYER_CAMERA))
+			{
+				error = "type " + std::to_string(static_cast<std::uint32_t>(type)) + " is a singleton";
+				hint = "Spawn STATIC_OBJ (2) or an app-defined non-singleton type.";
+				return false;
+			}
 			const bool addToRoot = params.get("add_to_root", true).asBool();
 			const std::string name = params.get("name", "").asString();
 			auto decorator = (kind == "3d")
@@ -446,7 +456,8 @@ namespace longmarch
 			std::string error, hint;
 			if (!SpawnOp(GameWorld::GetCurrent(), params, result, error, hint))
 			{
-				WriteError(id, "engine_not_ready", error, hint);
+				WriteError(id, error.find("singleton") != std::string::npos ? "invalid_params" : "engine_not_ready",
+				           error, hint);
 				return;
 			}
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
@@ -496,7 +507,7 @@ namespace longmarch
 				if (entry["op"].asString() == "spawn")
 				{
 					ok = SpawnOp(world, op, out, error, hint);
-					code = "engine_not_ready";
+					code = error.find("singleton") != std::string::npos ? "invalid_params" : "engine_not_ready";
 				}
 				else
 				{

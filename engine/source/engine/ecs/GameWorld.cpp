@@ -540,6 +540,32 @@ void longmarch::GameWorld::RemoveAllComponent(const Entity& entity)
     }
 }
 
+const LongMarch_Vector<Entity> GameWorld::CanonicalEntityView() const
+{
+    TRY_LOCK_READ();
+    LongMarch_Vector<Entity> entities;
+    entities.reserve(m_entityMaskMap.size());
+    for (const auto& [entity, mask] : m_entityMaskMap)
+    {
+        entities.push_back(entity);
+    }
+    std::sort(entities.begin(), entities.end(), [](const Entity& a, const Entity& b)
+    {
+        return a.m_id < b.m_id;
+    });
+    return entities;
+}
+
+const BitMaskSignature GameWorld::GetEntityMask(const Entity& entity) const
+{
+    TRY_LOCK_READ();
+    if (auto it = m_entityMaskMap.find(entity); it != m_entityMaskMap.end())
+    {
+        return it->second.GetBitMask();
+    }
+    return BitMaskSignature();
+}
+
 const LongMarch_Vector<Entity> GameWorld::EntityView(const BitMaskSignature& mask) const
 {
     TRY_LOCK_READ();

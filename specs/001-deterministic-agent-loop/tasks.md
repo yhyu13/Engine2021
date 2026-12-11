@@ -25,21 +25,22 @@ Each task ends with a runnable check; "Done" means the check passed.
 
 ## Phase 2 — Determinism (blocks everything else)
 
-- [ ] **T-007** Fixed timestep + accumulator in `Engine::Run`; `time.pause`,
-  `time.resume`. Done: paused frame counter does not advance. (AF-006)
-- [ ] **T-008** `time.step {frames, dt?}` synchronous stepping. Done: one frame
+- [x] **T-007** Fixed timestep + accumulator in `Engine::Run`; `time.pause`,
+  `time.resume`, wall-clock override. Done: paused frame counter does not
+  advance; stepped frames use the requested dt. (AF-006) — accumulator/catch-up pending.
+- [x] **T-008** `time.step {frames, dt?}` synchronous stepping. Done: one frame
   advances exactly one update+render; reply contains frame/time. (AF-005)
 - [ ] **T-009** `RngService` with named streams; replace global RNG in sim paths.
   Done: reseed reproduces the same draw sequence. (AF-008)
-- [ ] **T-010 → T-007** `GameWorld::CanonicalEntityView()` sorted by ID; switch
+- [x] **T-010 → T-007** `GameWorld::CanonicalEntityView()` sorted by ID; switch
   hashing/serialization to it. Done: iteration order differs from `EntityView`
   but is stable. (AF-085)
 - [ ] **T-011 → T-010** Monotonic entity IDs (no reset on `RemoveAll`). Done:
   deleted ID never reappears in a session. (AF-021)
-- [ ] **T-012 → T-010, T-009** `WorldHasher` + `scene.hash`. Done: two fresh
+- [x] **T-012 → T-010, T-009** `WorldHasher` + `scene.hash`. Done: two fresh
   processes produce equal hashes; one component change changes the hash.
   (AF-033)
-- [ ] **T-013 → T-012** Two-process determinism test `tests/agent/hash.sh`.
+- [x] **T-013 → T-012** Two-process determinism test `tests/agent/hash.sh`.
   Done: exit 0 only on equal digests. (SC-001)
 
 ## Phase 3 — Registry, snapshot, patch

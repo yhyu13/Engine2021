@@ -33,8 +33,9 @@ namespace longmarch
 
         inline void RemoveAll()
         {
+            // Keep m_entityID monotonic: external references (agent journals,
+            // snapshots, leases) must never see a reused id (AF-021).
             m_typeToEntity.clear();
-            m_entityID = 0;
         }
 
         inline const LongMarch_Vector<Entity> GetAllEntitiesWithType(EntityType type) const

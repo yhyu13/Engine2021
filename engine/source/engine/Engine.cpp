@@ -193,7 +193,7 @@ namespace longmarch
 				// Pre update
 				PreUpdate().Update();
 
-				double dt = rateController->GetFrameTime();
+				double dt = (s_frameTimeOverride > 0.0) ? s_frameTimeOverride : rateController->GetFrameTime();
 				// Event queue update
 				EventQueueUpdate().Update(dt);
 

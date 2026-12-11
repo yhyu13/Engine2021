@@ -278,6 +278,12 @@ namespace longmarch
         const LongMarch_Vector<Entity> EntityView() const;
 
         const LongMarch_Vector<Entity> EntityView(const BitMaskSignature& bitMask) const;
+
+        //! Entity iteration sorted by entity id, for deterministic hashing/serialization (AF-085).
+        const LongMarch_Vector<Entity> CanonicalEntityView() const;
+
+        //! Copy of an entity's component mask, or an empty mask if unknown (AF-033).
+        const BitMaskSignature GetEntityMask(const Entity& entity) const;
         
         template <class... Components>
         void ForEach(

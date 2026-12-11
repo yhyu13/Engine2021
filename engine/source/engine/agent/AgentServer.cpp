@@ -2,6 +2,8 @@
 #include "AgentServer.h"
 
 #include "engine/Engine.h"
+#include "WorldHasher.h"
+#include "engine/ecs/GameWorld.h"
 
 #include <iostream>
 #include <sstream>
@@ -108,7 +110,7 @@ namespace longmarch
 			result["session"] = "local";
 			result["capabilities"]["step"] = true;
 			result["capabilities"]["pause"] = true;
-			result["capabilities"]["hash"] = false;
+			result["capabilities"]["hash"] = true;
 			result["capabilities"]["capture"] = false;
 			WriteResponse(id, result);
 			return;
@@ -146,6 +148,8 @@ namespace longmarch
 		tools.append(tool("session.handshake", "Protocol/engine version handshake", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("tools.list", "List available tools and schemas", "read",
+		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("scene.hash", "Deterministic digest of the current world", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("engine.status", "Paused state, frame index, simulation time", "read",
 		                  R"({"type":"object","properties":{}})"));
@@ -189,6 +193,24 @@ namespace longmarch
 		const std::string method = request.get("method", "").asString();
 		const Json::Value id = MakeRpcId(request);
 
+		if (method == "scene.hash")
+		{
+			const auto hash = WorldHasher::HashCurrentWorld();
+			if (!GameWorld::GetCurrent())
+			{
+				WriteError(id, "engine_not_ready", "No world is loaded yet",
+				           "Wait for asset loading to finish, then retry scene.hash.");
+				return;
+			}
+			Json::Value result;
+			result["hash"] = WorldHasher::ToHex(hash.hash);
+			result["entities"] = Json::Value::Int64(hash.entities);
+			result["algorithm"] = hash.algorithm;
+			result["frame"] = Json::Value::Int64(m_frame);
+			WriteResponse(id, result);
+			return;
+		}
+
 		if (method == "engine.status")
 		{
 			Json::Value result;
@@ -208,6 +230,7 @@ namespace longmarch
 
 		if (method == "time.resume")
 		{
+			Engine::SetFrameTimeOverride(0.0);
 			Engine::SetPaused(false);
 			WriteResponse(id, Json::Value(true));
 			return;
@@ -235,6 +258,7 @@ namespace longmarch
 			m_stepFrames = frames;
 			m_stepActive = true;
 			m_stepId = id;
+			Engine::SetFrameTimeOverride(m_stepDt);
 			Engine::SetPaused(false);
 			return; // replied from OnFrameEnd
 		}

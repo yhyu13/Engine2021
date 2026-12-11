@@ -103,6 +103,10 @@ namespace longmarch
 		inline static void SetQuit(bool b) { s_instance->m_shouldQUit = (b); }
 		inline static bool GetQuit() { return s_instance->m_shouldQUit; }
 
+		//! Agent-controlled timestep override (seconds); <= 0 means use wall clock.
+		inline static void SetFrameTimeOverride(double dt) { s_frameTimeOverride = dt; }
+		inline static double GetFrameTimeOverride() { return s_frameTimeOverride; }
+
 		inline static void SetEngineMode(ENGINE_MODE mode) { s_instance->m_engineMode = mode; }
 		inline static ENGINE_MODE GetEngineMode() { return s_instance->m_engineMode; }
 
@@ -117,6 +121,7 @@ namespace longmarch
 
 	private:
 		inline static Engine* s_instance{ nullptr };
+		inline static double s_frameTimeOverride{ 0.0 };
 	};
 
 	//! Must implement this function in your application.cpp

@@ -417,6 +417,10 @@ namespace longmarch
 		                  R"({"type":"object","required":["lines"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":600},"lines":{"type":"array"}}})"));
 		tools.append(tool("debug.clear", "Clear pending debug lines", "mutate",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("scene.check_refs", "Validate parent/child references", "read",
+		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("debug.orphan", "Remove an entity without detaching its parent (validation)", "destructive",
+		                  R"({"type":"object","required":["entity"],"properties":{"entity":{"type":"integer"}}})"));
 		tools.append(tool("scene.count", "Count entities by component via the archetype index", "read",
 		                  R"({"type":"object","required":["component"],"properties":{"component":{"type":"string"}}})"));
 		tools.append(tool("scene.find", "List entities by component via the archetype index", "read",
@@ -1206,6 +1210,76 @@ namespace longmarch
 			m_debugFrames = 0;
 			WriteMutatingResult(id, Json::Value(true), method,
 			                    request.get("params", Json::Value(Json::objectValue)), "");
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "scene.check_refs")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			if (!world)
+			{
+				WriteError(id, "engine_not_ready", "No world loaded", "Wait for asset loading.");
+				return;
+			}
+			Json::Value issues(Json::arrayValue);
+			std::size_t checked = 0;
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				++checked;
+				auto add = [&](const char* kind, std::uint32_t target)
+				{
+					if (issues.size() >= 100) return;
+					Json::Value issue;
+					issue["source"] = Json::Value::UInt(e.m_id);
+					issue["target"] = Json::Value::UInt(target);
+					issue["kind"] = kind;
+					issues.append(issue);
+				};
+				if (auto parent = world->GetComponent<ParentCom>(e); parent.Valid())
+				{
+					const Entity p = parent->GetParent();
+					if (p.Valid() && !world->HasEntity(p)) add("parent_missing", p.m_id);
+				}
+				if (auto children = world->GetComponent<ChildrenCom>(e); children.Valid())
+				{
+					std::set<std::uint32_t> seen;
+					for (const auto& child : children->GetChildren())
+					{
+						if (!world->HasEntity(child)) add("child_missing", child.m_id);
+						else if (!seen.insert(child.m_id).second) add("child_duplicate", child.m_id);
+					}
+				}
+			}
+			Json::Value result;
+			result["ok"] = issues.empty();
+			result["checked"] = Json::Value::UInt64(checked);
+			result["issues"] = issues;
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "debug.orphan")
+		{
+			if (!m_grantedDestructive)
+			{
+				WriteError(id, "permission_denied", "destructive tier not granted",
+				           "Call session.grant {tier:\"destructive\"} first.");
+				return;
+			}
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Entity e = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+			if (!world || !e.Valid() || !world->HasEntity(e))
+			{
+				WriteError(id, "unknown_entity", "entity not found", "Use scene.snapshot.");
+				return;
+			}
+			world->RemoveEntity(e); // intentionally leaves any parent's child list dangling
+			Json::Value result;
+			result["orphaned"] = Json::Value::UInt(e.m_id);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;
 		}
@@ -2306,6 +2380,17 @@ namespace longmarch
 				}
 				world->RemoveEntity(*it);
 				++deleted;
+			}
+			// Purge dangling child entries left by deleted or previously orphaned entities.
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				auto children = world->GetComponent<ChildrenCom>(e);
+				if (!children.Valid()) continue;
+				const auto kids = children->GetChildren();
+				for (const auto& child : kids)
+				{
+					if (!world->HasEntity(child)) children->RemoveEntity(child);
+				}
 			}
 			std::size_t loaded = 0, missing = 0;
 			auto resources = ResourceManager<Scene3DNode>::GetInstance();

@@ -1,0 +1,15 @@
+{
+  "name": "refs",
+  "steps": [
+    {"tool": "scene.check_refs", "expect": {"path": "ok", "op": "eq", "value": true}},
+    {"tool": "scene.save", "params": {"path": "captures/refs_world.json"},
+     "expect": {"path": "entities", "op": "gt", "value": 0}},
+    {"tool": "session.grant", "params": {"tier": "destructive"}},
+    {"tool": "debug.orphan", "params": {"entity": 5}, "expect": {"path": "orphaned", "op": "eq", "value": 5}},
+    {"tool": "scene.check_refs", "expect": {"path": "ok", "op": "eq", "value": false}},
+    {"tool": "scene.check_refs", "expect": {"path": "issues.#", "op": "gt", "value": 0}},
+    {"tool": "scene.load", "params": {"path": "captures/refs_world.json"},
+     "expect": {"path": "loaded", "op": "gt", "value": 0}},
+    {"tool": "scene.check_refs", "expect": {"path": "ok", "op": "eq", "value": true}}
+  ]
+}

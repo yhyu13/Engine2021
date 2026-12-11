@@ -367,6 +367,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   leased entity. Done: sessions scenario switches A/B and verifies the conflict
   and the owner's allowed write. Separate worlds remain unimplemented.
 
+- [x] **T-097** Reference validation (AF-035): scene.check_refs reports missing
+  parent/child targets and duplicates; debug.orphan creates a dangling child for
+  the negative test; scene.load purges dangling children. Done: refs scenario
+  detects the orphan and passes again after reload.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

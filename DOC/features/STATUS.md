@@ -39,7 +39,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-032 | Named selections | Done |
 | AF-033 | World hash | Done |
 | AF-034 | Component indexes | Done |
-| AF-035 | Cross-scene refs | Todo |
+| AF-035 | Cross-scene refs | Done |
 | AF-036 | Asset database | Partial |
 | AF-037 | Headless import CLI | Partial |
 | AF-038 | Asset validation | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>78 done</u>, <u>14 partial</u>, <u>8 todo</u>.
+Summary: <u>79 done</u>, <u>14 partial</u>, <u>7 todo</u>.
 
 ## Evidence map
 

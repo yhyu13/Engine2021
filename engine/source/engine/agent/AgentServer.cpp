@@ -23,6 +23,7 @@
 #include "engine/physics/AABB.h"
 #include <glad/glad.h>
 #include "engine/scene-graph/Scene3DNode.h"
+#include "engine/renderer/material/Material.h"
 #include <functional>
 
 #include <cmath>
@@ -358,6 +359,8 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.snapshot", "World snapshot sorted by entity id", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("material.color", "Set the diffuse color of an entity's materials", "mutate",
+		                  R"({"type":"object","required":["entity","color"],"properties":{"entity":{"type":"integer"},"color":{"type":"array","items":{"type":"number","minimum":0,"maximum":1}}}})"));
 		tools.append(tool("render.state", "Renderer feature flags", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("render.set", "Toggle a renderer feature", "mutate",
@@ -605,6 +608,38 @@ namespace longmarch
 			result["granted_tiers"].append("read");
 			result["granted_tiers"].append("mutate");
 			if (m_grantedDestructive) result["granted_tiers"].append("destructive");
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "material.color")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Entity e = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+			if (!world || !e.Valid() || !world->HasEntity(e) || !params["color"].isArray()
+			    || params["color"].size() != 3)
+			{
+				WriteError(id, "invalid_params", "entity and color[3] are required",
+				           "Send {\"entity\":5,\"color\":[1,0,0]}.");
+				return;
+			}
+			auto scene = world->GetComponent<Scene3DCom>(e);
+			auto data = scene.Valid() ? scene->GetSceneData(false) : nullptr;
+			if (!data)
+			{
+				WriteError(id, "invalid_patch", "entity has no loaded scene node",
+				           "Pick an entity with a prefab/mesh.");
+				return;
+			}
+			const Vec3f color(params["color"][0].asFloat(), params["color"][1].asFloat(),
+			                  params["color"][2].asFloat());
+			data->ModifyAllMaterial([color](Material* m) { m->Kd = color; });
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(e.m_id);
+			Json::Value c(Json::arrayValue); c.append(color.x); c.append(color.y); c.append(color.z);
+			result["color"] = c;
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;

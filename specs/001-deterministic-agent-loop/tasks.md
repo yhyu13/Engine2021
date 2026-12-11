@@ -309,6 +309,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   tooling test checks equal-argument hashes, sphere/cube difference, normals.
   L-systems are not implemented.
 
+- [x] **T-084** Material live edit (AF-071): material.color sets Kd on all
+  materials of an entity's scene node. Done: material scenario changes the floor
+  red (27% pixels changed) and restores the original gray.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

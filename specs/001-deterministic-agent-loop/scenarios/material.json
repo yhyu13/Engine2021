@@ -1,0 +1,14 @@
+{
+  "name": "material",
+  "steps": [
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "frame.capture", "params": {"path": "captures/mat_before.png"}},
+    {"tool": "material.color", "params": {"entity": 5, "color": [1, 0, 0]},
+     "expect": {"path": "color.0", "op": "eq", "value": 1}},
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "frame.capture", "params": {"path": "captures/mat_after.png"}},
+    {"tool": "frame.compare", "params": {"a": "captures/mat_before.png", "b": "captures/mat_after.png", "tolerance": 8},
+     "expect": {"path": "percent", "op": "gt", "value": 0.5}},
+    {"tool": "material.color", "params": {"entity": 5, "color": [0.65, 0.65, 0.65]}}
+  ]
+}

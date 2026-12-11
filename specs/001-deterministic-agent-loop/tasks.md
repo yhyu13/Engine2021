@@ -345,6 +345,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   tools/list and tools/call to one agent process. Done: test-mcp.py exposes 77
   tools and calls scene.hash.
 
+- [x] **T-092** GPU capture trigger (AF-066): capture.gpu returns a structured
+  capture_unsupported error when RenderDoc is not attached. Done: gpu_capture
+  scenario asserts the structured result and a PNG fallback.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

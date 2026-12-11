@@ -1,0 +1,9 @@
+{
+  "name": "gpu_capture",
+  "steps": [
+    {"tool": "capture.gpu", "params": {}, "expect_error": "capture_unsupported"},
+    {"tool": "capture.gpu", "params": {"path": "captures/x.rdc"}, "expect_error": "capture_unsupported"},
+    {"tool": "frame.capture", "params": {"path": "captures/fallback.png"},
+     "expect": {"path": "width", "op": "gt", "value": 0}}
+  ]
+}

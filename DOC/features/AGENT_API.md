@@ -37,6 +37,7 @@ and `line` where the engine can supply them).
 | `scene.snapshot` | read | – | id-sorted entities, components, `hash` |
 | `scene.patch` | mutate | `ops[]` (`entity`/`component`/`field` or `path`, `value`) | `applied`, `hash` |
 | `frame.capture` | mutate | `path` (relative, .png) | `path`, `width`, `height`, `non_black_pixels`, `frame` |
+| `capture.gpu` | mutate | `path?` | structured `capture_unsupported` when RenderDoc is absent |
 | `frame.read` | mutate | `x`, `y`, `width`, `height` | `average[4]`, `center[4]`, `frame` |
 | `frame.compare` | read | `a`, `b`, `tolerance?` | `changed_pixels`, `percent`, `bounding_box` |
 | `frame.seed` | mutate | `seed` | `seed`, `active` |
@@ -134,6 +135,8 @@ and `line` where the engine can supply them).
   next rendered frame.
 - `material.color` sets Material::Kd on every material of an entity's scene
   node; the change is visible on the next rendered frame.
+- `capture.gpu` reports `capture_unsupported` unless the process is launched
+  under a wired RenderDoc integration; PNG capture remains available.
 - `debug.lines` draws screen-space lines (pixel coordinates) before the window
   swap for N frames; ideal for picking/region annotations.
 - `scene.count`/`scene.find` resolve core component masks and use the archetype

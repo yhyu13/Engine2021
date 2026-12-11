@@ -509,6 +509,8 @@ namespace longmarch
 		                  R"({"type":"object","required":["frames"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":10000},"dt":{"type":"number","minimum":0.0001,"maximum":0.25}}})"));
 		tools.append(tool("frame.capture", "Capture the presented frame to PNG", "mutate",
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
+		tools.append(tool("capture.gpu", "Request a RenderDoc GPU capture when available", "mutate",
+		                  R"({"type":"object","properties":{"path":{"type":"string"}}})"));
 		tools.append(tool("frame.read", "Read back-buffer region color statistics", "mutate",
 		                  R"({"type":"object","required":["x","y","width","height"],"properties":{"x":{"type":"integer","minimum":0},"y":{"type":"integer","minimum":0},"width":{"type":"integer","minimum":1},"height":{"type":"integer","minimum":1}}})"));
 		tools.append(tool("frame.compare", "Pixel-diff two PNG captures", "read",
@@ -1606,6 +1608,18 @@ namespace longmarch
 			box["x1"] = cmp.x1; box["y1"] = cmp.y1;
 			result["bounding_box"] = box;
 			WriteResponse(id, result);
+			return;
+		}
+
+		if (method == "capture.gpu")
+		{
+			// This Linux build is not launched under RenderDoc; report a structured
+			// unsupported result instead of pretending a capture happened.
+			const char* renderdoc = std::getenv("RENDERDOC_CAPTUREOPTS");
+			WriteError(id, "capture_unsupported",
+			           renderdoc ? "RenderDoc env detected but capture API is not wired"
+			                     : "RenderDoc is not attached to this process",
+			           "Launch the engine under RenderDoc or use frame.capture for PNG output.");
 			return;
 		}
 

@@ -372,6 +372,12 @@ Each task ends with a runnable check; "Done" means the check passed.
   the negative test; scene.load purges dangling children. Done: refs scenario
   detects the orphan and passes again after reload.
 
+- [ ] **T-098** Reproducible builds (AF-082) probe: two clean release builds
+  produced different binaries (`a9e81e15…` vs `8d33d1fd…`). No `__DATE__`/
+  `__TIME__` uses were found. Next steps: add `-frandom-seed` and
+  `-ffile-prefix-map` to premake, then diff stripped sections to locate the
+  nondeterministic input.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

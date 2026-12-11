@@ -65,6 +65,23 @@ H1=$(sha256sum "$TMP/t1.png" | cut -d' ' -f1); H2=$(sha256sum "$TMP/t2.png" | cu
 [ -s "$TMP/t1.png" ] || { echo "FAIL: texture empty"; exit 1; }
 echo "PASS: procedural texture determinism"
 
+"$ROOT/scripts/proc-mesh.py" "$TMP/m1.obj" --shape cube --size 2 >/dev/null
+"$ROOT/scripts/proc-mesh.py" "$TMP/m2.obj" --shape cube --size 2 >/dev/null
+"$ROOT/scripts/proc-mesh.py" "$TMP/m3.obj" --shape sphere --size 2 --segments 8 --rings 4 >/dev/null
+M1=$(sha256sum "$TMP/m1.obj" | cut -d' ' -f1); M2=$(sha256sum "$TMP/m2.obj" | cut -d' ' -f1); M3=$(sha256sum "$TMP/m3.obj" | cut -d' ' -f1)
+[ "$M1" = "$M2" ] || { echo "FAIL: same cube args differ"; exit 1; }
+[ "$M1" != "$M3" ] || { echo "FAIL: sphere and cube identical"; exit 1; }
+python3 - "$TMP/m3.obj" <<'PY'
+import math, sys
+norms = []
+for line in open(sys.argv[1]):
+    if line.startswith("vn "):
+        norms.append([float(x) for x in line.split()[1:]])
+assert norms, "no normals"
+assert all(abs(math.sqrt(sum(v*v for v in n)) - 1.0) < 1e-3 for n in norms), "non-unit normals"
+PY
+echo "PASS: procedural mesh determinism and normals"
+
 "$ROOT/scripts/budget-report.py" --json --no-load >"$TMP/budget.json"
 python3 - "$TMP/budget.json" <<'PY'
 import json, sys

@@ -304,6 +304,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   value-noise PNGs; equal seeds are byte-identical, different seeds differ.
   Done: tooling test compares SHA-256 hashes.
 
+- [x] **T-083** Procedural meshes (AF-040 partial): proc-mesh.py writes
+  deterministic OBJ for cube/plane/sphere/prism with unit normals. Done:
+  tooling test checks equal-argument hashes, sphere/cube difference, normals.
+  L-systems are not implemented.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

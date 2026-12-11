@@ -53,6 +53,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Config: `./scripts/validate-config.py engine-config.json`.
 - Asset cache: `./scripts/asset-cache.py <dir> [--verify]`.
 - Procedural texture: `./scripts/proc-texture.py out.png --size 256 --seed 1`.
+- Procedural mesh: `./scripts/proc-mesh.py out.obj --shape cube|plane|sphere|prism`.
 - Package: `./scripts/package.sh debug [--list]` -> `dist/*.tar.gz`.
 - Licenses: `./scripts/license-report.py [--json] [--strict]`.
 - Incremental build: `./scripts/test-incremental.sh` (no-op <=10s).

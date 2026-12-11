@@ -370,6 +370,8 @@ namespace longmarch
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
 		tools.append(tool("scene.load", "Replace saved entities from a scene file (destructive)", "destructive",
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
+		tools.append(tool("asset.validate", "Check that 3D entities have loaded scene nodes", "read",
+		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("selection.set", "Store a named entity selection", "mutate",
 		                  R"({"type":"object","required":["name","entities"],"properties":{"name":{"type":"string"},"entities":{"type":"array","items":{"type":"integer"}}}})"));
 		tools.append(tool("selection.add", "Add entities to a named selection", "mutate",
@@ -1636,6 +1638,43 @@ namespace longmarch
 			result["missing_prefabs"] = Json::Value::UInt64(missing);
 			result["hash"] = WorldHasher::ToHex(WorldHasher::HashCurrentWorld().hash);
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "asset.validate")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			if (!world)
+			{
+				WriteError(id, "engine_not_ready", "No world is loaded yet",
+				           "Wait for asset loading to finish, then retry asset.validate.");
+				return;
+			}
+			Json::Value issues(Json::arrayValue);
+			std::size_t checked = 0;
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				const auto type = static_cast<std::uint32_t>(e.m_type);
+				const bool renderableType = type == 2 || type == 4 || type == 5 || type == 16;
+				auto scene = world->GetComponent<Scene3DCom>(e);
+				if (!scene.Valid() || (!renderableType && !scene->GetSceneData(false))) continue;
+				++checked;
+				auto data = scene->GetSceneData(false);
+				if (!data || data->Name().empty() || data->Name() == "None" || data->empty())
+				{
+					Json::Value issue;
+					issue["entity"] = Json::Value::UInt(e.m_id);
+					if (auto n = world->GetComponent<IDNameCom>(e); n.Valid()) issue["name"] = n->GetName();
+					issue["issue"] = !data ? "missing_scene_node" : "empty_scene_node";
+					if (issues.size() < 100) issues.append(issue);
+				}
+			}
+			Json::Value result;
+			result["ok"] = issues.empty();
+			result["checked"] = Json::Value::UInt64(checked);
+			result["issues"] = issues;
+			WriteResponse(id, result);
 			AfterCompleted();
 			return;
 		}

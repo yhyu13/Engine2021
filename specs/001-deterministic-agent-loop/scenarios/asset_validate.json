@@ -1,0 +1,12 @@
+{
+  "name": "asset_validate",
+  "steps": [
+    {"tool": "asset.validate", "expect": {"path": "ok", "op": "eq", "value": true}},
+    {"tool": "session.grant", "params": {"tier": "destructive"}},
+    {"tool": "entity.spawn", "params": {"name": "no_mesh", "kind": "3d", "type": 2}},
+    {"tool": "asset.validate", "expect": {"path": "ok", "op": "eq", "value": false}},
+    {"tool": "asset.validate", "expect": {"path": "issues.#", "op": "gt", "value": 0}},
+    {"tool": "scene.delete", "params": {"entity": 58}},
+    {"tool": "asset.validate", "expect": {"path": "ok", "op": "eq", "value": true}}
+  ]
+}

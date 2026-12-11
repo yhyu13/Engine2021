@@ -77,6 +77,7 @@ and `line` where the engine can supply them).
 | `jobs.status` | read | `job` | `job`, `state`, `result`/`error` |
 | `jobs.wait` | read | `job`, `timeout_ms?` | same as status, after waiting |
 | `jobs.cancel` | mutate | `job` | `cancel_requested` (best effort) |
+| `asset.validate` | read | – | `ok`, `checked`, `issues[]` (missing/empty scene nodes) |
 | `asset.stat` | read | `path` | exists, size, extension, FNV hash |
 | `asset.list` | read | `dir`, `recursive?`, `limit?` | files with sizes |
 | `errors.list` | read | – | stable codes, descriptions, hints, doc anchors |
@@ -109,6 +110,9 @@ and `line` where the engine can supply them).
 - Engine singleton types (1 SceneRoot, 10 EditorCamera, 12 PlayerCamera) are
   rejected with `invalid_params`; app-defined singletons (demo: 15 Player)
   remain the caller's responsibility.
+- `asset.validate` checks static/sky renderable types (2, 4, 5, 16 in the
+  demo) for missing or empty scene nodes; dynamic type 3 is excluded because the
+  demo contains intentional empty dynamic markers.
 - Async jobs hash/list on a worker thread; cancellation is best-effort (directory
   listing checks per file, hashing completes).
 - `journal.replay` re-applies only `scene.patch` entries from an exported

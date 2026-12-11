@@ -247,6 +247,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   each step. Done: two processes with seed 7 and 2 steps draw identical fx
   values.
 
+- [x] **T-068** Runtime asset validation (AF-038): asset.validate reports
+  entities of renderable types whose Scene3DCom has no/empty scene node.
+  Done: asset_validate scenario flags an empty spawned 3D entity and passes
+  again after deletion.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

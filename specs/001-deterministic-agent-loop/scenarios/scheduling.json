@@ -1,0 +1,10 @@
+{
+  "name": "scheduling",
+  "steps": [
+    {"tool": "engine.capabilities",
+     "expect": {"path": "deterministic_scheduling", "op": "eq", "value": true}},
+    {"tool": "time.step", "params": {"frames": 2}},
+    {"tool": "metrics.snapshot", "expect": {"path": "world_updates", "op": "eq", "value": 2}},
+    {"tool": "scene.hash", "expect": {"path": "entities", "op": "gt", "value": 0}}
+  ]
+}

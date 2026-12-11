@@ -38,6 +38,7 @@ int main(int argc, char** argv)
 			longmarch::RngService::Seed("world", 0);
 			longmarch::RngService::Seed("fx", 0);
 			longmarch::Engine::SetPaused(true);
+			longmarch::Engine::SetDeterministicScheduling(true);
 			longmarch::Engine::SetGracefulExceptions(true);
 			longmarch::Engine::SetErrorHandler([](const std::string& msg) {
 				longmarch::AgentServer::GetInstance()->NotifyEngineError(msg);

@@ -120,18 +120,28 @@ void longmarch::_3DEditorLayer::PreUpdate(double ts)
 
 void longmarch::_3DEditorLayer::Update(double ts)
 {
+	if (Engine::GetDeterministicScheduling())
+	{
+		GameWorld::GetCurrent()->Update(ts);
+	}
+	else
+	{
 #ifdef MULTITHREAD_UPDATE
-	GameWorld::GetCurrent()->MultiThreadUpdate(ts);
+		GameWorld::GetCurrent()->MultiThreadUpdate(ts);
 #else
-	GameWorld::GetCurrent()->Update(ts);
+		GameWorld::GetCurrent()->Update(ts);
 #endif // MULTITHREAD_UPDATE
+	}
 }
 
 void longmarch::_3DEditorLayer::JoinAll()
 {
+	if (!Engine::GetDeterministicScheduling())
+	{
 #ifdef MULTITHREAD_UPDATE
-	GameWorld::GetCurrent()->MultiThreadJoin();
+		GameWorld::GetCurrent()->MultiThreadJoin();
 #endif // MULTITHREAD_UPDATE
+	}
 }
 
 void longmarch::_3DEditorLayer::PreRenderUpdate(double ts)

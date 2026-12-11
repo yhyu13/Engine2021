@@ -273,6 +273,11 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-075** One-command bootstrap (AF-075): bootstrap.sh runs setup, build,
   doctor; `--test` adds the agent contract test. Done: BOOTSTRAP PASS.
 
+- [x] **T-076** Deterministic scheduling (AF-087): agent mode runs GameWorld
+  updates serially and skips MultiThreadJoin; capabilities report
+  deterministic_scheduling. Done: scheduling scenario and two-process hash
+  determinism pass.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

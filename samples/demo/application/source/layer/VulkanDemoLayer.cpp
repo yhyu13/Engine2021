@@ -157,18 +157,28 @@ void longmarch::VulkanDemoLayer::PreUpdate(double ts)
 
 void longmarch::VulkanDemoLayer::Update(double ts)
 {
+	if (Engine::GetDeterministicScheduling())
+	{
+		GameWorld::GetCurrent()->Update(ts);
+	}
+	else
+	{
 #ifdef MULTITHREAD_UPDATE
-	GameWorld::GetCurrent()->MultiThreadUpdate(ts);
+		GameWorld::GetCurrent()->MultiThreadUpdate(ts);
 #else
-	GameWorld::GetCurrent()->Update(ts);
+		GameWorld::GetCurrent()->Update(ts);
 #endif // MULTITHREAD_UPDATE
+	}
 }
 
 void longmarch::VulkanDemoLayer::JoinAll()
 {
+	if (!Engine::GetDeterministicScheduling())
+	{
 #ifdef MULTITHREAD_UPDATE
-	GameWorld::GetCurrent()->MultiThreadJoin();
+		GameWorld::GetCurrent()->MultiThreadJoin();
 #endif // MULTITHREAD_UPDATE
+	}
 }
 
 void longmarch::VulkanDemoLayer::PreRenderUpdate(double ts)

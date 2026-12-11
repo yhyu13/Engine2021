@@ -192,18 +192,28 @@ void longmarch::MainGameLayer::PreUpdate(double ts)
 
 void longmarch::MainGameLayer::Update(double ts)
 {
+	if (Engine::GetDeterministicScheduling())
+	{
+		GameWorld::GetCurrent()->Update(ts);
+	}
+	else
+	{
 #ifdef MULTITHREAD_UPDATE
-	GameWorld::GetCurrent()->MultiThreadUpdate(ts);
+		GameWorld::GetCurrent()->MultiThreadUpdate(ts);
 #else
-	GameWorld::GetCurrent()->Update(ts);
+		GameWorld::GetCurrent()->Update(ts);
 #endif // MULTITHREAD_UPDATE
+	}
 }
 
 void longmarch::MainGameLayer::JoinAll()
 {
+	if (!Engine::GetDeterministicScheduling())
+	{
 #ifdef MULTITHREAD_UPDATE
-	GameWorld::GetCurrent()->MultiThreadJoin();
+		GameWorld::GetCurrent()->MultiThreadJoin();
 #endif // MULTITHREAD_UPDATE
+	}
 }
 
 void longmarch::MainGameLayer::PreRenderUpdate(double ts)

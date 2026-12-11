@@ -91,7 +91,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-084 | Setup doctor | Done |
 | AF-085 | Deterministic iteration | Done |
 | AF-086 | Fixed timestep | Done |
-| AF-087 | Deterministic scheduling | Todo |
+| AF-087 | Deterministic scheduling | Done |
 | AF-088 | Allocator telemetry | Partial |
 | AF-089 | Debug bounds checks | Todo |
 | AF-090 | Lua sandbox | Todo |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>60 done</u>, <u>21 partial</u>, <u>19 todo</u>.
+Summary: <u>60 done</u>, <u>13 partial</u>, <u>26 todo</u>.
 
 ## Evidence map
 

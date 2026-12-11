@@ -307,6 +307,7 @@ namespace longmarch
 			result["capabilities"]["hash"] = true;
 			result["capabilities"]["snapshot"] = true;
 			result["capabilities"]["patch"] = true;
+			result["capabilities"]["deterministic_scheduling"] = Engine::GetDeterministicScheduling();
 			result["granted_tiers"].append("read");
 			result["granted_tiers"].append("mutate");
 			if (m_grantedDestructive) result["granted_tiers"].append("destructive");
@@ -1417,6 +1418,7 @@ namespace longmarch
 #endif
 			result["backends"]["opengl"] = true;
 			result["backends"]["vulkan"] = true;
+			result["deterministic_scheduling"] = Engine::GetDeterministicScheduling();
 			result["hash"]["algorithm"] = "fnv1a64-ecs-v1";
 			result["gaps"].append("audio: silent stub on Linux");
 			result["gaps"].append("file-watcher: disabled on Linux");

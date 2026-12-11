@@ -113,6 +113,8 @@ namespace longmarch
 			EngineException::SetGraceful(v);
 		}
 		inline static bool HadGracefulError() { return s_gracefulError; }
+		inline static void SetDeterministicScheduling(bool v) { s_deterministicScheduling = v; }
+		inline static bool GetDeterministicScheduling() { return s_deterministicScheduling; }
 		inline static void SetErrorHandler(std::function<void(const std::string&)> handler)
 		{
 			s_errorHandler = std::move(handler);
@@ -137,6 +139,7 @@ namespace longmarch
 		inline static bool s_gracefulExceptions{ false };
 		inline static std::function<void(const std::string&)> s_errorHandler;
 		inline static bool s_gracefulError{ false };
+		inline static bool s_deterministicScheduling{ false };
 	};
 
 	//! Must implement this function in your application.cpp

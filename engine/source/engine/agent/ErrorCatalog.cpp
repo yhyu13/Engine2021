@@ -32,6 +32,7 @@ namespace longmarch
 				{"path_not_allowed", {"Use a relative .png path under the working directory.", "Path escapes the sandbox root"}},
 				{"log_unavailable", {"Run at least one frame so the log exists.", "Log file missing"}},
 				{"permission_denied", {"Ask the session owner for a higher tool tier.", "Tool tier not granted"}},
+				{"lua_error", {"Sandbox exposes base/math/string/table with an instruction limit.", "Lua execution failed"}},
 				{"protocol_incompatible", {"Use a client that speaks protocol 0.1.", "Protocol major version mismatch"}},
 				{"proposal_not_found", {"Use proposal.list to see staged proposals.", "Unknown proposal id"}},
 				{"lease_conflict", {"Release the lease or use the owning owner name.", "Entity is leased by another owner"}},

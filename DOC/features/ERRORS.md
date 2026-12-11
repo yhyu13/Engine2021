@@ -19,6 +19,7 @@ catalog is available through `errors.list`.
 | `path_not_allowed` | Path escapes the sandbox root | Use a relative .png path under the working directory. |
 | `log_unavailable` | Log file missing | Run at least one frame so the log exists. |
 | `permission_denied` | Tool tier not granted | Ask the session owner for a higher tool tier. |
+| `lua_error` | Lua execution failed | Sandbox exposes base/math/string/table with an instruction limit. |
 | `protocol_incompatible` | Protocol major version mismatch | Use a client that speaks protocol 0.1. |
 | `proposal_not_found` | Unknown proposal id | Use proposal.list to see staged proposals. |
 | `lease_conflict` | Entity is leased by another owner | Release the lease or use the owning owner name. |
@@ -126,4 +127,9 @@ Unknown proposal id. Use proposal.list to see staged proposals.
 ## protocol_incompatible
 
 Protocol major version mismatch. Use a client that speaks protocol 0.1.
+
+
+## lua_error
+
+Lua execution failed. The sandbox exposes base/math/string/table only, with an instruction limit.
 

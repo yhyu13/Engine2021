@@ -313,6 +313,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   materials of an entity's scene node. Done: material scenario changes the floor
   red (27% pixels changed) and restores the original gray.
 
+- [x] **T-085** Lua sandbox (AF-090): lua.eval runs in a fresh state with
+  base/math/string/table, no os/io/package, and an instruction limit. Done: lua
+  scenario evaluates math/strings, sees os as nil, and terminates an infinite
+  loop with lua_error.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

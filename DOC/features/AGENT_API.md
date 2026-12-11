@@ -45,6 +45,7 @@ and `line` where the engine can supply them).
 | `camera.set` | mutate | `position`, `target`, `entity?`/`name?` | `entity`, `position`, `target` |
 | `log.query` | read | `since` (byte cursor), `limit?`, `contains?` | `lines`, `next_cursor`, `log_size` |
 | `engine.capabilities` | read | – | build, backends, hash, gaps |
+| `lua.eval` | mutate | `code`, `limit?` | `result` (number/string/bool/null/stringified) |
 | `material.color` | mutate | `entity`, `color` [r,g,b] | `entity`, `color` |
 | `render.state` | read | – | feature flags |
 | `render.set` | mutate | `feature`, `enabled` | `feature`, `enabled` |
@@ -116,6 +117,8 @@ and `line` where the engine can supply them).
 - Engine singleton types (1 SceneRoot, 10 EditorCamera, 12 PlayerCamera) are
   rejected with `invalid_params`; app-defined singletons (demo: 15 Player)
   remain the caller's responsibility.
+- `lua.eval` runs Lua in a fresh state with base/math/string/table only and an
+  instruction limit (default 100k); os/io/package are unavailable.
 - `material.color` sets Material::Kd on every material of an entity's scene
   node; the change is visible on the next rendered frame.
 - `debug.lines` draws screen-space lines (pixel coordinates) before the window

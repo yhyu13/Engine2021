@@ -22,6 +22,13 @@
 #include "engine/ecs/components/3d/Body3DCom.h"
 #include "engine/physics/AABB.h"
 #include <glad/glad.h>
+
+extern "C"
+{
+#include <lua.h>
+#include <lauxlib.h>
+#include <lualib.h>
+}
 #include "engine/scene-graph/Scene3DNode.h"
 #include "engine/renderer/material/Material.h"
 #include <functional>
@@ -41,6 +48,16 @@ namespace longmarch
 {
 	namespace
 	{
+		int g_luaSteps = 0;
+		void LuaLimitHook(lua_State* L, lua_Debug* /*ar*/)
+		{
+			g_luaSteps -= 1000;
+			if (g_luaSteps <= 0)
+			{
+				luaL_error(L, "instruction limit reached");
+			}
+		}
+
 		bool ValidateRelativePath(const std::string& path, std::string& error)
 		{
 			if (path.empty()) { error = "path is empty"; return false; }
@@ -359,6 +376,8 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.snapshot", "World snapshot sorted by entity id", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("lua.eval", "Run Lua in a sandboxed state with an instruction limit", "mutate",
+		                  R"({"type":"object","required":["code"],"properties":{"code":{"type":"string"},"limit":{"type":"integer","minimum":100,"maximum":10000000}}})"));
 		tools.append(tool("material.color", "Set the diffuse color of an entity's materials", "mutate",
 		                  R"({"type":"object","required":["entity","color"],"properties":{"entity":{"type":"integer"},"color":{"type":"array","items":{"type":"number","minimum":0,"maximum":1}}}})"));
 		tools.append(tool("render.state", "Renderer feature flags", "read",
@@ -608,6 +627,66 @@ namespace longmarch
 			result["granted_tiers"].append("read");
 			result["granted_tiers"].append("mutate");
 			if (m_grantedDestructive) result["granted_tiers"].append("destructive");
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "lua.eval")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string code = params.get("code", "").asString();
+			if (code.empty())
+			{
+				WriteError(id, "invalid_params", "code is required",
+				           "Send {\"code\":\"return 1+1\"}.");
+				return;
+			}
+			const int limit = std::max(100, std::min(10000000, params.get("limit", 100000).asInt()));
+			g_luaSteps = limit;
+			lua_State* L = luaL_newstate();
+			luaL_requiref(L, "_G", luaopen_base, 1); lua_pop(L, 1);
+			luaL_requiref(L, "math", luaopen_math, 1); lua_pop(L, 1);
+			luaL_requiref(L, "string", luaopen_string, 1); lua_pop(L, 1);
+			luaL_requiref(L, "table", luaopen_table, 1); lua_pop(L, 1);
+			lua_sethook(L, LuaLimitHook, LUA_MASKCOUNT, 1000);
+
+			int rc = luaL_loadstring(L, code.c_str());
+			if (rc == LUA_OK) rc = lua_pcall(L, 0, 1, 0);
+			if (rc != LUA_OK)
+			{
+				const char* msg = lua_tostring(L, -1);
+				const std::string error = msg ? msg : "lua error";
+				lua_close(L);
+				WriteError(id, "lua_error", error,
+				           "Sandbox exposes base/math/string/table only, with an instruction limit.");
+				return;
+			}
+			Json::Value result;
+			const int top = lua_gettop(L);
+			if (top == 0 || lua_isnil(L, -1))
+			{
+				result["result"] = Json::Value();
+			}
+			else if (lua_isboolean(L, -1))
+			{
+				result["result"] = lua_toboolean(L, -1) != 0;
+			}
+			else if (lua_isnumber(L, -1))
+			{
+				result["result"] = lua_tonumber(L, -1);
+			}
+			else if (lua_isstring(L, -1))
+			{
+				result["result"] = lua_tostring(L, -1);
+			}
+			else
+			{
+				size_t len = 0;
+				const char* text = luaL_tolstring(L, -1, &len);
+				result["result"] = text ? std::string(text, len) : "<value>";
+			}
+			lua_close(L);
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;

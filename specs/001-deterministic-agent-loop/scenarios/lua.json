@@ -1,0 +1,10 @@
+{
+  "name": "lua",
+  "steps": [
+    {"tool": "lua.eval", "params": {"code": "return 1+1"}, "expect": {"path": "result", "op": "eq", "value": 2}},
+    {"tool": "lua.eval", "params": {"code": "return type(os)"}, "expect": {"path": "result", "op": "eq", "value": "nil"}},
+    {"tool": "lua.eval", "params": {"code": "return 'hi'"}, "expect": {"path": "result", "op": "eq", "value": "hi"}},
+    {"tool": "lua.eval", "params": {"code": "return math.floor(3.7)"}, "expect": {"path": "result", "op": "eq", "value": 3}},
+    {"tool": "lua.eval", "params": {"code": "while true do end", "limit": 10000}, "expect_error": "lua_error"}
+  ]
+}

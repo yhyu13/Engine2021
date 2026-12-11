@@ -327,6 +327,12 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.validate", "Check transform/name invariants in the world", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("limits.set", "Set runtime entity limit (0 disables)", "mutate",
+		                  R"({"type":"object","required":["max_entities"],"properties":{"max_entities":{"type":"integer","minimum":0}}})"));
+		tools.append(tool("limits.get", "Read runtime limits", "read",
+		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("watchdog.configure", "Detect frames slower than a threshold", "mutate",
+		                  R"({"type":"object","properties":{"enabled":{"type":"boolean"},"max_frame_ms":{"type":"number"}}})"));
 		tools.append(tool("jobs.submit", "Run an asset hash/list job asynchronously", "mutate",
 		                  R"({"type":"object","required":["tool","params"],"properties":{"tool":{"type":"string","enum":["asset.hash","asset.list"]},"params":{"type":"object"}}})"));
 		tools.append(tool("jobs.status", "Status/result of an async job", "read",
@@ -606,6 +612,12 @@ namespace longmarch
 				return;
 			}
 			auto resources = ResourceManager<Scene3DNode>::GetInstance();
+			if (m_maxEntities > 0 && world->CanonicalEntityView().size() >= m_maxEntities)
+			{
+				WriteError(id, "resource_limit", "entity limit reached",
+				           "Raise max_entities with limits.set or delete entities.");
+				return;
+			}
 			if (!resources->Has(prefab))
 			{
 				WriteError(id, "unknown_prefab", "scene node '" + prefab + "' is not loaded",
@@ -637,6 +649,13 @@ namespace longmarch
 		if (method == "entity.spawn")
 		{
 			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			if (m_maxEntities > 0 && GameWorld::GetCurrent()
+			    && GameWorld::GetCurrent()->CanonicalEntityView().size() >= m_maxEntities)
+			{
+				WriteError(id, "resource_limit", "entity limit reached",
+				           "Raise max_entities with limits.set or delete entities.");
+				return;
+			}
 			Json::Value result;
 			std::string error, hint;
 			if (!SpawnOp(GameWorld::GetCurrent(), params, result, error, hint))
@@ -669,6 +688,17 @@ namespace longmarch
 				{
 					WriteError(id, "invalid_params", "unknown op '" + op.get("op", "").asString() + "'",
 					           "Batch ops are 'spawn' and 'delete'.");
+					return;
+				}
+			}
+			if (m_maxEntities > 0 && world)
+			{
+				std::size_t spawns = 0;
+				for (const auto& op : ops) if (op.get("op", "").asString() == "spawn") ++spawns;
+				if (world->CanonicalEntityView().size() + spawns > m_maxEntities)
+				{
+					WriteError(id, "resource_limit", "batch would exceed entity limit",
+					           "Raise max_entities with limits.set or split the batch.");
 					return;
 				}
 			}
@@ -1232,6 +1262,41 @@ namespace longmarch
 			return;
 		}
 
+		if (method == "limits.set")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			m_maxEntities = params.get("max_entities", 0).asUInt64();
+			Json::Value result;
+			result["max_entities"] = Json::Value::UInt64(m_maxEntities);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "limits.get")
+		{
+			Json::Value result;
+			result["max_entities"] = Json::Value::UInt64(m_maxEntities);
+			result["entities"] = Json::Value::UInt64(
+				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->CanonicalEntityView().size() : 0);
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "watchdog.configure")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			m_watchdogEnabled = params.get("enabled", true).asBool();
+			m_maxFrameMs = params.get("max_frame_ms", m_maxFrameMs).asDouble();
+			Json::Value result;
+			result["enabled"] = m_watchdogEnabled;
+			result["max_frame_ms"] = m_maxFrameMs;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
 		if (method == "jobs.submit")
 		{
 			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
@@ -1460,6 +1525,9 @@ namespace longmarch
 			result["frame"] = Json::Value::Int64(m_frame);
 			result["sim_time"] = m_simTime;
 			result["engine_mode"] = static_cast<int>(Engine::GetEngineMode());
+			result["watchdog_count"] = Json::Value::UInt64(m_watchdogCount);
+			result["last_watchdog_ms"] = m_lastWatchdogMs;
+			result["max_entities"] = Json::Value::UInt64(m_maxEntities);
 			WriteResponse(id, result);
 			return;
 		}
@@ -1575,6 +1643,20 @@ namespace longmarch
 	void AgentServer::OnFrameEnd()
 	{
 		++m_frame;
+		if (m_watchdogEnabled)
+		{
+			const double frameMs = FramerateController::GetInstance()->GetFrameTime() * 1000.0;
+			if (frameMs > m_maxFrameMs)
+			{
+				++m_watchdogCount;
+				m_lastWatchdogMs = frameMs;
+				Json::Value params;
+				params["frame"] = Json::Value::Int64(m_frame);
+				params["frame_ms"] = frameMs;
+				params["threshold_ms"] = m_maxFrameMs;
+				WriteNotification("engine.watchdog", params);
+			}
+		}
 		InputManager::GetInstance()->ClearInjectedTriggers();
 		for (int key : m_autoReleaseKeys)
 		{
@@ -1641,6 +1723,20 @@ namespace longmarch
 	void AgentServer::NotifyEngineError(const std::string& message)
 	{
 		GetInstance()->WriteEngineError(message);
+	}
+
+	void AgentServer::WriteNotification(const std::string& method, const Json::Value& params)
+	{
+		Json::Value notification;
+		notification["jsonrpc"] = "2.0";
+		notification["method"] = method;
+		notification["params"] = params;
+		Json::StreamWriterBuilder builder;
+		builder["indentation"] = "";
+		const std::string text = Json::writeString(builder, notification);
+		std::lock_guard<std::mutex> lock(m_writeMutex);
+		std::cout << text << "\n";
+		std::cout.flush();
 	}
 
 	void AgentServer::WriteEngineError(const std::string& message)

@@ -1,0 +1,19 @@
+{
+  "name": "safety",
+  "steps": [
+    {"tool": "limits.get", "expect": {"path": "entities", "op": "eq", "value": 57}},
+    {"tool": "limits.set", "params": {"max_entities": 57}},
+    {"tool": "entity.spawn", "params": {"name": "over_limit", "kind": "3d", "type": 2},
+     "expect_error": "resource_limit"},
+    {"tool": "entity.instantiate", "params": {"name": "cube"}, "expect_error": "resource_limit"},
+    {"tool": "limits.set", "params": {"max_entities": 0}},
+    {"tool": "entity.spawn", "params": {"name": "allowed", "kind": "3d", "type": 2},
+     "save": "spawned", "expect": {"path": "name", "op": "eq", "value": "allowed"}},
+    {"tool": "session.grant", "params": {"tier": "destructive"}},
+    {"tool": "scene.delete", "params": {"entity": 58}},
+    {"tool": "watchdog.configure", "params": {"enabled": true, "max_frame_ms": 1}},
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "engine.status", "expect": {"path": "watchdog_count", "op": "gt", "value": 0}},
+    {"tool": "watchdog.configure", "params": {"enabled": false}}
+  ]
+}

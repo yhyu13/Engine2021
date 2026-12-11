@@ -159,6 +159,12 @@ Each task ends with a runnable check; "Done" means the check passed.
   id and component keys are deterministic. Done: two fresh boots produce
   byte-identical snapshots (57 entities, 7594 bytes).
 
+- [x] **T-046** Resource limits (AF-091): `limits.set/get` cap entity count;
+  spawn, instantiate and batch reject with `resource_limit` when full.
+- [x] **T-047** Watchdog (AF-092): `watchdog.configure` reports frames above a
+  threshold via an `engine.watchdog` notification and status counters. Done:
+  safety scenario enforces the cap and detects a slow frame.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

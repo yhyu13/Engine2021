@@ -5,6 +5,10 @@ Engine2021 speaks line-delimited JSON-RPC 2.0 on stdout when started as
 One JSON object per line; requests may be pipelined. Mutating calls accept an
 optional `idempotency_key` and are recorded in the command journal.
 
+Slow frames emit `{"method":"engine.watchdog","params":{"frame","frame_ms","threshold_ms"}}`
+when the watchdog is enabled. `engine.status` reports `watchdog_count` and
+`last_watchdog_ms`.
+
 Fatal frame errors (engine exceptions) are delivered as a notification:
 `{"jsonrpc":"2.0","method":"engine.error","params":{"code":"engine_exception","message":"..."}}`
 and the process exits 0 instead of trapping.
@@ -40,6 +44,9 @@ and `line` where the engine can supply them).
 | `session.grant` | mutate | `tier` (destructive) | granted tiers |
 | `scene.delete` | destructive | `entity`, `mode?` (single/subtree) | `deleted`, `deleted_count` |
 | `scene.validate` | read | – | `ok`, `checked`, `issues[]` |
+| `limits.set` | mutate | `max_entities` (0 disables) | `max_entities` |
+| `limits.get` | read | – | `max_entities`, `entities` |
+| `watchdog.configure` | mutate | `enabled`, `max_frame_ms` | applied settings |
 | `jobs.submit` | mutate | `tool` (asset.hash/asset.list), `params` | `job`, `state` |
 | `jobs.status` | read | `job` | `job`, `state`, `result`/`error` |
 | `jobs.wait` | read | `job`, `timeout_ms?` | same as status, after waiting |

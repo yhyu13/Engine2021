@@ -57,6 +57,7 @@ namespace longmarch
 		                         const std::string& idempotencyKey);
 		Json::Value JournalQuery(const Json::Value& params);
 		void WriteEngineError(const std::string& message);
+		void WriteNotification(const std::string& method, const Json::Value& params);
 		void WriteError(const Json::Value& id, const std::string& code,
 		                const std::string& message, const std::string& hint);
 		static Json::Value MakeError(const std::string& code, const std::string& message,
@@ -113,6 +114,11 @@ namespace longmarch
 		int m_exitAfter{ 0 };
 		int m_completed{ 0 };
 		bool m_grantedDestructive{ false };
+		std::uint64_t m_maxEntities{ 0 }; // 0 = unlimited
+		bool m_watchdogEnabled{ false };
+		double m_maxFrameMs{ 5000.0 };
+		std::uint64_t m_watchdogCount{ 0 };
+		double m_lastWatchdogMs{ 0.0 };
 		std::vector<int> m_autoReleaseKeys;
 		bool m_autoReleaseRestorePaused{ false };
 

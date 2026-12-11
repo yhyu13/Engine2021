@@ -55,7 +55,8 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `scene.snapshot`, `scene.patch`, `frame.capture`, `frame.compare`,
   `rng.seed`, `rng.draw`, `camera.set`, `metrics.snapshot`, `journal.query`,
   `engine.capabilities`, `asset.stat`, `asset.list`, `scene.validate`,
-  `jobs.submit`, `jobs.status`, `jobs.wait`, `jobs.cancel`,
+  `jobs.submit`, `jobs.status`, `jobs.wait`, `jobs.cancel`, `limits.set`,
+  `limits.get`, `watchdog.configure`,
   `render.state`, `render.set`, `input.key`, `input.state`, `input.mouse`,
   `entity.instantiate`,
   `entity.spawn` (engine singleton types rejected), `entity.batch`, `scene.delete` (needs `session.grant`; `mode:"subtree"`

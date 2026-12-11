@@ -60,6 +60,87 @@ namespace longmarch
 			return out;
 		}
 
+
+		bool SpawnOp(GameWorld* world, const Json::Value& params, Json::Value& out,
+		             std::string& error, std::string& hint)
+		{
+			if (!world) { error = "no world"; hint = "Wait for asset loading to finish."; return false; }
+			const std::string kind = params.get("kind", "empty").asString();
+			const EntityType type = static_cast<EntityType>(params.get("type", 0).asUInt());
+			const bool addToRoot = params.get("add_to_root", true).asBool();
+			const std::string name = params.get("name", "").asString();
+			auto decorator = (kind == "3d")
+				? world->GenerateEntity3DNoCollision(type, true, addToRoot)
+				: world->GenerateEntity(type, true, addToRoot);
+			const Entity e = decorator.GetEntity();
+			if (!name.empty())
+			{
+				if (auto n = world->GetComponent<IDNameCom>(e); n.Valid()) n->SetName(name);
+			}
+			out["entity"] = Json::Value::UInt(e.m_id);
+			out["kind"] = kind;
+			out["name"] = name;
+			if (kind == "3d" && params["position"].isArray())
+			{
+				const auto pos = Vec3f(params["position"][0].asFloat(), params["position"][1].asFloat(),
+				                       params["position"][2].asFloat());
+				if (auto t = world->GetComponent<Transform3DCom>(e); t.Valid()) t->SetGlobalPos(pos);
+				Json::Value pj(Json::arrayValue); pj.append(pos.x); pj.append(pos.y); pj.append(pos.z);
+				out["position"] = pj;
+			}
+			return true;
+		}
+
+		bool DeleteOp(GameWorld* world, const Json::Value& params, Json::Value& out,
+		              std::string& code, std::string& error, std::string& hint)
+		{
+			if (!world) { code = "engine_not_ready"; error = "no world"; hint = "Wait for loading."; return false; }
+			const Entity e = world->GetEntityFromID(params.get("entity", 0).asUInt());
+			if (!e.Valid() || !world->HasEntity(e))
+			{
+				code = "unknown_entity";
+				error = "entity not found";
+				hint = "Use scene.snapshot to list entity ids.";
+				return false;
+			}
+			const bool subtree = params.get("mode", "single").asString() == "subtree";
+			if (auto children = world->GetComponent<ChildrenCom>(e);
+			    children.Valid() && !children->GetChildren().empty() && !subtree)
+			{
+				code = "invalid_params";
+				error = "entity has children";
+				hint = "Pass {\"mode\":\"subtree\"} to delete the entity and its descendants.";
+				return false;
+			}
+			std::size_t deleted = 0;
+			std::function<void(Entity)> erase = [&](Entity victim)
+			{
+				if (!world->HasEntity(victim)) return;
+				if (auto ch = world->GetComponent<ChildrenCom>(victim); ch.Valid())
+				{
+					const auto kids = ch->GetChildren();
+					for (const auto& kid : kids) erase(kid);
+				}
+				if (auto par = world->GetComponent<ParentCom>(victim); par.Valid())
+				{
+					const Entity parent = par->GetParent();
+					if (parent.Valid() && world->HasEntity(parent))
+					{
+						if (auto pc = world->GetComponent<ChildrenCom>(parent); pc.Valid())
+						{
+							pc->RemoveEntity(victim);
+						}
+					}
+				}
+				world->RemoveEntity(victim);
+				++deleted;
+			};
+			erase(e);
+			out["deleted"] = Json::Value::UInt(e.m_id);
+			out["deleted_count"] = Json::Value::UInt64(deleted);
+			return true;
+		}
+
 		constexpr const char* kProtocolVersion = "0.1";
 		constexpr int kSchemaVersion = 1;
 
@@ -208,6 +289,8 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("entity.spawn", "Create an entity, optionally 3D with a transform", "mutate",
 		                  R"({"type":"object","properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["empty","3d"]},"type":{"type":"integer"},"position":{"type":"array","items":{"type":"number"}},"add_to_root":{"type":"boolean"}}})"));
+		tools.append(tool("entity.batch", "Spawn/delete several entities with per-item results", "mutate",
+		                  R"({"type":"object","required":["ops"],"properties":{"ops":{"type":"array","items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["spawn","delete"]}}}}}})"));
 		tools.append(tool("scene.delete", "Delete an entity (destructive)", "destructive",
 		                  R"({"type":"object","required":["entity"],"properties":{"entity":{"type":"integer"}}})"));
 		tools.append(tool("session.grant", "Grant a tool tier to this session", "mutate",
@@ -358,39 +441,84 @@ namespace longmarch
 
 		if (method == "entity.spawn")
 		{
-			GameWorld* world = GameWorld::GetCurrent();
-			if (!world)
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			Json::Value result;
+			std::string error, hint;
+			if (!SpawnOp(GameWorld::GetCurrent(), params, result, error, hint))
 			{
-				WriteError(id, "engine_not_ready", "No world is loaded yet",
-				           "Wait for asset loading to finish, then retry entity.spawn.");
+				WriteError(id, "engine_not_ready", error, hint);
 				return;
 			}
-			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
-			const std::string kind = params.get("kind", "empty").asString();
-			const EntityType type = static_cast<EntityType>(params.get("type", 0).asUInt());
-			const bool addToRoot = params.get("add_to_root", true).asBool();
-			const std::string name = params.get("name", "").asString();
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
 
-			auto decorator = (kind == "3d")
-				? world->GenerateEntity3DNoCollision(type, true, addToRoot)
-				: world->GenerateEntity(type, true, addToRoot);
-			const Entity e = decorator.GetEntity();
-			if (!name.empty())
+		if (method == "entity.batch")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Json::Value ops = params.get("ops", Json::Value(Json::arrayValue));
+			if (!ops.isArray() || ops.empty())
 			{
-				if (auto n = world->GetComponent<IDNameCom>(e); n.Valid()) n->SetName(name);
+				WriteError(id, "invalid_params", "ops must be a non-empty array",
+				           "Send {\"ops\":[{\"op\":\"spawn\",...},{\"op\":\"delete\",...}]}.");
+				return;
+			}
+			bool hasDelete = false;
+			for (const auto& op : ops)
+			{
+				if (op.get("op", "").asString() == "delete") hasDelete = true;
+				else if (op.get("op", "").asString() != "spawn")
+				{
+					WriteError(id, "invalid_params", "unknown op '" + op.get("op", "").asString() + "'",
+					           "Batch ops are 'spawn' and 'delete'.");
+					return;
+				}
+			}
+			if (hasDelete && !m_grantedDestructive)
+			{
+				WriteError(id, "permission_denied", "batch contains deletes",
+				           "Call session.grant {tier:\"destructive\"} first.");
+				return;
+			}
+			Json::Value results(Json::arrayValue);
+			std::size_t applied = 0, failed = 0;
+			for (Json::ArrayIndex i = 0; i < ops.size(); ++i)
+			{
+				const Json::Value& op = ops[i];
+				Json::Value entry;
+				entry["index"] = Json::Value::UInt(i);
+				entry["op"] = op.get("op", "").asString();
+				Json::Value out;
+				std::string error, hint, code;
+				bool ok = false;
+				if (entry["op"].asString() == "spawn")
+				{
+					ok = SpawnOp(world, op, out, error, hint);
+					code = "engine_not_ready";
+				}
+				else
+				{
+					ok = DeleteOp(world, op, out, code, error, hint);
+				}
+				entry["ok"] = ok;
+				if (ok)
+				{
+					entry["result"] = out;
+					++applied;
+				}
+				else
+				{
+					entry["error"] = ErrorCatalog::Make(code, error, hint);
+					++failed;
+				}
+				results.append(entry);
 			}
 			Json::Value result;
-			result["entity"] = Json::Value::UInt(e.m_id);
-			result["kind"] = kind;
-			result["name"] = name;
-			if (kind == "3d" && params["position"].isArray())
-			{
-				const auto pos = Vec3f(params["position"][0].asFloat(), params["position"][1].asFloat(),
-				                       params["position"][2].asFloat());
-				if (auto t = world->GetComponent<Transform3DCom>(e); t.Valid()) t->SetGlobalPos(pos);
-				Json::Value pj(Json::arrayValue); pj.append(pos.x); pj.append(pos.y); pj.append(pos.z);
-				result["position"] = pj;
-			}
+			result["results"] = results;
+			result["applied"] = Json::Value::UInt64(applied);
+			result["failed"] = Json::Value::UInt64(failed);
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;
@@ -404,51 +532,14 @@ namespace longmarch
 				           "Call session.grant {tier:\"destructive\"} first.");
 				return;
 			}
-			GameWorld* world = GameWorld::GetCurrent();
 			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
-			const Entity e = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
-			if (!world || !e.Valid() || !world->HasEntity(e))
-			{
-				WriteError(id, "unknown_entity", "entity not found",
-				           "Use scene.snapshot to list entity ids.");
-				return;
-			}
-			const bool subtree = params.get("mode", "single").asString() == "subtree";
-			if (auto children = world->GetComponent<ChildrenCom>(e);
-			    children.Valid() && !children->GetChildren().empty() && !subtree)
-			{
-				WriteError(id, "invalid_params", "entity has children",
-				           "Pass {\"mode\":\"subtree\"} to delete the entity and its descendants.");
-				return;
-			}
-
-			std::size_t deleted = 0;
-			std::function<void(Entity)> erase = [&](Entity victim)
-			{
-				if (!world->HasEntity(victim)) return;
-				if (auto ch = world->GetComponent<ChildrenCom>(victim); ch.Valid())
-				{
-					const auto kids = ch->GetChildren();
-					for (const auto& kid : kids) erase(kid);
-				}
-				if (auto par = world->GetComponent<ParentCom>(victim); par.Valid())
-				{
-					const Entity parent = par->GetParent();
-					if (parent.Valid() && world->HasEntity(parent))
-					{
-						if (auto parentChildren = world->GetComponent<ChildrenCom>(parent); parentChildren.Valid())
-						{
-							parentChildren->RemoveEntity(victim);
-						}
-					}
-				}
-				world->RemoveEntity(victim);
-				++deleted;
-			};
-			erase(e);
 			Json::Value result;
-			result["deleted"] = Json::Value::UInt(e.m_id);
-			result["deleted_count"] = Json::Value::UInt64(deleted);
+			std::string code, error, hint;
+			if (!DeleteOp(GameWorld::GetCurrent(), params, result, code, error, hint))
+			{
+				WriteError(id, code, error, hint);
+				return;
+			}
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;

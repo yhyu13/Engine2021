@@ -119,6 +119,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   empty or 3D entity, sets name/position, optionally under SceneRoot. Done:
   spawn scenario creates entity 58, hash changes, validate ok, delete restores 57.
 
+- [x] **T-037** Batch spawn/delete (AF-031): `entity.batch` returns per-item
+  ok/result/error with applied/failed counts; deletes still require the
+  destructive grant. Done: batch scenario 3 spawns, 1 delete + 1 failure.
+  Shared SpawnOp/DeleteOp helpers keep single and batch paths consistent.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

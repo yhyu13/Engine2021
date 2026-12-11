@@ -1,0 +1,28 @@
+{
+  "name": "batch",
+  "steps": [
+    {"tool": "session.grant", "params": {"tier": "destructive"}},
+    {"tool": "entity.batch",
+     "params": {"ops": [
+       {"op": "spawn", "name": "batch_a", "kind": "3d", "type": 2, "position": [1, 0, 0]},
+       {"op": "spawn", "name": "batch_b", "kind": "3d", "type": 2, "position": [2, 0, 0]},
+       {"op": "spawn", "name": "batch_c", "kind": "empty", "type": 20}
+     ]},
+     "expect": {"path": "applied", "op": "eq", "value": 3}},
+    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 60}},
+    {"tool": "scene.validate", "expect": {"path": "ok", "op": "eq", "value": true}},
+    {"tool": "entity.batch",
+     "params": {"ops": [
+       {"op": "delete", "entity": 58},
+       {"op": "delete", "entity": 999999}
+     ]},
+     "expect": {"path": "applied", "op": "eq", "value": 1}},
+    {"tool": "entity.batch",
+     "params": {"ops": [
+       {"op": "delete", "entity": 58},
+       {"op": "delete", "entity": 999999}
+     ]},
+     "expect": {"path": "failed", "op": "eq", "value": 2}},
+    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 59}}
+  ]
+}

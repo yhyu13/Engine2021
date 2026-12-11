@@ -177,6 +177,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   delete enforce ownership with `lease_conflict`. Done: leases scenario blocks a
   foreign write, allows the owner, and frees the lease.
 
+- [x] **T-051** Change proposals (AF-097): stage/list/show/apply/drop with
+  from/to diffs and atomic apply. Done: proposals scenario leaves the hash
+  unchanged until apply, then changes it; re-apply returns not found.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

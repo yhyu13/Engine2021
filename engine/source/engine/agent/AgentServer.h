@@ -10,6 +10,8 @@
 
 #include <json/json.h>
 
+#include "ComponentRegistry.h"
+
 namespace longmarch
 {
 	/**
@@ -116,6 +118,15 @@ namespace longmarch
 		bool m_grantedDestructive{ false };
 		std::uint64_t m_maxEntities{ 0 }; // 0 = unlimited
 		std::map<std::uint32_t, std::string> m_leases;
+		struct Proposal
+		{
+			std::uint64_t id{ 0 };
+			std::string name;
+			std::string owner;
+			LongMarch_Vector<ComponentRegistry::PatchOp> ops;
+		};
+		std::map<std::uint64_t, Proposal> m_proposals;
+		std::uint64_t m_nextProposal{ 1 };
 		bool m_watchdogEnabled{ false };
 		double m_maxFrameMs{ 5000.0 };
 		std::uint64_t m_watchdogCount{ 0 };

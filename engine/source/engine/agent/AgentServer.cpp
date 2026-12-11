@@ -155,6 +155,44 @@ namespace longmarch
 			return true;
 		}
 
+		Json::Value CurrentFieldValue(GameWorld* world, const ComponentRegistry::PatchOp& op)
+		{
+			const Entity e = world->GetEntityFromID(op.entityId);
+			if (op.component == "Transform3DCom")
+			{
+				auto transform = world->GetComponent<Transform3DCom>(e);
+				if (transform.Valid())
+				{
+					const Vec3f v = op.field == "position" ? transform->GetGlobalPos() : transform->GetGlobalScale();
+					Json::Value a(Json::arrayValue);
+					a.append(v.x); a.append(v.y); a.append(v.z);
+					return a;
+				}
+			}
+			else if (op.component == "IDNameCom" && op.field == "name")
+			{
+				auto name = world->GetComponent<IDNameCom>(e);
+				if (name.Valid()) return name->GetName();
+			}
+			return Json::Value();
+		}
+
+		Json::Value ProposalChanges(GameWorld* world, const LongMarch_Vector<ComponentRegistry::PatchOp>& ops)
+		{
+			Json::Value changes(Json::arrayValue);
+			for (const auto& op : ops)
+			{
+				Json::Value c;
+				c["entity"] = Json::Value::UInt(op.entityId);
+				c["component"] = op.component;
+				c["field"] = op.field;
+				c["from"] = CurrentFieldValue(world, op);
+				c["to"] = op.value;
+				changes.append(c);
+			}
+			return changes;
+		}
+
 		constexpr const char* kProtocolVersion = "0.1";
 		constexpr int kSchemaVersion = 1;
 
@@ -327,6 +365,16 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.validate", "Check transform/name invariants in the world", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("proposal.stage", "Stage a scene patch for review", "mutate",
+		                  R"({"type":"object","required":["ops"],"properties":{"name":{"type":"string"},"owner":{"type":"string"},"ops":{"type":"array"}}})"));
+		tools.append(tool("proposal.list", "List staged proposals", "read",
+		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("proposal.show", "Show a proposal diff", "read",
+		                  R"({"type":"object","required":["proposal"],"properties":{"proposal":{"type":"integer"}}})"));
+		tools.append(tool("proposal.apply", "Apply a staged proposal atomically", "mutate",
+		                  R"({"type":"object","required":["proposal"],"properties":{"proposal":{"type":"integer"}}})"));
+		tools.append(tool("proposal.drop", "Drop a staged proposal", "mutate",
+		                  R"({"type":"object","required":["proposal"],"properties":{"proposal":{"type":"integer"}}})"));
 		tools.append(tool("lease.acquire", "Lease entities to an owner", "mutate",
 		                  R"({"type":"object","required":["entities"],"properties":{"entities":{"type":"array","items":{"type":"integer"}},"owner":{"type":"string"}}})"));
 		tools.append(tool("lease.release", "Release entity leases for an owner", "mutate",
@@ -1285,6 +1333,122 @@ namespace longmarch
 			result["checked"] = Json::Value::UInt64(checked);
 			result["issues"] = issues;
 			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "proposal.stage")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			LongMarch_Vector<ComponentRegistry::PatchOp> ops;
+			std::string error, hint;
+			if (!world || !ComponentRegistry::ParseOps(params.get("ops", Json::Value(Json::arrayValue)), ops, error, hint))
+			{
+				WriteError(id, "invalid_params", error.empty() ? "no world" : error, hint);
+				return;
+			}
+			for (const auto& op : ops)
+			{
+				if (!ComponentRegistry::Validate(world, op, error, hint))
+				{
+					WriteError(id, "invalid_patch", error, hint);
+					return;
+				}
+			}
+			Proposal proposal;
+			proposal.id = m_nextProposal++;
+			proposal.name = params.get("name", "").asString();
+			proposal.owner = params.get("owner", "local").asString();
+			proposal.ops = ops;
+			m_proposals[proposal.id] = proposal;
+			Json::Value result;
+			result["proposal"] = Json::Value::UInt64(proposal.id);
+			result["name"] = proposal.name;
+			result["changes"] = ProposalChanges(world, ops);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "proposal.list")
+		{
+			Json::Value list(Json::arrayValue);
+			for (const auto& [id, p] : m_proposals)
+			{
+				Json::Value v;
+				v["proposal"] = Json::Value::UInt64(id);
+				v["name"] = p.name;
+				v["owner"] = p.owner;
+				v["ops"] = Json::Value::UInt64(p.ops.size());
+				list.append(v);
+			}
+			Json::Value result;
+			result["proposals"] = list;
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "proposal.show" || method == "proposal.apply" || method == "proposal.drop")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::uint64_t pid = params.get("proposal", 0).asUInt64();
+			auto it = m_proposals.find(pid);
+			if (it == m_proposals.end())
+			{
+				WriteError(id, "proposal_not_found", "unknown proposal id",
+				           "Use proposal.list to see staged proposals.");
+				return;
+			}
+			if (method == "proposal.drop")
+			{
+				m_proposals.erase(it);
+				Json::Value result;
+				result["dropped"] = Json::Value::UInt64(pid);
+				WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+				AfterCompleted();
+				return;
+			}
+			if (method == "proposal.show")
+			{
+				Json::Value result;
+				result["proposal"] = Json::Value::UInt64(pid);
+				result["name"] = it->second.name;
+				result["owner"] = it->second.owner;
+				result["changes"] = ProposalChanges(world, it->second.ops);
+				WriteResponse(id, result);
+				AfterCompleted();
+				return;
+			}
+			// apply
+			const std::string owner = it->second.owner;
+			std::string error, hint;
+			for (const auto& op : it->second.ops)
+			{
+				if (auto lease = m_leases.find(op.entityId); lease != m_leases.end() && lease->second != owner)
+				{
+					WriteError(id, "lease_conflict", "entity " + std::to_string(op.entityId)
+					           + " is leased by '" + lease->second + "'",
+					           "Release the lease or use the owning owner name.");
+					return;
+				}
+				if (!ComponentRegistry::Validate(world, op, error, hint))
+				{
+					WriteError(id, "invalid_patch", error, hint);
+					return;
+				}
+			}
+			const Json::Value changes = ProposalChanges(world, it->second.ops);
+			for (const auto& op : it->second.ops) ComponentRegistry::Apply(world, op);
+			Json::Value result;
+			result["applied"] = Json::Value::UInt64(it->second.ops.size());
+			result["proposal"] = Json::Value::UInt64(pid);
+			result["changes"] = changes;
+			result["hash"] = WorldHasher::ToHex(WorldHasher::HashCurrentWorld().hash);
+			m_proposals.erase(it);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;
 		}

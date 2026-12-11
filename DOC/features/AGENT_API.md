@@ -49,6 +49,11 @@ and `line` where the engine can supply them).
 | `session.grant` | mutate | `tier` (destructive) | granted tiers |
 | `scene.delete` | destructive | `entity`, `mode?` (single/subtree) | `deleted`, `deleted_count` |
 | `scene.validate` | read | – | `ok`, `checked`, `issues[]` |
+| `proposal.stage` | mutate | `name?`, `ops[]`, `owner?` | `proposal`, `changes[]` |
+| `proposal.list` | read | – | staged proposals |
+| `proposal.show` | read | `proposal` | `changes[]` (from/to) |
+| `proposal.apply` | mutate | `proposal` | `applied`, `changes`, `hash` |
+| `proposal.drop` | mutate | `proposal` | `dropped` |
 | `lease.acquire` | mutate | `entities[]`, `owner?` | leased ids + owner |
 | `lease.release` | mutate | `entities[]`, `owner?` | released ids + owner |
 | `lease.list` | read | – | active leases |

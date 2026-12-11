@@ -101,12 +101,12 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-094 | Live config patching | Done |
 | AF-095 | Workspace leases | Done |
 | AF-096 | Merge-friendly serialization | Done |
-| AF-097 | Change proposals | Todo |
+| AF-097 | Change proposals | Done |
 | AF-098 | Issue-to-branch flow | Todo |
 | AF-099 | Convention checker | Todo |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>40 done</u>, <u>23 partial</u>, <u>37 todo</u>.
+Summary: <u>41 done</u>, <u>23 partial</u>, <u>36 todo</u>.
 
 ## Evidence map
 

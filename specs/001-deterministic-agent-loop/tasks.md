@@ -288,6 +288,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   points otherwise. Done: spatial scenario (sphere 57 hits, ray 9 hits, far
   query 0).
 
+- [x] **T-079** Perf regression gate (AF-056): perf-check.py steps 30 frames and
+  compares draw_calls (10%), gpu_frame_ms/frame_ms (50% for debug noise) to a
+  baseline; --update writes it. Done: baseline run passes; a 1.0 baseline fails.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

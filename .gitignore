@@ -54,3 +54,6 @@ build-errors.json
 
 # packaged builds
 dist/
+
+# machine-specific perf baseline
+perf_baseline.json

@@ -83,26 +83,29 @@ end
 
 function compact_path(path)
 	local ret = ""
+	local prefix = ""
+	-- Preserve POSIX absolute paths; str_split drops the leading empty token.
+	if path:sub(1, 1) == "/" then
+		prefix = "/"
+	end
 	local tokens = str_split(path, "/")
 	local stack = Stack:Create()
 
 	for i = 1, #tokens do
-		--print(tokens[i])
-    	if (tokens[i] ~= "..") then
-    		stack:push(tokens[i])
-    	else
-    		stack:pop()
-    	end
-    end
+		if (tokens[i] ~= "..") then
+			stack:push(tokens[i])
+		else
+			stack:pop()
+		end
+	end
 
 	local stack_table = stack:get()
-    for i = 1, #stack_table do
-    	if (i == 1) then
-    		ret = stack_table[i]
-    	else
-    		ret = ret .. "/" .. stack_table[i]
-    	end
-    end
-    --print(ret)
-    return ret
+	for i = 1, #stack_table do
+		if (i == 1) then
+			ret = stack_table[i]
+		else
+			ret = ret .. "/" .. stack_table[i]
+		end
+	end
+	return prefix .. ret
 end

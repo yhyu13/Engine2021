@@ -1,5 +1,10 @@
 #pragma once
 #include <sstream>
+#if !defined(WIN32) && !defined(WINDOWS_APP)
+#include <csignal>
+#include <cstdio>
+#include <cwchar>
+#endif
 #if defined(WCHAR_UTF8_CHAR_CONV)
 #include <locale>
 #include <codecvt>
@@ -13,10 +18,17 @@
 #define DEBUG_BREAK() raise(SIGTRAP)
 #endif
 
+#if defined(WIN32) || defined(WINDOWS_APP)
 #define MS_ALIGN8 __declspec(align(8))
 #define MS_ALIGN16 __declspec(align(16))
 #define MS_ALIGN32 __declspec(align(32))
 #define MS_ALIGN64 __declspec(align(64))
+#else
+#define MS_ALIGN8 alignas(8)
+#define MS_ALIGN16 alignas(16)
+#define MS_ALIGN32 alignas(32)
+#define MS_ALIGN64 alignas(64)
+#endif
 
 #if defined(WIN32) || defined(WINDOWS_APP)
 #define PLATFORM_CACHE_LINE 64
@@ -40,7 +52,11 @@
 #define COMBINE(X,Y) __COMBINE_(X,Y)
 
 #ifdef ENGINE_BUILD_DLL
+#if defined(WIN32) || defined(WINDOWS_APP)
 #define ENGINE_API __declspec(dllexport)
+#else
+#define ENGINE_API __attribute__((visibility("default")))
+#endif
 #else
 #define ENGINE_API
 #endif
@@ -95,7 +111,11 @@ template <typename... Args>
 std::string Str(const char* fmt, const Args&... args)
 {
     char str[1024];
+#if defined(WIN32) || defined(WINDOWS_APP)
     _snprintf_s(str, 1024, fmt, args...);
+#else
+    std::snprintf(str, 1024, fmt, args...);
+#endif
     return std::string(str);
 }
 
@@ -103,7 +123,11 @@ template <typename... Args>
 std::wstring wStr(const wchar_t* fmt, const Args&... args)
 {
     wchar_t str[1024];
+#if defined(WIN32) || defined(WINDOWS_APP)
     _snwprintf_s(str, 1024, fmt, args...);
+#else
+    std::swprintf(str, 1024, fmt, args...);
+#endif
     return std::wstring(str);
 }
 

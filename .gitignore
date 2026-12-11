@@ -35,3 +35,8 @@
 /engine/external/tileson/bin-int/
 /engine/external/Remotery/bin/
 /engine/external/Remotery/bin-int/
+################################################################################
+# Linux premake/gmake2 build output
+################################################################################
+**/bin-int/
+**/Makefile

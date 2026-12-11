@@ -1,0 +1,9 @@
+{
+  "name": "delete",
+  "steps": [
+    {"tool": "scene.snapshot", "save": "before", "expect": {"path": "entities.#", "op": "eq", "value": 57}},
+    {"tool": "session.grant", "params": {"tier": "destructive"}},
+    {"tool": "scene.delete", "params": {"entity": 57}, "expect": {"path": "deleted", "op": "eq", "value": 57}},
+    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 56}}
+  ]
+}

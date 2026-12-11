@@ -25,6 +25,8 @@ and `line` where the engine can supply them).
 | `camera.set` | mutate | `position`, `target`, `entity?`/`name?` | `entity`, `position`, `target` |
 | `log.query` | read | `since` (byte cursor), `limit?`, `contains?` | `lines`, `next_cursor`, `log_size` |
 | `engine.capabilities` | read | – | build, backends, hash, gaps |
+| `session.grant` | mutate | `tier` (destructive) | granted tiers |
+| `scene.delete` | destructive | `entity` | `deleted` |
 | `scene.validate` | read | – | `ok`, `checked`, `issues[]` |
 | `asset.stat` | read | `path` | exists, size, extension, FNV hash |
 | `asset.list` | read | `dir`, `recursive?`, `limit?` | files with sizes |

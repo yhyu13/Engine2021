@@ -95,6 +95,7 @@ namespace longmarch
 		bool m_quitPending{ false };
 		int m_exitAfter{ 0 };
 		int m_completed{ 0 };
+		bool m_grantedDestructive{ false };
 
 		// frame.capture state (main thread only)
 		bool m_capturePending{ false };

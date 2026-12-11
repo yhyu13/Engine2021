@@ -106,6 +106,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   world afterwards. Done: 40 cases (27 applied, 13 rejected), 57 entities valid.
   Shared client: `scripts/agent_client.py`.
 
+- [x] **T-034** Permission tiers + destructive delete (AF-014): `session.grant`
+  unlocks `scene.delete`; ungranted deletes return `permission_denied`.
+  Done: permissions scenario (4 steps) and delete scenario (57 -> 56) PASS.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

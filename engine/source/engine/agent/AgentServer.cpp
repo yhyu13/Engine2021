@@ -156,6 +156,9 @@ namespace longmarch
 			result["capabilities"]["hash"] = true;
 			result["capabilities"]["snapshot"] = true;
 			result["capabilities"]["patch"] = true;
+			result["granted_tiers"].append("read");
+			result["granted_tiers"].append("mutate");
+			if (m_grantedDestructive) result["granted_tiers"].append("destructive");
 			result["capabilities"]["capture"] = false;
 			WriteResponse(id, result);
 			return;
@@ -200,6 +203,10 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.snapshot", "World snapshot sorted by entity id", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("scene.delete", "Delete an entity (destructive)", "destructive",
+		                  R"({"type":"object","required":["entity"],"properties":{"entity":{"type":"integer"}}})"));
+		tools.append(tool("session.grant", "Grant a tool tier to this session", "mutate",
+		                  R"({"type":"object","required":["tier"],"properties":{"tier":{"type":"string"}}})"));
 		tools.append(tool("scene.patch", "Atomically patch component fields", "mutate",
 		                  R"({"type":"object","required":["ops"],"properties":{"ops":{"type":"array","items":{"type":"object","required":["entity","component","field","value"],"properties":{"entity":{"type":"integer"},"component":{"type":"string"},"field":{"type":"string"},"value":{}}}}}})"));
 		tools.append(tool("engine.capabilities", "Build, backends, features and known gaps", "read",
@@ -318,6 +325,54 @@ namespace longmarch
 			result["hash"] = WorldHasher::ToHex(hash.hash);
 			result["entities"] = entities;
 			WriteResponse(id, result);
+			return;
+		}
+
+		if (method == "session.grant")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string tier = params.get("tier", "").asString();
+			if (tier == "destructive")
+			{
+				m_grantedDestructive = true;
+			}
+			else if (tier != "read" && tier != "mutate")
+			{
+				WriteError(id, "invalid_params", "unknown tier '" + tier + "'",
+				           "Allowed tiers: read, mutate, destructive.");
+				return;
+			}
+			Json::Value result;
+			result["granted_tiers"].append("read");
+			result["granted_tiers"].append("mutate");
+			if (m_grantedDestructive) result["granted_tiers"].append("destructive");
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "scene.delete")
+		{
+			if (!m_grantedDestructive)
+			{
+				WriteError(id, "permission_denied", "destructive tier not granted",
+				           "Call session.grant {tier:\"destructive\"} first.");
+				return;
+			}
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Entity e = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+			if (!world || !e.Valid() || !world->HasEntity(e))
+			{
+				WriteError(id, "unknown_entity", "entity not found",
+				           "Use scene.snapshot to list entity ids.");
+				return;
+			}
+			world->RemoveEntity(e);
+			Json::Value result;
+			result["deleted"] = Json::Value::UInt(e.m_id);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
 			return;
 		}
 

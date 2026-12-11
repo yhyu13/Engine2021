@@ -1,0 +1,10 @@
+{
+  "name": "permissions",
+  "steps": [
+    {"tool": "scene.delete", "params": {"entity": 999999}, "expect_error": "permission_denied"},
+    {"tool": "session.grant", "params": {"tier": "destructive"},
+     "expect": {"path": "granted_tiers", "op": "contains", "value": "destructive"}},
+    {"tool": "scene.delete", "params": {"entity": 999999}, "expect_error": "unknown_entity"},
+    {"tool": "scene.validate", "expect": {"path": "ok", "op": "eq", "value": true}}
+  ]
+}

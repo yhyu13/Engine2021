@@ -18,7 +18,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-011 | Metric stream | Done |
 | AF-012 | Console schemas | Done |
 | AF-013 | Capability manifest | Done |
-| AF-014 | Permission tiers | Todo |
+| AF-014 | Permission tiers | Done |
 | AF-015 | Audit trail | Partial |
 | AF-016 | Session isolation | Todo |
 | AF-017 | Async jobs | Todo |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Todo |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>27 done</u>, <u>20 partial</u>, <u>53 todo</u>.
+Summary: <u>28 done</u>, <u>20 partial</u>, <u>52 todo</u>.
 
 ## Evidence map
 

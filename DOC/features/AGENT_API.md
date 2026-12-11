@@ -52,6 +52,8 @@ and `line` where the engine can supply them).
 | `input.mouse` | mutate | `x`, `y` | `x`, `y` |
 | `entity.instantiate` | mutate | `name`, `placeholder?`, `position?`, `type?`, `add_to_root?` | `entity`, `prefab`, `placeholder`, `position?` |
 | `entity.batch` | mutate | `ops[]` (`spawn`/`delete`) | per-item `ok`, `result`/`error`, `applied`, `failed` |
+| `entity.reparent` | mutate | `entity`, `parent` | `entity`, `parent` |
+| `entity.info` | read | `entity` | name, parent, children, position |
 | `entity.spawn` | mutate | `name?`, `kind?` (empty/3d), `type?`, `position?`, `add_to_root?` | `entity`, `kind`, `name`, `position?` |
 | `session.grant` | mutate | `tier` (destructive) | granted tiers |
 | `scene.delete` | destructive | `entity`, `mode?` (single/subtree) | `deleted`, `deleted_count` |

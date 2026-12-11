@@ -1,0 +1,16 @@
+{
+  "name": "hierarchy",
+  "steps": [
+    {"tool": "entity.info", "params": {"entity": 5}, "save": "before",
+     "expect": {"path": "parent", "op": "eq", "value": 1}},
+    {"tool": "entity.reparent", "params": {"entity": 5, "parent": 6},
+     "expect": {"path": "parent", "op": "eq", "value": 6}},
+    {"tool": "entity.info", "params": {"entity": 5},
+     "expect": {"path": "parent", "op": "eq", "value": 6}},
+    {"tool": "entity.info", "params": {"entity": 5},
+     "expect": {"path": "position", "op": "eq", "ref": "before.position"}},
+    {"tool": "entity.reparent", "params": {"entity": 6, "parent": 5}, "expect_error": "invalid_params"},
+    {"tool": "entity.reparent", "params": {"entity": 5, "parent": 1},
+     "expect": {"path": "parent", "op": "eq", "value": 1}}
+  ]
+}

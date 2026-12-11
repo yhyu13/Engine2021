@@ -369,6 +369,10 @@ namespace longmarch
 		                  R"({"type":"object","required":["name"],"properties":{"name":{"type":"string"},"position":{"type":"array","items":{"type":"number"}},"type":{"type":"integer"},"add_to_root":{"type":"boolean"}}})"));
 		tools.append(tool("entity.spawn", "Create an entity, optionally 3D with a transform", "mutate",
 		                  R"({"type":"object","properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["empty","3d"]},"type":{"type":"integer"},"position":{"type":"array","items":{"type":"number"}},"add_to_root":{"type":"boolean"}}})"));
+		tools.append(tool("entity.reparent", "Reparent an entity, preserving world transform", "mutate",
+		                  R"({"type":"object","required":["entity","parent"],"properties":{"entity":{"type":"integer"},"parent":{"type":"integer"}}})"));
+		tools.append(tool("entity.info", "Entity name, parent, children and position", "read",
+		                  R"({"type":"object","required":["entity"],"properties":{"entity":{"type":"integer"}}})"));
 		tools.append(tool("entity.batch", "Spawn/delete several entities with per-item results", "mutate",
 		                  R"({"type":"object","required":["ops"],"properties":{"ops":{"type":"array","items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["spawn","delete"]}}}}}})"));
 		tools.append(tool("scene.delete", "Delete an entity (destructive)", "destructive",
@@ -791,6 +795,94 @@ namespace longmarch
 				return;
 			}
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "entity.reparent")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			Entity child = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+			Entity parent = world ? world->GetEntityFromID(params.get("parent", 0).asUInt()) : Entity();
+			if (!world || !child.Valid() || !parent.Valid() || !world->HasEntity(child) || !world->HasEntity(parent))
+			{
+				WriteError(id, "unknown_entity", "entity and parent must exist",
+				           "Use scene.snapshot to list entity ids.");
+				return;
+			}
+			// Cycle check: walk the prospective parent's ancestors.
+			for (Entity walk = parent; walk.Valid() && world->HasEntity(walk);)
+			{
+				if (walk.m_id == child.m_id)
+				{
+					WriteError(id, "invalid_params", "reparent would create a cycle",
+					           "Choose a parent that is not a descendant of the entity.");
+					return;
+				}
+				auto up = world->GetComponent<ParentCom>(walk);
+				if (!up.Valid()) break;
+				walk = up->GetParent();
+			}
+			Vec3f pos{}, scale{1.0f};
+			bool hasTransform = false;
+			if (auto t = world->GetComponent<Transform3DCom>(child); t.Valid())
+			{
+				pos = t->GetGlobalPos();
+				scale = t->GetGlobalScale();
+				hasTransform = true;
+			}
+			auto parentCom = world->GetComponent<ParentCom>(child);
+			if (!parentCom.Valid())
+			{
+				WriteError(id, "invalid_patch", "entity has no ParentCom",
+				           "Only scene-graph entities can be reparented.");
+				return;
+			}
+			parentCom->SetParent(parent);
+			if (hasTransform)
+			{
+				if (auto t = world->GetComponent<Transform3DCom>(child); t.Valid())
+				{
+					t->SetGlobalPos(pos);
+					t->SetGlobalScale(scale);
+				}
+			}
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(child.m_id);
+			result["parent"] = Json::Value::UInt(parent.m_id);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "entity.info")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Entity e = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+			if (!world || !e.Valid() || !world->HasEntity(e))
+			{
+				WriteError(id, "unknown_entity", "entity not found",
+				           "Use scene.snapshot to list entity ids.");
+				return;
+			}
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(e.m_id);
+			if (auto n = world->GetComponent<IDNameCom>(e); n.Valid()) result["name"] = n->GetName();
+			if (auto up = world->GetComponent<ParentCom>(e); up.Valid())
+				result["parent"] = Json::Value::UInt(up->GetParent().m_id);
+			Json::Value kids(Json::arrayValue);
+			if (auto ch = world->GetComponent<ChildrenCom>(e); ch.Valid())
+				for (const auto& kid : ch->GetChildren()) kids.append(Json::Value::UInt(kid.m_id));
+			result["children"] = kids;
+			if (auto t = world->GetComponent<Transform3DCom>(e); t.Valid())
+			{
+				const auto pos = t->GetGlobalPos();
+				Json::Value p(Json::arrayValue); p.append(pos.x); p.append(pos.y); p.append(pos.z);
+				result["position"] = p;
+			}
+			WriteResponse(id, result);
 			AfterCompleted();
 			return;
 		}

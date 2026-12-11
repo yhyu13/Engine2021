@@ -278,6 +278,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   deterministic_scheduling. Done: scheduling scenario and two-process hash
   determinism pass.
 
+- [x] **T-077** Hierarchy ops (AF-025): entity.reparent preserves world
+  position/scale and rejects cycles; entity.info reports parent/children.
+  Done: hierarchy scenario reparents Floor under Sponza, preserves position,
+  rejects a cycle, and restores the root.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

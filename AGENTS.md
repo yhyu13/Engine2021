@@ -78,7 +78,8 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `./scripts/test-agent-scenario.sh` (JSON scenarios),
   `./scripts/test-agent-fuzz.sh` (patch fuzzer),
   `./scripts/test-agent-crash.sh` (fatal error bridge + crash bundle),
-  `./scripts/test-agent-snapshot.sh` (stable serialization). Scenarios live in
+  `./scripts/test-agent-snapshot.sh` (stable serialization),
+  `./scripts/test-agent-physics.sh` (fixed-step hash). Scenarios live in
   `specs/001-deterministic-agent-loop/scenarios/`; runner:
   `scripts/scenario-run.py <file.json>`. One-shot CLI:
   `./scripts/engine-call.sh scene.hash '{}'`.

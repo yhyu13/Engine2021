@@ -56,7 +56,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-049 | Pixel-diff tool | Done |
 | AF-050 | Scenario runner | Done |
 | AF-051 | Gameplay assertions | Done |
-| AF-052 | Physics determinism | Todo |
+| AF-052 | Physics determinism | Partial |
 | AF-053 | Replay record/playback | Partial |
 | AF-054 | Fuzz harness | Done |
 | AF-055 | Crash reports | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>46 done</u>, <u>24 partial</u>, <u>30 todo</u>.
+Summary: <u>46 done</u>, <u>25 partial</u>, <u>29 todo</u>.
 
 ## Evidence map
 

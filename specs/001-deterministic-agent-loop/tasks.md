@@ -215,6 +215,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   so the API was removed rather than shipped invisible. Revisit with the
   editor's ImGui render order in mind.
 
+- [x] **T-061** Fixed-step determinism probe (AF-052 partial): two processes run
+  60 steps at 1/60 s and produce the same world hash. The hash covers ECS
+  transforms only, and the demo has no moving rigid bodies, so this proves
+  step-hash stability rather than active physics simulation.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

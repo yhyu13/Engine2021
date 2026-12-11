@@ -10,7 +10,11 @@ namespace longmarch
 		static void Init();
 		static void ShutDown();
 		static void BeginFrame();
-		static void EndFrame();		
+		static void EndFrame();
+
+		//! Draw text on the foreground layer for a number of frames (AF-070).
+		static void AddOverlayText(const std::string& text, float x, float y,
+		                           int frames, unsigned char r, unsigned char g, unsigned char b);		
 	};
 }
 

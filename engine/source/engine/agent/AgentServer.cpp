@@ -11,6 +11,7 @@
 #include "engine/core/allocator/MemoryManager.h"
 #include "engine/core/utility/RngService.h"
 #include "engine/input/InputManager.h"
+#include "engine/ui/ImGuiDriver.h"
 #include "engine/renderer/Renderer3D.h"
 #include "engine/renderer/RendererAPI.h"
 #include "engine/ecs/components/PerspectiveCameraCom.h"
@@ -366,6 +367,8 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.validate", "Check transform/name invariants in the world", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("overlay.text", "Draw agent text on the foreground for N frames", "mutate",
+		                  R"({"type":"object","required":["text"],"properties":{"text":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"frames":{"type":"integer","minimum":1,"maximum":600},"color":{"type":"array","items":{"type":"integer","minimum":0,"maximum":255}}})"));
 		tools.append(tool("scene.save", "Save blessed scene state to a JSON file", "mutate",
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
 		tools.append(tool("scene.load", "Replace saved entities from a scene file (destructive)", "destructive",
@@ -1391,6 +1394,35 @@ namespace longmarch
 			result["checked"] = Json::Value::UInt64(checked);
 			result["issues"] = issues;
 			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "overlay.text")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string text = params.get("text", "").asString();
+			if (text.empty())
+			{
+				WriteError(id, "invalid_params", "text is required",
+				           "Send {\"text\":\"label\",\"x\":20,\"y\":20}.");
+				return;
+			}
+			const float x = params.get("x", 20.0f).asFloat();
+			const float y = params.get("y", 20.0f).asFloat();
+			const int frames = std::max(1, std::min(600, params.get("frames", 60).asInt()));
+			unsigned char r = 255, g = 255, b = 255;
+			if (params["color"].isArray() && params["color"].size() == 3)
+			{
+				r = static_cast<unsigned char>(params["color"][0].asUInt());
+				g = static_cast<unsigned char>(params["color"][1].asUInt());
+				b = static_cast<unsigned char>(params["color"][2].asUInt());
+			}
+			ImGuiDriver::AddOverlayText(text, x, y, frames, r, g, b);
+			Json::Value result;
+			result["text"] = text;
+			result["frames"] = frames;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;
 		}

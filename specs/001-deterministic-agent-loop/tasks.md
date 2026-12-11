@@ -210,6 +210,11 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-059** ImGui monitor fallback runs after the backend NewFrame so the
   backend cannot wipe it; five consecutive boots pass.
 
+- [ ] **T-060** Overlay annotations (AF-070 partial): overlay.text queues
+  foreground ImGui text and the draw path runs, but the text was not visible in
+  frame.capture output; the root cause is open (likely draw-list/viewport
+  ordering), so the scenario was removed instead of encoding a false pass.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

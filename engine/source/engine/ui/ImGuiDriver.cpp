@@ -15,6 +15,38 @@
 
 namespace longmarch 
 {
+	namespace
+	{
+		struct OverlayText
+		{
+			std::string text;
+			float x, y;
+			int frames;
+			unsigned char r, g, b;
+		};
+		std::vector<OverlayText> s_overlayTexts;
+
+		void DrawOverlays()
+		{
+			auto* drawList = ImGui::GetForegroundDrawList();
+			if (!s_overlayTexts.empty()) ENGINE_DEBUG("overlay draw {} items", s_overlayTexts.size());
+			for (auto it = s_overlayTexts.begin(); it != s_overlayTexts.end();)
+			{
+				drawList->AddText(ImVec2(it->x, it->y),
+				                  IM_COL32(it->r, it->g, it->b, 255), it->text.c_str());
+				if (--it->frames <= 0) it = s_overlayTexts.erase(it);
+				else ++it;
+			}
+		}
+	}
+
+	void ImGuiDriver::AddOverlayText(const std::string& text, float x, float y,
+	                                 int frames, unsigned char r, unsigned char g, unsigned char b)
+	{
+		ENGINE_DEBUG("overlay add '{}' frames={} count={}", text, frames, s_overlayTexts.size() + 1);
+		s_overlayTexts.push_back({ text, x, y, frames, r, g, b });
+	}
+
 	bool s_init{ false };
 	// TODO: move imgui driver to be a member variable of the window
 	int s_api{ 0 };
@@ -188,6 +220,7 @@ namespace longmarch
 		auto engine = Engine::GetInstance();
 		io.DisplaySize = ImVec2(engine->GetWindow()->GetWidth(), engine->GetWindow()->GetHeight());
 		const bool minimized = io.DisplaySize.x <= 0 && io.DisplaySize.y <= 0;
+		DrawOverlays();
 		//Rendering
 		ImGui::Render();
 		auto drawData = ImGui::GetDrawData();

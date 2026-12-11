@@ -23,6 +23,9 @@ namespace longmarch
         void Update(double deltaTime);
 
         void UpdateKeyboardState(int key, bool state, bool repeat);
+        //! Mark a key as a one-frame trigger, independent of previous-state copying (agent injection).
+        void InjectKeyTrigger(int key) { m_injectedKeyTrigger[key] = true; }
+        void ClearInjectedTriggers() { memset(m_injectedKeyTrigger, false, sizeof(m_injectedKeyTrigger)); }
         bool IsKeyPressed(int keyCode) const;
         bool IsKeyTriggered(int keyCode) const;
         bool IsKeyReleased(int keyCode) const;
@@ -59,6 +62,7 @@ namespace longmarch
 
     private:
         bool m_previousKeyBoardState[KEY_LAST + 1];
+        bool m_injectedKeyTrigger[KEY_LAST + 1];
         bool m_currentKeyBoardState[KEY_LAST + 1];
 
         bool m_previousMouseButtonState[MOUSE_BUTTON_LAST + 1];

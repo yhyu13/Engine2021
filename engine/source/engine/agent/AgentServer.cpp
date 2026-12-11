@@ -339,6 +339,8 @@ namespace longmarch
 		                  R"({"type":"object","required":[],"properties":{"stream":{"type":"string"},"count":{"type":"integer","minimum":1,"maximum":1024}}})"));
 		tools.append(tool("camera.set", "Move a perspective camera", "mutate",
 		                  R"({"type":"object","required":["position","target"],"properties":{"entity":{"type":"integer"},"name":{"type":"string"},"position":{"type":"array","items":{"type":"number"}},"target":{"type":"array","items":{"type":"number"}}}})"));
+		tools.append(tool("engine.systems", "Component systems in the current world", "read",
+		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("metrics.snapshot", "FPS, frame time, entities, managed memory", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("time.pause", "Pause the simulation loop", "mutate",
@@ -523,6 +525,7 @@ namespace longmarch
 			else if (action == "press" || action == "tap")
 			{
 				input->UpdateKeyboardState(key, true, false);
+				input->InjectKeyTrigger(key);
 				if (action == "tap")
 				{
 					m_autoReleaseKeys.push_back(key);
@@ -925,6 +928,21 @@ namespace longmarch
 			return;
 		}
 
+		if (method == "engine.systems")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			Json::Value systems(Json::arrayValue);
+			if (world)
+			{
+				for (const auto& name : world->GetAllComponentSystemName()) systems.append(name);
+			}
+			Json::Value result;
+			result["systems"] = systems;
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
 		if (method == "metrics.snapshot")
 		{
 			const double dt = FramerateController::GetInstance()->GetFrameTime();
@@ -935,6 +953,8 @@ namespace longmarch
 			result["entities"] = Json::Value::UInt64(
 				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->CanonicalEntityView().size() : 0);
 			result["allocated_bytes"] = Json::Value::UInt64(MemoryManager::GetCurrentManagedMemory());
+			result["world_updates"] = Json::Value::UInt64(
+				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->GetUpdateCount() : 0);
 			WriteResponse(id, result);
 			AfterCompleted();
 			return;
@@ -1133,6 +1153,7 @@ namespace longmarch
 			result["paused"] = Engine::GetPaused();
 			result["frame"] = Json::Value::Int64(m_frame);
 			result["sim_time"] = m_simTime;
+			result["engine_mode"] = static_cast<int>(Engine::GetEngineMode());
 			WriteResponse(id, result);
 			return;
 		}
@@ -1248,6 +1269,7 @@ namespace longmarch
 	void AgentServer::OnFrameEnd()
 	{
 		++m_frame;
+		InputManager::GetInstance()->ClearInjectedTriggers();
 		for (int key : m_autoReleaseKeys)
 		{
 			InputManager::GetInstance()->UpdateKeyboardState(key, false, false);

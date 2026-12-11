@@ -101,6 +101,7 @@ void longmarch::EditorCameraControllerComSys::Update(double ts)
 	if (input->IsKeyTriggered(KEY_F1))
 	{
 		Renderer3D::s_Data.enable_wireframe = !Renderer3D::s_Data.enable_wireframe;
+		ENGINE_DEBUG("EditorCameraController: wireframe={0}", Renderer3D::s_Data.enable_wireframe);
 	}
 	if (input->IsKeyTriggered(KEY_F2))
 	{

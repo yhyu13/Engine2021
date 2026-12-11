@@ -162,6 +162,7 @@ namespace longmarch
         inline const std::string& GetName() const { return m_name; }
         inline void SetPause(bool b) { m_paused = b; }
         inline bool IsPaused() const { return m_paused; }
+        inline std::uint64_t GetUpdateCount() const { return m_updateCount; }
 
         void Update(double frameTime);
 
@@ -401,6 +402,7 @@ namespace longmarch
         std::string m_name;
         //! Is game world paused
         std::atomic_bool m_paused {false};
+        std::atomic<std::uint64_t> m_updateCount {0};
 
 #define TRY_LOCK_READ() LOCK_GUARD_RIVAL(m_rivalLock, RivalGroup{0}, ShouldApplyRivalLock())
 #define TRY_LOCK_WRITE() LOCK_GUARD_RIVAL(m_rivalLock, RivalGroup{1}, ShouldApplyRivalLock()); \

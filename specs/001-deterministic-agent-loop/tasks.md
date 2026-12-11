@@ -132,9 +132,9 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-039** Render feature toggles (AF-063): `render.state` / `render.set`
   for deferred, reverse-z, shadow, fxaa, taa, wireframe, bounding volume.
   Done: render scenario PASS; wireframe capture verified visually.
-- [ ] **T-040** Synthetic input (AF-007 partial): `input.key` / `input.state` /
-  `input.mouse` write and read InputManager state, but F1/F3 did not reach the
-  editor camera system during agent steps; root cause open.
+- [x] **T-040** Synthetic input (AF-007): `input.key` marks a one-frame trigger
+  in InputManager, surviving the per-frame previous-state copy; cleared after
+  the frame. Done: input scenario toggles wireframe via F1 and restores it.
 
 ## Dependencies summary
 

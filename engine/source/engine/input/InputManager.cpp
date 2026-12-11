@@ -14,6 +14,7 @@ namespace longmarch
     {
         {
             memset(m_previousKeyBoardState, false, sizeof(m_previousKeyBoardState));
+            memset(m_injectedKeyTrigger, false, sizeof(m_injectedKeyTrigger));
             memset(m_currentKeyBoardState, false, sizeof(m_currentKeyBoardState));
 
             memset(m_previousMouseButtonState, false, sizeof(m_previousMouseButtonState));
@@ -39,6 +40,7 @@ namespace longmarch
 
     void InputManager::Update(double deltaTime)
     {
+        // Injected triggers are cleared by the agent loop after systems run.
         // Gamepad
         {
             LOCK_GUARD_NC();
@@ -101,6 +103,7 @@ namespace longmarch
     {
         ASSERT((unsigned)keyCode <= KEY_LAST, "Invalid key-code.");
         LOCK_GUARD_NC();
+        if (m_injectedKeyTrigger[keyCode]) return true;
         if (m_currentKeyBoardState[keyCode] && !m_previousKeyBoardState[keyCode])
         {
             return true;

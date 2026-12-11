@@ -238,6 +238,7 @@ void longmarch::GameWorld::InitECS()
 
 void longmarch::GameWorld::Update(double frameTime)
 {
+    ++m_updateCount;
     if (m_paused) frameTime = 0.0;
     for (auto& system : m_systems)
     {

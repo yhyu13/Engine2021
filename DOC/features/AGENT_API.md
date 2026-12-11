@@ -65,8 +65,9 @@ and `line` where the engine can supply them).
 - Engine singleton types (1 SceneRoot, 10 EditorCamera, 12 PlayerCamera) are
   rejected with `invalid_params`; app-defined singletons (demo: 15 Player)
   remain the caller's responsibility.
-- `input.key` writes into `InputManager`; state is observable via `input.state`,
-  but scene systems did not react during agent steps in testing (open item).
+- `input.key` writes InputManager state and marks a one-frame trigger that
+  survives the engine's per-frame input copy; systems observe it during the
+  next updated frame (verified by F1 -> wireframe).
 - `render.set` supports deferred_shading, reverse_z, shadow, fxaa, taa,
   wireframe, bounding_volume.
 - `entity.spawn` uses engine `GenerateEntity`/`GenerateEntity3DNoCollision`;

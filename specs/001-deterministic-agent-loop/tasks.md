@@ -203,6 +203,13 @@ Each task ends with a runnable check; "Done" means the check passed.
   from GLFW when init saw none; three back-to-back runs pass without the
   NewFrame assertion.
 
+- [x] **T-058** Scene save/load (AF-093): save blessed entities with
+  prefab/name/transform; load replaces them (destructive grant required).
+  Done: save_load scenario deletes a subtree, reloads 53 entities, count returns
+  to 57 and validates. Agent quit now exits without teardown.
+- [x] **T-059** ImGui monitor fallback runs after the backend NewFrame so the
+  backend cannot wipe it; five consecutive boots pass.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

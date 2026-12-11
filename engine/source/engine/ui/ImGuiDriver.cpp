@@ -125,6 +125,16 @@ namespace longmarch
 
 	void ImGuiDriver::BeginFrame()
 	{
+		switch (s_api)
+		{
+		case 0:
+			ImGui_ImplOpenGL3_NewFrame();
+			break;
+		case 1:
+			ImGui_ImplVulkan_NewFrame();
+			break;
+		}
+		ImGui_ImplGlfw_NewFrame();
 		// If GLFW reported no monitors during platform init, ImGui::NewFrame
 		// asserts. Populate the monitor list ourselves once GLFW sees one.
 		if (ImGui::GetPlatformIO().Monitors.Size == 0)
@@ -169,16 +179,6 @@ namespace longmarch
 			}
 		}
 
-		switch (s_api)
-		{
-		case 0:
-			ImGui_ImplOpenGL3_NewFrame();
-			break;
-		case 1:
-			ImGui_ImplVulkan_NewFrame();
-			break;
-		}
-		ImGui_ImplGlfw_NewFrame();
 		ImGui::NewFrame();
 	}
 

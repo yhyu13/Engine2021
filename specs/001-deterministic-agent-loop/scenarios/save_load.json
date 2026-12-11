@@ -1,0 +1,15 @@
+{
+  "name": "save_load",
+  "steps": [
+    {"tool": "scene.save", "params": {"path": "captures/scenario_world.json"},
+     "expect": {"path": "entities", "op": "eq", "value": 53}},
+    {"tool": "session.grant", "params": {"tier": "destructive"}},
+    {"tool": "scene.delete", "params": {"entity": 5, "mode": "subtree"},
+     "expect": {"path": "deleted_count", "op": "eq", "value": 1}},
+    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 56}},
+    {"tool": "scene.load", "params": {"path": "captures/scenario_world.json"},
+     "expect": {"path": "loaded", "op": "eq", "value": 53}},
+    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 57}},
+    {"tool": "scene.validate", "expect": {"path": "ok", "op": "eq", "value": true}}
+  ]
+}

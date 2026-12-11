@@ -29,6 +29,8 @@ and `line` where the engine can supply them).
 | `tools.list` | read | – | tool descriptors + input schemas |
 | `schema.components` | read | – | component names, fields, types, defaults |
 | `scene.hash` | read | – | `hash`, `entities`, `algorithm`, `frame` |
+| `scene.save` | mutate | `path` (.json) | `path`, `entities` |
+| `scene.load` | destructive | `path` | `loaded`, `deleted`, `missing_prefabs`, `hash` |
 | `scene.snapshot` | read | – | id-sorted entities, components, `hash` |
 | `scene.patch` | mutate | `ops[]` (`entity`, `component`, `field`, `value`) | `applied`, `hash` |
 | `frame.capture` | mutate | `path` (relative, .png) | `path`, `width`, `height`, `non_black_pixels`, `frame` |

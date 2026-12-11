@@ -97,7 +97,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-090 | Lua sandbox | Todo |
 | AF-091 | Resource limits | Done |
 | AF-092 | Watchdog | Done |
-| AF-093 | Save/load game state | Todo |
+| AF-093 | Save/load game state | Done |
 | AF-094 | Live config patching | Done |
 | AF-095 | Workspace leases | Done |
 | AF-096 | Merge-friendly serialization | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>45 done</u>, <u>24 partial</u>, <u>31 todo</u>.
+Summary: <u>46 done</u>, <u>24 partial</u>, <u>30 todo</u>.
 
 ## Evidence map
 

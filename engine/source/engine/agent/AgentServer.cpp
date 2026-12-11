@@ -366,6 +366,10 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.validate", "Check transform/name invariants in the world", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("scene.save", "Save blessed scene state to a JSON file", "mutate",
+		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
+		tools.append(tool("scene.load", "Replace saved entities from a scene file (destructive)", "destructive",
+		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
 		tools.append(tool("proposal.stage", "Stage a scene patch for review", "mutate",
 		                  R"({"type":"object","required":["ops"],"properties":{"name":{"type":"string"},"owner":{"type":"string"},"ops":{"type":"array"}}})"));
 		tools.append(tool("proposal.list", "List staged proposals", "read",
@@ -1391,6 +1395,172 @@ namespace longmarch
 			return;
 		}
 
+		if (method == "scene.save")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string path = params.get("path", "").asString();
+			std::string error;
+			if (!world || !ValidateRelativePath(path, error) || fs::path(path).extension() != ".json")
+			{
+				WriteError(id, "invalid_params", error.empty() ? "no world or path must end with .json" : error,
+				           "Send a relative .json path with a loaded world.");
+				return;
+			}
+			const auto skipType = [](EntityType t)
+			{
+				return t == static_cast<EntityType>(EngineEntityType::SCENE_ROOT)
+				    || t == static_cast<EntityType>(EngineEntityType::EDITOR_CAMERA)
+				    || t == static_cast<EntityType>(EngineEntityType::PLAYER_CAMERA)
+				    || t == static_cast<EntityType>(15); // demo PLAYER singleton
+			};
+			Json::Value doc;
+			doc["schema_version"] = 1;
+			doc["world_hash"] = WorldHasher::ToHex(WorldHasher::HashCurrentWorld().hash);
+			Json::Value entities(Json::arrayValue);
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				if (skipType(e.m_type)) continue;
+				Json::Value v;
+				v["type"] = Json::Value::UInt(e.m_type);
+				if (auto n = world->GetComponent<IDNameCom>(e); n.Valid()) v["name"] = n->GetName();
+				bool is3d = false;
+				if (auto scene = world->GetComponent<Scene3DCom>(e); scene.Valid())
+				{
+					is3d = true;
+					auto data = scene->GetSceneData(false);
+					if (data && !data->Name().empty() && data->Name() != "None") v["prefab"] = data->Name();
+				}
+				v["kind"] = is3d ? "3d" : "empty";
+				if (auto t = world->GetComponent<Transform3DCom>(e); t.Valid())
+				{
+					const auto pos = t->GetGlobalPos();
+					const auto scale = t->GetGlobalScale();
+					Json::Value pj(Json::arrayValue); pj.append(pos.x); pj.append(pos.y); pj.append(pos.z);
+					Json::Value sj(Json::arrayValue); sj.append(scale.x); sj.append(scale.y); sj.append(scale.z);
+					v["position"] = pj;
+					v["scale"] = sj;
+				}
+				entities.append(v);
+			}
+			doc["entities"] = entities;
+			const fs::path absolute = fs::absolute(path);
+			if (absolute.has_parent_path()) fs::create_directories(absolute.parent_path());
+			std::ofstream out(absolute);
+			Json::StreamWriterBuilder writer;
+			writer["indentation"] = "  ";
+			out << Json::writeString(writer, doc);
+			Json::Value result;
+			result["path"] = absolute.string();
+			result["entities"] = Json::Value::UInt64(entities.size());
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "scene.load")
+		{
+			if (!m_grantedDestructive)
+			{
+				WriteError(id, "permission_denied", "scene.load is destructive",
+				           "Call session.grant {tier:\"destructive\"} first.");
+				return;
+			}
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string path = params.get("path", "").asString();
+			std::string error;
+			if (!world || !ValidateRelativePath(path, error))
+			{
+				WriteError(id, "invalid_params", error.empty() ? "no world" : error,
+				           "Send a relative .json path with a loaded world.");
+				return;
+			}
+			std::ifstream in(fs::absolute(path));
+			if (!in)
+			{
+				WriteError(id, "invalid_params", "cannot read " + path,
+				           "Save a scene first with scene.save.");
+				return;
+			}
+			std::stringstream buffer;
+			buffer << in.rdbuf();
+			const std::string text = buffer.str();
+			Json::Value doc;
+			Json::CharReaderBuilder builder;
+			std::string errs;
+			std::unique_ptr<Json::CharReader> reader(builder.newCharReader());
+			if (!reader->parse(text.data(), text.data() + text.size(), &doc, &errs))
+			{
+				WriteError(id, "invalid_params", "invalid scene JSON: " + errs,
+				           "Use a file produced by scene.save.");
+				return;
+			}
+			const auto skipType = [](EntityType t)
+			{
+				return t == static_cast<EntityType>(EngineEntityType::SCENE_ROOT)
+				    || t == static_cast<EntityType>(EngineEntityType::EDITOR_CAMERA)
+				    || t == static_cast<EntityType>(EngineEntityType::PLAYER_CAMERA)
+				    || t == static_cast<EntityType>(15);
+			};
+			std::size_t deleted = 0;
+			auto existing = world->CanonicalEntityView();
+			for (auto it = existing.rbegin(); it != existing.rend(); ++it)
+			{
+				if (skipType(it->m_type) || !world->HasEntity(*it)) continue;
+				if (auto par = world->GetComponent<ParentCom>(*it); par.Valid())
+				{
+					const Entity parent = par->GetParent();
+					if (parent.Valid() && world->HasEntity(parent))
+					{
+						if (auto pc = world->GetComponent<ChildrenCom>(parent); pc.Valid()) pc->RemoveEntity(*it);
+					}
+				}
+				world->RemoveEntity(*it);
+				++deleted;
+			}
+			std::size_t loaded = 0, missing = 0;
+			auto resources = ResourceManager<Scene3DNode>::GetInstance();
+			for (const auto& e : doc.get("entities", Json::Value(Json::arrayValue)))
+			{
+				const EntityType type = static_cast<EntityType>(e.get("type", 0).asUInt());
+				const std::string kind = e.get("kind", "empty").asString();
+				auto decorator = (kind == "3d")
+					? world->GenerateEntity3DNoCollision(type, true, true)
+					: world->GenerateEntity(type, true, true);
+				const Entity entity = decorator.GetEntity();
+				if (e.isMember("name"))
+				{
+					if (auto n = world->GetComponent<IDNameCom>(entity); n.Valid()) n->SetName(e["name"].asString());
+				}
+				const std::string prefab = e.get("prefab", "").asString();
+				if (!prefab.empty() && resources->Has(prefab))
+				{
+					Scene3DManager::GetInstance()->LoadSceneNodeToEntity(decorator, prefab);
+				}
+				else if (!prefab.empty())
+				{
+					++missing;
+				}
+				if (auto t = world->GetComponent<Transform3DCom>(entity); t.Valid())
+				{
+					if (e["position"].isArray())
+						t->SetGlobalPos(Vec3f(e["position"][0].asFloat(), e["position"][1].asFloat(), e["position"][2].asFloat()));
+					if (e["scale"].isArray())
+						t->SetGlobalScale(Vec3f(e["scale"][0].asFloat(), e["scale"][1].asFloat(), e["scale"][2].asFloat()));
+				}
+				++loaded;
+			}
+			Json::Value result;
+			result["loaded"] = Json::Value::UInt64(loaded);
+			result["deleted"] = Json::Value::UInt64(deleted);
+			result["missing_prefabs"] = Json::Value::UInt64(missing);
+			result["hash"] = WorldHasher::ToHex(WorldHasher::HashCurrentWorld().hash);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
 		if (method == "proposal.stage")
 		{
 			GameWorld* world = GameWorld::GetCurrent();
@@ -1983,11 +2153,11 @@ namespace longmarch
 		{
 			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
 			WriteMutatingResult(id, Json::Value(true), method, params, "");
-			// Defer shutdown one rendered frame so teardown never races a paused boot.
-			Engine::SetFrameTimeOverride(0.0);
-			Engine::SetPaused(false);
-			m_quitPending = true;
-			return;
+			// Agent sessions exit without engine teardown: destructors can race
+			// async asset work and crash after the client already has its reply.
+			std::cout.flush();
+			std::fflush(nullptr);
+			std::_Exit(0);
 		}
 
 		WriteError(id, "not_implemented", "Method is not implemented yet: " + method,
@@ -2232,9 +2402,9 @@ namespace longmarch
 	void AgentServer::RequestQuit()
 	{
 		ENGINE_DEBUG("agent: quit requested after {0} requests", m_completed);
-		Engine::SetFrameTimeOverride(0.0);
-		Engine::SetPaused(false);
-		m_quitPending = true;
+		std::cout.flush();
+		std::fflush(nullptr);
+		std::_Exit(0);
 	}
 
 	void AgentServer::WriteMutatingResult(const Json::Value& id, const Json::Value& result,

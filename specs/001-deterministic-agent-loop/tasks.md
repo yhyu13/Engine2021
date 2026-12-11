@@ -218,7 +218,10 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-061** Fixed-step determinism probe (AF-052 partial): two processes run
   60 steps at 1/60 s and produce the same world hash. The hash covers ECS
   transforms only, and the demo has no moving rigid bodies, so this proves
-  step-hash stability rather than active physics simulation.
+  step-hash stability rather than active physics simulation. A follow-up
+  attempt to spawn a dynamic body crashed phmap's Manifold set during collision
+  resolution (`constructed value does not match the lookup key`), so the
+  physics-spawn path was reverted instead of shipping a crash.
 
 ## Dependencies summary
 

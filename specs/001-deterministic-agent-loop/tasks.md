@@ -169,6 +169,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   (message/frame/last commands) and a runnable repro scenario. Done: crash test
   verifies both files and that the repro reproduces the failure.
 
+- [x] **T-049** Live config (AF-094): config.get/set for max_framerate and
+  high_precision, validated and applied without restart. Done: config scenario
+  changes target frame time and rejects an invalid rate.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

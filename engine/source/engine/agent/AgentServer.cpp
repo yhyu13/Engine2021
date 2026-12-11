@@ -327,6 +327,10 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.validate", "Check transform/name invariants in the world", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("config.get", "Read live runtime configuration", "read",
+		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("config.set", "Change a runtime setting without restart", "mutate",
+		                  R"({"type":"object","required":["key","value"],"properties":{"key":{"type":"string"},"value":{}}})"));
 		tools.append(tool("limits.set", "Set runtime entity limit (0 disables)", "mutate",
 		                  R"({"type":"object","required":["max_entities"],"properties":{"max_entities":{"type":"integer","minimum":0}}})"));
 		tools.append(tool("limits.get", "Read runtime limits", "read",
@@ -1258,6 +1262,61 @@ namespace longmarch
 			result["checked"] = Json::Value::UInt64(checked);
 			result["issues"] = issues;
 			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "config.get")
+		{
+			auto rate = FramerateController::GetInstance();
+			Json::Value result;
+			result["target_frame_ms"] = rate->GetTargetFrameTime() * 1000.0;
+			result["high_precision"] = rate->GetHighPrecisionMode();
+			result["max_framerate"] = rate->GetTargetFrameTime() > 0.0
+				? Json::Value::UInt(static_cast<unsigned>(1.0 / rate->GetTargetFrameTime())) : Json::Value::UInt(0);
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "config.set")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string key = params.get("key", "").asString();
+			auto rate = FramerateController::GetInstance();
+			Json::Value result;
+			result["key"] = key;
+			if (key == "max_framerate")
+			{
+				const int value = params.get("value", 0).asInt();
+				if (value < 15 || value > 1000)
+				{
+					WriteError(id, "invalid_params", "max_framerate must be in [15, 1000]",
+					           "Send an integer between 15 and 1000.");
+					return;
+				}
+				rate->SetMaxFrameRate(static_cast<unsigned>(value));
+				result["value"] = value;
+			}
+			else if (key == "high_precision")
+			{
+				if (!params["value"].isBool())
+				{
+					WriteError(id, "invalid_params", "high_precision expects a boolean",
+					           "Send true or false.");
+					return;
+				}
+				rate->SetHighPrecisionMode(params["value"].asBool());
+				result["value"] = params["value"];
+			}
+			else
+			{
+				WriteError(id, "invalid_params", "unknown config key '" + key + "'",
+				           "Allowed keys: max_framerate, high_precision.");
+				return;
+			}
+			result["target_frame_ms"] = rate->GetTargetFrameTime() * 1000.0;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;
 		}

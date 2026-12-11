@@ -5,6 +5,9 @@ Engine2021 speaks line-delimited JSON-RPC 2.0 on stdout when started as
 One JSON object per line; requests may be pipelined. Mutating calls accept an
 optional `idempotency_key` and are recorded in the command journal.
 
+Live config keys are `max_framerate` (15–1000) and `high_precision` (bool);
+changes take effect on the next frame.
+
 Slow frames emit `{"method":"engine.watchdog","params":{"frame","frame_ms","threshold_ms"}}`
 when the watchdog is enabled. `engine.status` reports `watchdog_count` and
 `last_watchdog_ms`.
@@ -46,6 +49,8 @@ and `line` where the engine can supply them).
 | `session.grant` | mutate | `tier` (destructive) | granted tiers |
 | `scene.delete` | destructive | `entity`, `mode?` (single/subtree) | `deleted`, `deleted_count` |
 | `scene.validate` | read | – | `ok`, `checked`, `issues[]` |
+| `config.get` | read | – | `max_framerate`, `target_frame_ms`, `high_precision` |
+| `config.set` | mutate | `key` (max_framerate/high_precision), `value` | applied value + target |
 | `limits.set` | mutate | `max_entities` (0 disables) | `max_entities` |
 | `limits.get` | read | – | `max_entities`, `entities` |
 | `watchdog.configure` | mutate | `enabled`, `max_frame_ms` | applied settings |

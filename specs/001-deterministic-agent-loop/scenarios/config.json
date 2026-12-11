@@ -1,0 +1,14 @@
+{
+  "name": "config",
+  "steps": [
+    {"tool": "config.get", "save": "before", "expect": {"path": "max_framerate", "op": "gt", "value": 0}},
+    {"tool": "config.set", "params": {"key": "max_framerate", "value": 120},
+     "expect": {"path": "target_frame_ms", "op": "lt", "value": 9}},
+    {"tool": "config.get", "expect": {"path": "target_frame_ms", "op": "lt", "value": 9}},
+    {"tool": "config.set", "params": {"key": "max_framerate", "value": 1}, "expect_error": "invalid_params"},
+    {"tool": "config.set", "params": {"key": "high_precision", "value": true},
+     "expect": {"path": "value", "op": "eq", "value": true}},
+    {"tool": "config.get", "expect": {"path": "high_precision", "op": "eq", "value": true}},
+    {"tool": "config.set", "params": {"key": "max_framerate", "value": 60}}
+  ]
+}

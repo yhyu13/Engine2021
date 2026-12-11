@@ -13,6 +13,9 @@
 #include "engine/ecs/components/PerspectiveCameraCom.h"
 #include "engine/ecs/components/IDNameCom.h"
 #include "engine/ecs/components/3d/Transform3DCom.h"
+#include "engine/ecs/components/ParentCom.h"
+#include "engine/ecs/components/ChildrenCom.h"
+#include <functional>
 
 #include <cmath>
 #include <filesystem>
@@ -368,9 +371,42 @@ namespace longmarch
 				           "Use scene.snapshot to list entity ids.");
 				return;
 			}
-			world->RemoveEntity(e);
+			const bool subtree = params.get("mode", "single").asString() == "subtree";
+			if (auto children = world->GetComponent<ChildrenCom>(e);
+			    children.Valid() && !children->GetChildren().empty() && !subtree)
+			{
+				WriteError(id, "invalid_params", "entity has children",
+				           "Pass {\"mode\":\"subtree\"} to delete the entity and its descendants.");
+				return;
+			}
+
+			std::size_t deleted = 0;
+			std::function<void(Entity)> erase = [&](Entity victim)
+			{
+				if (!world->HasEntity(victim)) return;
+				if (auto ch = world->GetComponent<ChildrenCom>(victim); ch.Valid())
+				{
+					const auto kids = ch->GetChildren();
+					for (const auto& kid : kids) erase(kid);
+				}
+				if (auto par = world->GetComponent<ParentCom>(victim); par.Valid())
+				{
+					const Entity parent = par->GetParent();
+					if (parent.Valid() && world->HasEntity(parent))
+					{
+						if (auto parentChildren = world->GetComponent<ChildrenCom>(parent); parentChildren.Valid())
+						{
+							parentChildren->RemoveEntity(victim);
+						}
+					}
+				}
+				world->RemoveEntity(victim);
+				++deleted;
+			};
+			erase(e);
 			Json::Value result;
 			result["deleted"] = Json::Value::UInt(e.m_id);
+			result["deleted_count"] = Json::Value::UInt64(deleted);
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;

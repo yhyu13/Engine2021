@@ -1,0 +1,11 @@
+{
+  "name": "cascade",
+  "steps": [
+    {"tool": "session.grant", "params": {"tier": "destructive"}},
+    {"tool": "scene.delete", "params": {"entity": 1}, "expect_error": "invalid_params"},
+    {"tool": "scene.delete", "params": {"entity": 1, "mode": "subtree"},
+     "expect": {"path": "deleted_count", "op": "eq", "value": 57}},
+    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 0}},
+    {"tool": "scene.validate", "expect": {"path": "ok", "op": "eq", "value": true}}
+  ]
+}

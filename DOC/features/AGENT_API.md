@@ -26,7 +26,7 @@ and `line` where the engine can supply them).
 | `log.query` | read | `since` (byte cursor), `limit?`, `contains?` | `lines`, `next_cursor`, `log_size` |
 | `engine.capabilities` | read | – | build, backends, hash, gaps |
 | `session.grant` | mutate | `tier` (destructive) | granted tiers |
-| `scene.delete` | destructive | `entity` | `deleted` |
+| `scene.delete` | destructive | `entity`, `mode?` (single/subtree) | `deleted`, `deleted_count` |
 | `scene.validate` | read | – | `ok`, `checked`, `issues[]` |
 | `asset.stat` | read | `path` | exists, size, extension, FNV hash |
 | `asset.list` | read | `dir`, `recursive?`, `limit?` | files with sizes |
@@ -55,6 +55,8 @@ and `line` where the engine can supply them).
   includes the editor UI and is written under the working directory only.
 - `time.step` uses the requested `dt` as a frame-time override and re-pauses
   when the step completes.
+- `scene.delete` refuses an entity with children unless `mode` is `subtree`;
+  subtree deletion removes descendants and detaches the entity from its parent.
 - `camera.set` moves the camera transform; orientation follows the editor
   camera controller.
 - Known gaps: `engine call` CLI shim, log cursors by record id (currently byte

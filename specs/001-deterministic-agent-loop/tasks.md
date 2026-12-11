@@ -110,6 +110,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   unlocks `scene.delete`; ungranted deletes return `permission_denied`.
   Done: permissions scenario (4 steps) and delete scenario (57 -> 56) PASS.
 
+- [x] **T-035** Referential integrity on delete (AF-031 partial): `scene.delete`
+  rejects entities with children unless `mode:"subtree"`; subtree deletion walks
+  descendants and detaches from the parent. Done: cascade scenario PASS
+  (57 entities removed, snapshot empty, validate ok).
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

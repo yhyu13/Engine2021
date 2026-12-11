@@ -43,7 +43,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-036 | Asset database | Partial |
 | AF-037 | Headless import CLI | Partial |
 | AF-038 | Asset validation | Done |
-| AF-039 | Procedural textures | Todo |
+| AF-039 | Procedural textures | Done |
 | AF-040 | Procedural meshes | Todo |
 | AF-041 | Material graph JSON | Todo |
 | AF-042 | Shader include validation | Partial |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>66 done</u>, <u>13 partial</u>, <u>21 todo</u>.
+Summary: <u>67 done</u>, <u>13 partial</u>, <u>20 todo</u>.
 
 ## Evidence map
 

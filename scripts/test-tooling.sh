@@ -56,6 +56,15 @@ r = json.load(open(sys.argv[1])); assert r["updated"] == 1, r
 PY
 echo "PASS: asset cache hit/miss/update"
 
+"$ROOT/scripts/proc-texture.py" "$TMP/t1.png" --size 32 --seed 5 >/dev/null
+"$ROOT/scripts/proc-texture.py" "$TMP/t2.png" --size 32 --seed 5 >/dev/null
+"$ROOT/scripts/proc-texture.py" "$TMP/t3.png" --size 32 --seed 6 >/dev/null
+H1=$(sha256sum "$TMP/t1.png" | cut -d' ' -f1); H2=$(sha256sum "$TMP/t2.png" | cut -d' ' -f1); H3=$(sha256sum "$TMP/t3.png" | cut -d' ' -f1)
+[ "$H1" = "$H2" ] || { echo "FAIL: same seed texture differs"; exit 1; }
+[ "$H1" != "$H3" ] || { echo "FAIL: different seed texture identical"; exit 1; }
+[ -s "$TMP/t1.png" ] || { echo "FAIL: texture empty"; exit 1; }
+echo "PASS: procedural texture determinism"
+
 "$ROOT/scripts/budget-report.py" --json --no-load >"$TMP/budget.json"
 python3 - "$TMP/budget.json" <<'PY'
 import json, sys

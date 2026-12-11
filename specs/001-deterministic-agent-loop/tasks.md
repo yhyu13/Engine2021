@@ -300,6 +300,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   per-group asset size/counts, and cold-start-to-handshake time. Done: 492.6 MB
   binary, 169.8 MB assets across 303 files, 772 ms cold start.
 
+- [x] **T-082** Procedural textures (AF-039): proc-texture.py writes seeded
+  value-noise PNGs; equal seeds are byte-identical, different seeds differ.
+  Done: tooling test compares SHA-256 hashes.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

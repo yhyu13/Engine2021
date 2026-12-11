@@ -52,6 +52,7 @@ and `line` where the engine can supply them).
 | `input.mouse` | mutate | `x`, `y` | `x`, `y` |
 | `entity.instantiate` | mutate | `name`, `placeholder?`, `position?`, `type?`, `add_to_root?` | `entity`, `prefab`, `placeholder`, `position?` |
 | `entity.batch` | mutate | `ops[]` (`spawn`/`delete`) | per-item `ok`, `result`/`error`, `applied`, `failed` |
+| `scene.query` | read | `center`+`radius` or `origin`+`direction`, `max_distance?`, `limit?` | sorted hits, `count` |
 | `entity.reparent` | mutate | `entity`, `parent` | `entity`, `parent` |
 | `entity.info` | read | `entity` | name, parent, children, position |
 | `entity.spawn` | mutate | `name?`, `kind?` (empty/3d), `type?`, `position?`, `add_to_root?` | `entity`, `kind`, `name`, `position?` |
@@ -112,6 +113,8 @@ and `line` where the engine can supply them).
 - Engine singleton types (1 SceneRoot, 10 EditorCamera, 12 PlayerCamera) are
   rejected with `invalid_params`; app-defined singletons (demo: 15 Player)
   remain the caller's responsibility.
+- `scene.query` uses entity AABBs when present and transform points otherwise;
+  ray hits on point-only entities use `point_threshold` (default 0.5).
 - `asset.validate` checks static/sky renderable types (2, 4, 5, 16 in the
   demo) for missing or empty scene nodes; dynamic type 3 is excluded because the
   demo contains intentional empty dynamic markers.

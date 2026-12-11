@@ -1,0 +1,13 @@
+{
+  "name": "spatial",
+  "steps": [
+    {"tool": "scene.query", "params": {"center": [0, 0, 0], "radius": 100000, "limit": 5},
+     "expect": {"path": "results.#", "op": "eq", "value": 5}},
+    {"tool": "scene.query", "params": {"center": [0, 0, 0], "radius": 100000, "limit": 5},
+     "expect": {"path": "mode", "op": "eq", "value": "sphere"}},
+    {"tool": "scene.query", "params": {"origin": [0, -100, 0], "direction": [0, 1, 0], "max_distance": 1000, "limit": 5},
+     "expect": {"path": "count", "op": "gt", "value": 0}},
+    {"tool": "scene.query", "params": {"center": [100000, 100000, 100000], "radius": 1, "limit": 5},
+     "expect": {"path": "count", "op": "eq", "value": 0}}
+  ]
+}

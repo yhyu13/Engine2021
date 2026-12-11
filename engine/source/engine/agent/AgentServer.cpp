@@ -19,6 +19,8 @@
 #include "engine/ecs/components/ParentCom.h"
 #include "engine/ecs/components/ChildrenCom.h"
 #include "engine/scene-graph/Scene3DManager.h"
+#include "engine/ecs/components/3d/Body3DCom.h"
+#include "engine/physics/AABB.h"
 #include "engine/scene-graph/Scene3DNode.h"
 #include <functional>
 
@@ -369,6 +371,8 @@ namespace longmarch
 		                  R"({"type":"object","required":["name"],"properties":{"name":{"type":"string"},"position":{"type":"array","items":{"type":"number"}},"type":{"type":"integer"},"add_to_root":{"type":"boolean"}}})"));
 		tools.append(tool("entity.spawn", "Create an entity, optionally 3D with a transform", "mutate",
 		                  R"({"type":"object","properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["empty","3d"]},"type":{"type":"integer"},"position":{"type":"array","items":{"type":"number"}},"add_to_root":{"type":"boolean"}}})"));
+		tools.append(tool("scene.query", "Sphere or ray query over entity AABBs", "read",
+		                  R"({"type":"object","properties":{"center":{"type":"array"},"radius":{"type":"number"},"origin":{"type":"array"},"direction":{"type":"array"},"max_distance":{"type":"number"},"limit":{"type":"integer","maximum":200}}})"));
 		tools.append(tool("entity.reparent", "Reparent an entity, preserving world transform", "mutate",
 		                  R"({"type":"object","required":["entity","parent"],"properties":{"entity":{"type":"integer"},"parent":{"type":"integer"}}})"));
 		tools.append(tool("entity.info", "Entity name, parent, children and position", "read",
@@ -795,6 +799,127 @@ namespace longmarch
 				return;
 			}
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "scene.query")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			if (!world)
+			{
+				WriteError(id, "engine_not_ready", "No world loaded",
+				           "Wait for asset loading to finish.");
+				return;
+			}
+			const bool isRay = params["origin"].isArray() && params["direction"].isArray();
+			const Vec3f center = isRay ? Vec3f() : (params["center"].isArray()
+				? Vec3f(params["center"][0].asFloat(), params["center"][1].asFloat(), params["center"][2].asFloat())
+				: Vec3f());
+			const float radius = params.get("radius", 10.0f).asFloat();
+			const Vec3f origin = isRay ? Vec3f(params["origin"][0].asFloat(), params["origin"][1].asFloat(),
+			                                   params["origin"][2].asFloat()) : Vec3f();
+			Vec3f dir = isRay ? Vec3f(params["direction"][0].asFloat(), params["direction"][1].asFloat(),
+			                          params["direction"][2].asFloat()) : Vec3f();
+			if (glm::length(dir) > 0.0f) dir = dir / glm::length(dir);
+			const float maxDistance = params.get("max_distance", 1000.0f).asFloat();
+			const std::size_t limit = std::min<std::uint64_t>(params.get("limit", 20).asUInt64(), 200);
+
+			struct Hit { std::uint32_t id; std::string name; float metric; Json::Value center; };
+			std::vector<Hit> hits;
+			const float pointThreshold = params.get("point_threshold", 0.5f).asFloat();
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				auto transform = world->GetComponent<Transform3DCom>(e);
+				if (!transform.Valid()) continue;
+				Vec3f aabbCenter = transform->GetGlobalPos();
+				float shapeRadius = 0.0f;
+				Vec3f mn = aabbCenter, mx = aabbCenter;
+				bool hasBox = false;
+				if (auto body = world->GetComponent<Body3DCom>(e); body.Valid())
+				{
+					if (auto aabb = std::dynamic_pointer_cast<AABB>(body->GetBoundingVolume()); aabb)
+					{
+						aabbCenter = aabb->GetCenter();
+						shapeRadius = aabb->GetRadius();
+						mn = aabb->GetMin();
+						mx = aabb->GetMax();
+						hasBox = true;
+					}
+				}
+				float metric = 0.0f;
+				bool hit = false;
+				if (isRay)
+				{
+					if (hasBox)
+					{
+						float tmin = 0.0f, tmax = maxDistance;
+						for (int axis = 0; axis < 3; ++axis)
+						{
+							const float d = axis == 0 ? dir.x : (axis == 1 ? dir.y : dir.z);
+							const float o = axis == 0 ? origin.x : (axis == 1 ? origin.y : origin.z);
+							const float lo = axis == 0 ? mn.x : (axis == 1 ? mn.y : mn.z);
+							const float hi = axis == 0 ? mx.x : (axis == 1 ? mx.y : mx.z);
+							if (std::abs(d) < 1e-6f)
+							{
+								if (o < lo || o > hi) { hit = false; break; }
+								continue;
+							}
+							float t1 = (lo - o) / d;
+							float t2 = (hi - o) / d;
+							if (t1 > t2) std::swap(t1, t2);
+							tmin = std::max(tmin, t1);
+							tmax = std::min(tmax, t2);
+							hit = tmin <= tmax;
+							if (!hit) break;
+						}
+						metric = tmin;
+					}
+					else
+					{
+						const Vec3f rel = aabbCenter - origin;
+						const float t = std::max(0.0f, glm::dot(rel, dir));
+						if (t <= maxDistance)
+						{
+							const Vec3f closest = origin + dir * t;
+							const float off = glm::length(aabbCenter - closest);
+							hit = off <= pointThreshold;
+							metric = t;
+						}
+					}
+				}
+				else
+				{
+					const float d = glm::length(aabbCenter - center);
+					metric = d;
+					hit = d <= radius + shapeRadius;
+				}
+				if (!hit) continue;
+				Hit h;
+				h.id = e.m_id;
+				if (auto n = world->GetComponent<IDNameCom>(e); n.Valid()) h.name = n->GetName();
+				h.metric = metric;
+				Json::Value c(Json::arrayValue); c.append(aabbCenter.x); c.append(aabbCenter.y); c.append(aabbCenter.z);
+				h.center = c;
+				hits.push_back(h);
+			}
+			std::sort(hits.begin(), hits.end(), [](const Hit& a, const Hit& b) { return a.metric < b.metric; });
+			Json::Value results(Json::arrayValue);
+			for (std::size_t i = 0; i < hits.size() && i < limit; ++i)
+			{
+				Json::Value r;
+				r["entity"] = Json::Value::UInt(hits[i].id);
+				r["name"] = hits[i].name;
+				r[isRay ? "distance" : "distance"] = hits[i].metric;
+				r["center"] = hits[i].center;
+				results.append(r);
+			}
+			Json::Value result;
+			result["mode"] = isRay ? "ray" : "sphere";
+			result["count"] = Json::Value::UInt64(hits.size());
+			result["results"] = results;
+			WriteResponse(id, result);
 			AfterCompleted();
 			return;
 		}

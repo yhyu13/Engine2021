@@ -283,6 +283,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   Done: hierarchy scenario reparents Floor under Sponza, preserves position,
   rejects a cycle, and restores the root.
 
+- [x] **T-078** Spatial queries (AF-026): scene.query supports sphere and ray
+  queries with nearest-K sorting, using AABBs when available and transform
+  points otherwise. Done: spatial scenario (sphere 57 hits, ray 9 hits, far
+  query 0).
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

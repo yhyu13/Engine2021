@@ -1,4 +1,5 @@
 #include "engine-precompiled-header.h"
+#include "engine/core/utility/RngService.h"
 #include "Engine.h"
 
 #include "engine/events/engineEvents/EngineCustomEvent.h"
@@ -123,7 +124,8 @@ namespace longmarch
 		{
 			ImGuiDriver::Init(); //!< Initializing imgui layer after window creation
 			Material::Init(); //!< Initializing material instances after window creation
-			Random::Init(); //!< Initializing random engine
+			RngService::Seed("world", std::random_device{}());
+			RngService::Seed("fx", std::random_device{}()); //!< named RNG streams
 		}
 		// Bind events
 		{

@@ -1,4 +1,5 @@
 #include "engine-precompiled-header.h"
+#include "engine/core/utility/RngService.h"
 #include "ParticleSystem.h"
 #include "Renderer2D.h"
 #include "engine/core/utility/Random.h"
@@ -88,11 +89,11 @@ namespace longmarch {
 		Particle& particle = m_ParticlePool[m_PoolIndex];
 		particle.Active = true;
 		particle.Position = particleProps.Position;
-		particle.Rotation = Random::Float() * 2.0f * glm::pi<float>();
+		particle.Rotation = RngService::Float("fx") * 2.0f * glm::pi<float>();
 
 		particle.Velocity = particleProps.Velocity;
-		particle.Velocity += particleProps.VelocityVariation.x * (Random::Float() - 0.5f);
-		particle.Velocity += particleProps.VelocityVariation.y * (Random::Float() - 0.5f);
+		particle.Velocity += particleProps.VelocityVariation.x * (RngService::Float("fx") - 0.5f);
+		particle.Velocity += particleProps.VelocityVariation.y * (RngService::Float("fx") - 0.5f);
 
 		particle.Speed = particleProps.Speed;
 
@@ -101,7 +102,7 @@ namespace longmarch {
 
 		particle.LifeTime = particleProps.LifeTime;
 		particle.LifeRemaining = particleProps.LifeTime;
-		particle.SizeBegin = particleProps.SizeBegin + particleProps.SizeVariation * (Random::Float() - 0.5f);
+		particle.SizeBegin = particleProps.SizeBegin + particleProps.SizeVariation * (RngService::Float("fx") - 0.5f);
 		particle.SizeEnd = particleProps.SizeEnd;
 
 		m_PoolIndex = --m_PoolIndex % m_ParticlePool.size();

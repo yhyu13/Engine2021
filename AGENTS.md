@@ -50,11 +50,12 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   JSON-RPC 2.0 on stdout (logs go to stderr). Implemented: `session.handshake`,
   `tools.list`, `engine.status`, `scene.hash`, `schema.components`,
   `scene.snapshot`, `scene.patch`, `frame.capture`, `frame.compare`,
-  `metrics.snapshot`, `journal.query`, `time.pause`, `time.resume`, `time.step`,
-  `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),
+  `rng.seed`, `rng.draw`, `camera.set`, `metrics.snapshot`, `journal.query`,
+  `time.pause`, `time.resume`, `time.step`, `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),
   `./scripts/test-agent-determinism.sh` (two-process hash),
   `./scripts/test-agent-edit.sh` (snapshot/patch/atomicity),
-  `./scripts/test-agent-capture.sh` (capture/compare);
+  `./scripts/test-agent-capture.sh` (capture/compare),
+  `./scripts/test-agent-rng.sh` (seeded reproducibility);
   `./scripts/test-agent-all.sh` runs the whole agent suite. API reference:
   `DOC/features/AGENT_API.md`. Spec and roadmap:
   `specs/001-deterministic-agent-loop/` and `DOC/features/REVIEW.md`.

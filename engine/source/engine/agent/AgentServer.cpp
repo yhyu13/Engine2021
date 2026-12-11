@@ -8,6 +8,10 @@
 #include "FrameCapture.h"
 #include "engine/framerate-controller/FramerateController.h"
 #include "engine/core/allocator/MemoryManager.h"
+#include "engine/core/utility/RngService.h"
+#include "engine/ecs/components/PerspectiveCameraCom.h"
+#include "engine/ecs/components/IDNameCom.h"
+#include "engine/ecs/components/3d/Transform3DCom.h"
 
 #include <fstream>
 #include <iostream>
@@ -168,6 +172,12 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("log.query", "Tail engine log lines from a byte cursor", "read",
 		                  R"({"type":"object","properties":{"since":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":500},"contains":{"type":"string"}}})"));
+		tools.append(tool("rng.seed", "Reseed a named RNG stream", "mutate",
+		                  R"({"type":"object","required":["seed"],"properties":{"stream":{"type":"string"},"seed":{"type":"integer"}}})"));
+		tools.append(tool("rng.draw", "Draw values from a named RNG stream", "mutate",
+		                  R"({"type":"object","required":[],"properties":{"stream":{"type":"string"},"count":{"type":"integer","minimum":1,"maximum":1024}}})"));
+		tools.append(tool("camera.set", "Move a perspective camera", "mutate",
+		                  R"({"type":"object","required":["position","target"],"properties":{"entity":{"type":"integer"},"name":{"type":"string"},"position":{"type":"array","items":{"type":"number"}},"target":{"type":"array","items":{"type":"number"}}}})"));
 		tools.append(tool("metrics.snapshot", "FPS, frame time, entities, managed memory", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("time.pause", "Pause the simulation loop", "mutate",
@@ -405,6 +415,100 @@ namespace longmarch
 			result["next_cursor"] = Json::Value::UInt64(cursor);
 			result["log_size"] = Json::Value::UInt64(size);
 			WriteResponse(id, result);
+			return;
+		}
+
+		if (method == "rng.seed")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string stream = params.get("stream", "world").asString();
+			const auto seed = params.get("seed", 0).asUInt();
+			RngService::Seed(stream, seed);
+			Json::Value result;
+			result["stream"] = stream;
+			result["seed"] = Json::Value::UInt(seed);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			return;
+		}
+
+		if (method == "rng.draw")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string stream = params.get("stream", "world").asString();
+			const std::uint64_t count = std::min<std::uint64_t>(params.get("count", 1).asUInt64(), 1024);
+			Json::Value values(Json::arrayValue);
+			for (std::uint64_t i = 0; i < count; ++i) values.append(RngService::Float(stream));
+			Json::Value result;
+			result["stream"] = stream;
+			result["values"] = values;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			return;
+		}
+
+		if (method == "camera.set")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			if (!world || !params["position"].isArray() || !params["target"].isArray())
+			{
+				WriteError(id, "invalid_params", "position and target arrays are required",
+				           "Send {\"position\":[x,y,z],\"target\":[x,y,z]}.");
+				return;
+			}
+			Entity found;
+			if (params.isMember("entity"))
+			{
+				found = world->GetEntityFromID(params["entity"].asUInt());
+			}
+			else
+			{
+				const std::string name = params.get("name", "").asString();
+				for (const auto& e : world->CanonicalEntityView())
+				{
+					auto cam = world->GetComponent<PerspectiveCameraCom>(e);
+					if (!cam.Valid()) continue;
+					if (!name.empty())
+					{
+						auto idName = world->GetComponent<IDNameCom>(e);
+						if (!idName.Valid() || idName->GetName() != name) continue;
+					}
+					found = e;
+					break;
+				}
+			}
+			if (!found.Valid() || !world->HasEntity(found))
+			{
+				WriteError(id, "unknown_entity", "camera entity not found",
+				           "Use scene.snapshot to find an entity with PerspectiveCameraCom.");
+				return;
+			}
+			auto cam = world->GetComponent<PerspectiveCameraCom>(found);
+			if (!cam.Valid())
+			{
+				WriteError(id, "invalid_patch", "entity has no PerspectiveCameraCom",
+				           "Pick a camera entity from scene.snapshot.");
+				return;
+			}
+			const auto pos = Vec3f(params["position"][0].asFloat(), params["position"][1].asFloat(),
+			                       params["position"][2].asFloat());
+			const auto target = Vec3f(params["target"][0].asFloat(), params["target"][1].asFloat(),
+			                          params["target"][2].asFloat());
+			cam->GetCamera()->SetWorldPosition(pos);
+			cam->GetCamera()->SetLookAt(pos, target);
+			// The editor camera controller syncs from Transform3DCom each frame;
+			// move the transform too so the change survives the next update.
+			if (auto transform = world->GetComponent<Transform3DCom>(found); transform.Valid())
+			{
+				transform->SetGlobalPos(pos);
+			}
+
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(found.m_id);
+			Json::Value pj(Json::arrayValue); pj.append(pos.x); pj.append(pos.y); pj.append(pos.z);
+			Json::Value tj(Json::arrayValue); tj.append(target.x); tj.append(target.y); tj.append(target.z);
+			result["position"] = pj;
+			result["target"] = tj;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			return;
 		}
 

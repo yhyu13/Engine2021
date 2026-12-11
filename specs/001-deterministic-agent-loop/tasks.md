@@ -30,7 +30,7 @@ Each task ends with a runnable check; "Done" means the check passed.
   advance; stepped frames use the requested dt. (AF-006) — accumulator/catch-up pending.
 - [x] **T-008** `time.step {frames, dt?}` synchronous stepping. Done: one frame
   advances exactly one update+render; reply contains frame/time. (AF-005)
-- [ ] **T-009** `RngService` with named streams; replace global RNG in sim paths.
+- [x] **T-009** `RngService` with named streams; replace global RNG in sim paths.
   Done: reseed reproduces the same draw sequence. (AF-008)
 - [x] **T-010 → T-007** `GameWorld::CanonicalEntityView()` sorted by ID; switch
   hashing/serialization to it. Done: iteration order differs from `EntityView`

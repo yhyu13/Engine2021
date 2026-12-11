@@ -20,6 +20,9 @@ and `line` where the engine can supply them).
 | `scene.patch` | mutate | `ops[]` (`entity`, `component`, `field`, `value`) | `applied`, `hash` |
 | `frame.capture` | mutate | `path` (relative, .png) | `path`, `width`, `height`, `non_black_pixels`, `frame` |
 | `frame.compare` | read | `a`, `b`, `tolerance?` | `changed_pixels`, `percent`, `bounding_box` |
+| `rng.seed` | mutate | `stream?`, `seed` | `stream`, `seed` |
+| `rng.draw` | mutate | `stream?`, `count?` | `values[]` |
+| `camera.set` | mutate | `position`, `target`, `entity?`/`name?` | `entity`, `position`, `target` |
 | `log.query` | read | `since` (byte cursor), `limit?`, `contains?` | `lines`, `next_cursor`, `log_size` |
 | `metrics.snapshot` | read | – | `fps`, `frame_ms`, `entities`, `allocated_bytes` |
 | `journal.query` | read | `since` (seq), `limit?` | `entries[]`, `next_cursor` |
@@ -45,8 +48,10 @@ and `line` where the engine can supply them).
   includes the editor UI and is written under the working directory only.
 - `time.step` uses the requested `dt` as a frame-time override and re-pauses
   when the step completes.
-- Known gaps: camera control, log cursors by record id (currently byte offset),
-  Vulkan capture, and audio are not part of Wave 1.
+- `camera.set` moves the camera transform; orientation follows the editor
+  camera controller.
+- Known gaps: `engine call` CLI shim, log cursors by record id (currently byte
+  offset), Vulkan capture, and audio are not part of Wave 1.
 
 ## Example
 

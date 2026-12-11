@@ -521,6 +521,8 @@ namespace longmarch
 		                  R"({"type":"object","required":["frames"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":10000},"dt":{"type":"number","minimum":0.0001,"maximum":0.25}}})"));
 		tools.append(tool("frame.capture", "Capture the presented frame to PNG", "mutate",
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
+		tools.append(tool("asset.thumbnail", "Capture a preview PNG and manifest for an entity", "mutate",
+		                  R"({"type":"object","required":["entity","path"],"properties":{"entity":{"type":"integer"},"path":{"type":"string"}}})"));
 		tools.append(tool("capture.gpu", "Request a RenderDoc GPU capture when available", "mutate",
 		                  R"({"type":"object","properties":{"path":{"type":"string"}}})"));
 		tools.append(tool("frame.read", "Read back-buffer region color statistics", "mutate",
@@ -1775,6 +1777,87 @@ namespace longmarch
 			box["x1"] = cmp.x1; box["y1"] = cmp.y1;
 			result["bounding_box"] = box;
 			WriteResponse(id, result);
+			return;
+		}
+
+		if (method == "asset.thumbnail")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Entity target = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+			const std::string path = params.get("path", "").asString();
+			std::string pathError;
+			if (!world || !target.Valid() || !world->HasEntity(target)
+			    || !ValidateRelativePath(path, pathError) || fs::path(path).extension() != ".png")
+			{
+				WriteError(id, "invalid_params", "entity and a relative .png path are required",
+				           "Send {\"entity\":5,\"path\":\"captures/thumb.png\"}.");
+				return;
+			}
+			auto scene = world->GetComponent<Scene3DCom>(target);
+			if (!scene.Valid() || !scene->GetSceneData(false))
+			{
+				WriteError(id, "invalid_patch", "entity has no loaded scene node",
+				           "Pick a prefab entity; use asset.validate to find empties.");
+				return;
+			}
+			if (m_capturePending) { WriteError(id, "busy", "capture pending", "Wait for the previous capture."); return; }
+
+			// Find the editor camera entity.
+			Entity cameraEntity;
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				if (static_cast<std::uint32_t>(e.m_type) == static_cast<std::uint32_t>(EngineEntityType::EDITOR_CAMERA))
+				{ cameraEntity = e; break; }
+			}
+			auto camTransform = cameraEntity.Valid() ? world->GetComponent<Transform3DCom>(cameraEntity) : ComponentDecorator<Transform3DCom>();
+			auto camCom = cameraEntity.Valid() ? world->GetComponent<PerspectiveCameraCom>(cameraEntity) : ComponentDecorator<PerspectiveCameraCom>();
+			if (!camTransform.Valid() || !camCom.Valid())
+			{
+				WriteError(id, "engine_not_ready", "editor camera not found", "Load the demo scene first.");
+				return;
+			}
+
+			m_thumbHidden.clear();
+			m_thumbnailCamera = cameraEntity;
+			m_thumbCamPos = camTransform->GetGlobalPos();
+			m_thumbCamRot = camTransform->GetGlobalRot();
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				auto s3 = world->GetComponent<Scene3DCom>(e);
+				if (!s3.Valid()) continue;
+				m_thumbHidden.emplace_back(e, s3->IsVisible());
+				if (e.m_id != target.m_id) s3->SetVisiable(false);
+			}
+			// Keep the editor camera untouched (its controller owns orientation).
+			// Place the target in front of the camera, aimed at the scene origin.
+			const Vec3f camPos = camTransform->GetGlobalPos();
+			Vec3f dir = Vec3f(0.0f) - camPos;
+			if (glm::length(dir) < 1e-4f) dir = Vec3f(0.0f, 1.0f, 0.0f);
+			dir = glm::normalize(dir);
+			auto targetTransform = world->GetComponent<Transform3DCom>(target);
+			m_thumbTarget = target;
+			m_thumbTargetPos = targetTransform->GetGlobalPos();
+			targetTransform->SetGlobalPos(camPos + dir * 4.0f);
+
+			m_capturePath = path;
+			m_capturePending = true;
+			m_captureId = id;
+			m_captureRestorePaused = Engine::GetPaused();
+			m_thumbnailRestore = true;
+			Engine::SetFrameTimeOverride(0.0);
+			Engine::SetPaused(false);
+
+			// Manifest is written immediately; the PNG is written after the frame.
+			Json::Value manifest;
+			manifest["entity"] = Json::Value::UInt(target.m_id);
+			if (auto n = world->GetComponent<IDNameCom>(target); n.Valid()) manifest["name"] = n->GetName();
+			manifest["path"] = fs::absolute(path).string();
+			const fs::path manifestPath = fs::absolute(path + ".manifest.json");
+			std::ofstream out(manifestPath);
+			Json::StreamWriterBuilder writer;
+			writer["indentation"] = "  ";
+			out << Json::writeString(writer, manifest);
 			return;
 		}
 
@@ -3347,6 +3430,23 @@ namespace longmarch
 			{
 				WriteError(m_captureId, "capture_failed", m_captureError,
 				           "Capture runs before the window swap; step once and retry.");
+			}
+			if (m_thumbnailRestore && GameWorld::GetCurrent())
+			{
+				auto world = GameWorld::GetCurrent();
+				for (const auto& [entity, visible] : m_thumbHidden)
+				{
+					if (auto s3 = world->GetComponent<Scene3DCom>(entity); s3.Valid()) s3->SetVisiable(visible);
+				}
+				m_thumbHidden.clear();
+				if (m_thumbTarget.Valid() && world->HasEntity(m_thumbTarget))
+				{
+					if (auto tr = world->GetComponent<Transform3DCom>(m_thumbTarget); tr.Valid())
+					{
+						tr->SetGlobalPos(m_thumbTargetPos);
+					}
+				}
+				m_thumbnailRestore = false;
 			}
 			m_captureId = Json::Value();
 			m_captureHasImage = false;

@@ -98,6 +98,7 @@ and `line` where the engine can supply them).
 | `jobs.status` | read | `job` | `job`, `state`, `result`/`error` |
 | `jobs.wait` | read | `job`, `timeout_ms?` | same as status, after waiting |
 | `jobs.cancel` | mutate | `job` | `cancel_requested` (best effort) |
+| `asset.thumbnail` | mutate | `entity`, `path` (.png) | capture dimensions + manifest path |
 | `asset.validate` | read | – | `ok`, `checked`, `issues[]` (missing/empty scene nodes) |
 | `asset.stat` | read | `path` | exists, size, extension, FNV hash |
 | `asset.list` | read | `dir`, `recursive?`, `limit?` | files with sizes |
@@ -159,6 +160,9 @@ and `line` where the engine can supply them).
   index (`EntityView(mask)`), reporting `indexed` and elapsed `query_ms`.
 - `scene.query` uses entity AABBs when present and transform points otherwise;
   ray hits on point-only entities use `point_threshold` (default 0.5).
+- `asset.thumbnail` hides other scene nodes, moves the target in front of the
+  editor camera for one frame, writes a PNG and a `.manifest.json`, then
+  restores the target. The editor UI is still present in the image.
 - `asset.validate` checks static/sky renderable types (2, 4, 5, 16 in the
   demo) for missing or empty scene nodes; dynamic type 3 is excluded because the
   demo contains intentional empty dynamic markers.

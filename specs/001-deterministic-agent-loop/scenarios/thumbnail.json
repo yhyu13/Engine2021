@@ -1,0 +1,11 @@
+{
+  "name": "thumbnail",
+  "steps": [
+    {"tool": "asset.thumbnail", "params": {"entity": 5, "path": "captures/thumb_floor.png"},
+     "expect": {"path": "width", "op": "gt", "value": 0}},
+    {"tool": "asset.stat", "params": {"path": "captures/thumb_floor.png"},
+     "expect": {"path": "exists", "op": "eq", "value": true}},
+    {"tool": "asset.stat", "params": {"path": "captures/thumb_floor.png.manifest.json"},
+     "expect": {"path": "exists", "op": "eq", "value": true}}
+  ]
+}

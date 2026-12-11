@@ -378,6 +378,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   `-ffile-prefix-map` to premake, then diff stripped sections to locate the
   nondeterministic input.
 
+- [x] **T-099** Entity thumbnails (AF-043 partial): asset.thumbnail hides other
+  scene nodes, places the target in front of the editor camera, captures PNG +
+  manifest, and restores. Done: thumbnail scenario writes both files; framing
+  and UI isolation are incomplete.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

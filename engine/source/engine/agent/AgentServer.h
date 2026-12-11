@@ -11,6 +11,7 @@
 #include <json/json.h>
 
 #include "ComponentRegistry.h"
+#include "engine/math/Geommath.h"
 #include "FrameCapture.h"
 
 namespace longmarch
@@ -160,6 +161,13 @@ namespace longmarch
 		bool m_captureRestorePaused{ false };
 		Json::Value m_captureId;
 		std::string m_capturePath;
+		bool m_thumbnailRestore{ false };
+		Entity m_thumbnailCamera;
+		Entity m_thumbTarget;
+		Vec3f m_thumbTargetPos;
+		Vec3f m_thumbCamPos;
+		Quaternion m_thumbCamRot;
+		std::vector<std::pair<Entity, bool>> m_thumbHidden;
 
 		bool m_readPending{ false };
 		bool m_readRestorePaused{ false };

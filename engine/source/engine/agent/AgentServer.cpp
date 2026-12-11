@@ -206,6 +206,8 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.snapshot", "World snapshot sorted by entity id", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("entity.spawn", "Create an entity, optionally 3D with a transform", "mutate",
+		                  R"({"type":"object","properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["empty","3d"]},"type":{"type":"integer"},"position":{"type":"array","items":{"type":"number"}},"add_to_root":{"type":"boolean"}}})"));
 		tools.append(tool("scene.delete", "Delete an entity (destructive)", "destructive",
 		                  R"({"type":"object","required":["entity"],"properties":{"entity":{"type":"integer"}}})"));
 		tools.append(tool("session.grant", "Grant a tool tier to this session", "mutate",
@@ -349,6 +351,46 @@ namespace longmarch
 			result["granted_tiers"].append("read");
 			result["granted_tiers"].append("mutate");
 			if (m_grantedDestructive) result["granted_tiers"].append("destructive");
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "entity.spawn")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			if (!world)
+			{
+				WriteError(id, "engine_not_ready", "No world is loaded yet",
+				           "Wait for asset loading to finish, then retry entity.spawn.");
+				return;
+			}
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string kind = params.get("kind", "empty").asString();
+			const EntityType type = static_cast<EntityType>(params.get("type", 0).asUInt());
+			const bool addToRoot = params.get("add_to_root", true).asBool();
+			const std::string name = params.get("name", "").asString();
+
+			auto decorator = (kind == "3d")
+				? world->GenerateEntity3DNoCollision(type, true, addToRoot)
+				: world->GenerateEntity(type, true, addToRoot);
+			const Entity e = decorator.GetEntity();
+			if (!name.empty())
+			{
+				if (auto n = world->GetComponent<IDNameCom>(e); n.Valid()) n->SetName(name);
+			}
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(e.m_id);
+			result["kind"] = kind;
+			result["name"] = name;
+			if (kind == "3d" && params["position"].isArray())
+			{
+				const auto pos = Vec3f(params["position"][0].asFloat(), params["position"][1].asFloat(),
+				                       params["position"][2].asFloat());
+				if (auto t = world->GetComponent<Transform3DCom>(e); t.Valid()) t->SetGlobalPos(pos);
+				Json::Value pj(Json::arrayValue); pj.append(pos.x); pj.append(pos.y); pj.append(pos.z);
+				result["position"] = pj;
+			}
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;

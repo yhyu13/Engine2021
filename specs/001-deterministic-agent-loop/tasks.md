@@ -115,6 +115,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   descendants and detaches from the parent. Done: cascade scenario PASS
   (57 entities removed, snapshot empty, validate ok).
 
+- [x] **T-036** Entity spawn (AF-024/031 partial): `entity.spawn` creates an
+  empty or 3D entity, sets name/position, optionally under SceneRoot. Done:
+  spawn scenario creates entity 58, hash changes, validate ok, delete restores 57.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

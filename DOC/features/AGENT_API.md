@@ -25,6 +25,7 @@ and `line` where the engine can supply them).
 | `camera.set` | mutate | `position`, `target`, `entity?`/`name?` | `entity`, `position`, `target` |
 | `log.query` | read | `since` (byte cursor), `limit?`, `contains?` | `lines`, `next_cursor`, `log_size` |
 | `engine.capabilities` | read | – | build, backends, hash, gaps |
+| `entity.spawn` | mutate | `name?`, `kind?` (empty/3d), `type?`, `position?`, `add_to_root?` | `entity`, `kind`, `name`, `position?` |
 | `session.grant` | mutate | `tier` (destructive) | granted tiers |
 | `scene.delete` | destructive | `entity`, `mode?` (single/subtree) | `deleted`, `deleted_count` |
 | `scene.validate` | read | – | `ok`, `checked`, `issues[]` |
@@ -55,6 +56,8 @@ and `line` where the engine can supply them).
   includes the editor UI and is written under the working directory only.
 - `time.step` uses the requested `dt` as a frame-time override and re-pauses
   when the step completes.
+- `entity.spawn` uses engine `GenerateEntity`/`GenerateEntity3DNoCollision`;
+  `type` is the app's EntityType enum (2 is a static object in the demo).
 - `scene.delete` refuses an entity with children unless `mode` is `subtree`;
   subtree deletion removes descendants and detaches the entity from its parent.
 - `camera.set` moves the camera transform; orientation follows the editor

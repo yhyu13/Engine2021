@@ -1,0 +1,16 @@
+{
+  "name": "spawn",
+  "steps": [
+    {"tool": "scene.snapshot", "save": "before", "expect": {"path": "entities.#", "op": "eq", "value": 57}},
+    {"tool": "scene.hash", "save": "boot"},
+    {"tool": "entity.spawn",
+     "params": {"name": "agent_cube", "kind": "3d", "type": 2, "position": [1, 2, 3]},
+     "save": "spawned", "expect": {"path": "name", "op": "eq", "value": "agent_cube"}},
+    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 58}},
+    {"tool": "scene.hash", "expect": {"path": "hash", "op": "ne", "ref": "boot.hash"}},
+    {"tool": "scene.validate", "expect": {"path": "ok", "op": "eq", "value": true}},
+    {"tool": "session.grant", "params": {"tier": "destructive"}},
+    {"tool": "scene.delete", "params": {"entity": 58}, "expect": {"path": "deleted", "op": "eq", "value": 58}},
+    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 57}}
+  ]
+}

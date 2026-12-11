@@ -55,7 +55,8 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `scene.snapshot`, `scene.patch`, `frame.capture`, `frame.compare`,
   `rng.seed`, `rng.draw`, `camera.set`, `metrics.snapshot`, `journal.query`,
   `engine.capabilities`, `asset.stat`, `asset.list`, `scene.validate`,
-  `scene.delete` (needs `session.grant`; `mode:"subtree"` cascades), `errors.list`,
+  `entity.spawn`, `scene.delete` (needs `session.grant`; `mode:"subtree"`
+  cascades), `errors.list`,
   `time.pause`, `time.resume`, `time.step`, `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),
   `./scripts/test-agent-determinism.sh` (two-process hash),
   `./scripts/test-agent-edit.sh` (snapshot/patch/atomicity),

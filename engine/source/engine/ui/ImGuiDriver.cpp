@@ -45,6 +45,25 @@ namespace longmarch
 			style.WindowRounding = 0.0f;
 		}
 
+		// ImGui snapshots the monitor list during platform init. If GLFW reports
+		// zero monitors for a moment (observed when processes launch back-to-back),
+		// the list stays empty and NewFrame asserts. Wait for a stable non-zero
+		// list before initialising the backend.
+		for (int attempt = 0; attempt < 200; ++attempt)
+		{
+			int count = 0;
+			glfwGetMonitors(&count);
+			if (count > 0)
+			{
+				std::this_thread::sleep_for(std::chrono::milliseconds(50));
+				glfwPollEvents();
+				glfwGetMonitors(&count);
+				if (count > 0) break;
+			}
+			glfwPollEvents();
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		}
+
 		auto window = Engine::GetWindow();
 		GLFWwindow* nativeWindow = static_cast<GLFWwindow*>(window->GetNativeWindow());
 		s_api = window->GetWindowProperties().m_api;

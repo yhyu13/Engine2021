@@ -11,7 +11,9 @@ when the watchdog is enabled. `engine.status` reports `watchdog_count` and
 
 Fatal frame errors (engine exceptions) are delivered as a notification:
 `{"jsonrpc":"2.0","method":"engine.error","params":{"code":"engine_exception","message":"..."}}`
-and the process exits 0 instead of trapping.
+and the process exits 0 instead of trapping. The notification also carries
+`report` (JSON with message, frame, recent commands) and `repro` (a runnable
+scenario file) paths under `captures/`.
 
 Error objects always contain: `code`, `message`, `hint`, `doc` (plus `file`
 and `line` where the engine can supply them).

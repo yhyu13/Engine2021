@@ -165,6 +165,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   threshold via an `engine.watchdog` notification and status counters. Done:
   safety scenario enforces the cap and detects a slow frame.
 
+- [x] **T-048** Crash bundle (AF-055): engine.error writes a report
+  (message/frame/last commands) and a runnable repro scenario. Done: crash test
+  verifies both files and that the repro reproduces the failure.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

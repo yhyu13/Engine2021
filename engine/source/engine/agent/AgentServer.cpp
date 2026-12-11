@@ -1741,11 +1741,63 @@ namespace longmarch
 
 	void AgentServer::WriteEngineError(const std::string& message)
 	{
+		// Crash bundle: message + recent commands + a runnable repro scenario.
+		Json::Value report;
+		report["schema_version"] = 1;
+		report["frame"] = Json::Value::Int64(m_frame);
+		report["message"] = message;
+		Json::Value commands(Json::arrayValue);
+		const std::size_t keep = 20;
+		const std::size_t start = m_journal.size() > keep ? m_journal.size() - keep : 0;
+		for (std::size_t i = start; i < m_journal.size(); ++i)
+		{
+			Json::Value c;
+			c["seq"] = Json::Value::UInt64(m_journal[i].seq);
+			c["method"] = m_journal[i].method;
+			c["params"] = m_journal[i].params;
+			commands.append(c);
+		}
+		report["commands"] = commands;
+
+		Json::Value repro;
+		repro["name"] = "crash_repro";
+		Json::Value steps(Json::arrayValue);
+		for (const auto& c : commands)
+		{
+			Json::Value step;
+			step["tool"] = c["method"];
+			step["params"] = c["params"];
+			steps.append(step);
+		}
+		Json::Value crashStep;
+		crashStep["tool"] = "time.step";
+		crashStep["params"]["frames"] = 1;
+		steps.append(crashStep);
+		repro["steps"] = steps;
+
+		const fs::path dir = fs::absolute("captures");
+		fs::create_directories(dir);
+		const std::string base = "crash_" + std::to_string(m_frame);
+		const fs::path reportPath = dir / (base + ".json");
+		const fs::path reproPath = dir / (base + "_repro.json");
+		Json::StreamWriterBuilder writer;
+		writer["indentation"] = "  ";
+		{
+			std::ofstream out(reportPath);
+			out << Json::writeString(writer, report);
+		}
+		{
+			std::ofstream out(reproPath);
+			out << Json::writeString(writer, repro);
+		}
+
 		Json::Value notification;
 		notification["jsonrpc"] = "2.0";
 		notification["method"] = "engine.error";
 		notification["params"]["code"] = "engine_exception";
 		notification["params"]["message"] = message;
+		notification["params"]["report"] = reportPath.string();
+		notification["params"]["repro"] = reproPath.string();
 		Json::StreamWriterBuilder builder;
 		builder["indentation"] = "";
 		const std::string text = Json::writeString(builder, notification);

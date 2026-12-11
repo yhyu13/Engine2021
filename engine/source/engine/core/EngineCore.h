@@ -4,6 +4,32 @@
 #include <csignal>
 #include <cstdio>
 #include <cwchar>
+#include <cstring>
+#include <cerrno>
+#include <cstddef>
+
+// Minimal portable substitutes for the MSVC "secure CRT" helpers used by the engine.
+using errno_t = int;
+static inline errno_t fopen_s(std::FILE** f, const char* name, const char* mode)
+{
+    if (!f) return EINVAL;
+    *f = std::fopen(name, mode);
+    return *f ? 0 : errno;
+}
+static inline errno_t memcpy_s(void* dest, std::size_t destsz, const void* src, std::size_t count)
+{
+    if (count > destsz) return ERANGE;
+    std::memcpy(dest, src, count);
+    return 0;
+}
+static inline errno_t strcpy_s(char* dest, std::size_t destsz, const char* src)
+{
+    if (!dest || !src) return EINVAL;
+    const std::size_t n = std::strlen(src);
+    if (n + 1 > destsz) return ERANGE;
+    std::memcpy(dest, src, n + 1);
+    return 0;
+}
 #endif
 #if defined(WCHAR_UTF8_CHAR_CONV)
 #include <locale>
@@ -16,6 +42,7 @@
 #define DEBUG_BREAK() __debugbreak()
 #else
 #define DEBUG_BREAK() raise(SIGTRAP)
+#define __debugbreak() raise(SIGTRAP)
 #endif
 
 #if defined(WIN32) || defined(WINDOWS_APP)
@@ -24,10 +51,12 @@
 #define MS_ALIGN32 __declspec(align(32))
 #define MS_ALIGN64 __declspec(align(64))
 #else
-#define MS_ALIGN8 alignas(8)
-#define MS_ALIGN16 alignas(16)
-#define MS_ALIGN32 alignas(32)
-#define MS_ALIGN64 alignas(64)
+#define MS_ALIGN8 __attribute__((aligned(8)))
+#define MS_ALIGN16 __attribute__((aligned(16)))
+#define MS_ALIGN32 __attribute__((aligned(32)))
+#define MS_ALIGN64 __attribute__((aligned(64)))
+#define _CRT_WIDE_IMPL(s) L##s
+#define _CRT_WIDE(s) _CRT_WIDE_IMPL(s)
 #endif
 
 #if defined(WIN32) || defined(WINDOWS_APP)
@@ -35,7 +64,7 @@
 #define CACHE_ALIGN __declspec(align(PLATFORM_CACHE_LINE))
 #else
 #define PLATFORM_CACHE_LINE 128
-#define CACHE_ALIGN alignas(PLATFORM_CACHE_LINE)
+#define CACHE_ALIGN __attribute__((aligned(PLATFORM_CACHE_LINE)))
 #endif
 
 #define TWO_5 32
@@ -67,11 +96,19 @@
 #define NONINSTANTIABLE(Class) Class() = delete; ~Class() = delete; Class( const Class& ) = delete; Class( const Class&& ) = delete; \
 							Class& operator=(const Class&) = delete; Class& operator=(const Class&&) = delete;
 
+template <typename... Args>
+inline std::string AssertMessage(const Args&... args)
+{
+    std::stringstream ss;
+    ((ss << args), ...);
+    return ss.str();
+}
+
 #ifndef _SHIPPING
-#define ASSERT(x, ...) do { if(!(x)) { if (Logger::init) ENGINE_CRITICAL("Assertion failed: {2} at {0} : {1}", __FILE__, __LINE__, std::string(##__VA_ARGS__)); DEBUG_BREAK(); } } while (0)
+#define ASSERT(x, ...) do { if(!(x)) { if (Logger::init) ENGINE_CRITICAL("Assertion failed: {2} at {0} : {1}", __FILE__, __LINE__, AssertMessage(__VA_ARGS__)); DEBUG_BREAK(); } } while (0)
 #else
     #if 1
-    #define ASSERT(x, ...) do { if(!(x)) { if (Logger::init) ENGINE_CRITICAL("Assertion failed: {2} at {0} : {1}", __FILE__, __LINE__, std::string(##__VA_ARGS__)); DEBUG_BREAK(); } } while (0)
+    #define ASSERT(x, ...) do { if(!(x)) { if (Logger::init) ENGINE_CRITICAL("Assertion failed: {2} at {0} : {1}", __FILE__, __LINE__, AssertMessage(__VA_ARGS__)); DEBUG_BREAK(); } } while (0)
     #else
     #define ASSERT(x, ...)
     #endif // DEBUG
@@ -103,7 +140,18 @@ template <class T>
 std::string Str(const T& t)
 {
     std::stringstream ss;
-    ss << t;
+    if constexpr (requires { ss << t; })
+    {
+        ss << t;
+    }
+    else if constexpr (std::is_enum_v<T>)
+    {
+        ss << static_cast<std::underlying_type_t<T>>(t);
+    }
+    else
+    {
+        ss << "<unprintable>";
+    }
     return ss.str();
 }
 

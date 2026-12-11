@@ -4,7 +4,7 @@
 #include "engine/core/exception/EngineException.h"
 
 #ifndef _SHIPPING
-#define VK_CHECK_RESULT(x, ...) { auto _ = x; ASSERT(_ == 0, Str("[Vulkan] Error: VkResult = %d. %s", _, __VA_ARGS__)); }
+#define VK_CHECK_RESULT(x, ...) { auto _ = x; ASSERT(_ == 0, Str("[Vulkan] Error: VkResult = %d.", (int)_)); }
 #else
 #define VK_CHECK_RESULT(x, ...)
 #endif

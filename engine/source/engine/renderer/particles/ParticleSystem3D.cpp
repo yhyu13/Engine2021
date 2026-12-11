@@ -32,7 +32,7 @@ namespace longmarch
 	void ParticleSystem3D::SetDirection(const Vec3f& _direction, const float _deviation)
 	{
 		m_direction = _direction;
-		m_directionVariation = (float)(_deviation * std::_Pi);
+		m_directionVariation = (float)(_deviation * 3.14159265358979323846f);
 	}
 
 	void ParticleSystem3D::SetSpeedvariation(const float variation)
@@ -127,24 +127,24 @@ namespace longmarch
 
 	Vec3f ParticleSystem3D::GenerateRandomUnitVectorWithinCone(const Vec3f& coneDirection, const float angle)
 	{
-		float cosAngle = (float)std::cosf(angle);
+		float cosAngle = (float)std::cos(angle);
 
 		std::random_device randDevice;
 		std::mt19937 generator(randDevice());
 		std::uniform_real_distribution<double> distribution(0.0f, 1.0f);
 
-		float theta = (float)(distribution(generator) * 2.0f * std::_Pi);
+		float theta = (float)(distribution(generator) * 2.0f * 3.14159265358979323846f);
 		float y = cosAngle + (distribution(generator) * (1.0 - cosAngle));
-		float rootOneMinusZSquarred = (float)(std::sqrtf(1.0f - (y * y)));
-		float x = (float)(rootOneMinusZSquarred * std::cosf(theta));
-		float z = (float)(rootOneMinusZSquarred * std::sinf(theta));
+		float rootOneMinusZSquarred = (float)(std::sqrt(1.0f - (y * y)));
+		float x = (float)(rootOneMinusZSquarred * std::cos(theta));
+		float z = (float)(rootOneMinusZSquarred * std::sin(theta));
 
 		Vec4f direction(x, y, z, 1.0f);
 		if (coneDirection.x != 0 || coneDirection.z != 0 || (coneDirection.y != 1 && coneDirection.y != -1))
 		{
 			Vec3f rotateAxis = glm::cross(coneDirection, Vec3f(0.0f, 1.0f, 0.0f));
 			rotateAxis = glm::normalize(rotateAxis);
-			float rotateAngle = (float)std::acosf(glm::dot(coneDirection, Vec3f(0.0f, 1.0f, 0.0f)));
+			float rotateAngle = (float)std::acos(glm::dot(coneDirection, Vec3f(0.0f, 1.0f, 0.0f)));
 			Mat4 rotationMatrix(1.0f);
 			rotationMatrix = glm::rotate(rotationMatrix, -rotateAngle, rotateAxis);
 			direction = rotationMatrix * direction;
@@ -158,11 +158,11 @@ namespace longmarch
 
 	Vec3f ParticleSystem3D::GenerateRandomUnitVector()
 	{
-		float theta = (float)(NextRandomFloat() * 2.0f * std::_Pi);
+		float theta = (float)(NextRandomFloat() * 2.0f * 3.14159265358979323846f);
 		float z = (NextRandomFloat() * 2.0f) - 1.0f;
-		float rootOneMinusZSquarred = (float)(std::sqrtf(1.0f - (z * z)));
-		float x = (float)(rootOneMinusZSquarred * std::cosf(theta));
-		float y = (float)(rootOneMinusZSquarred * std::sinf(theta));
+		float rootOneMinusZSquarred = (float)(std::sqrt(1.0f - (z * z)));
+		float x = (float)(rootOneMinusZSquarred * std::cos(theta));
+		float y = (float)(rootOneMinusZSquarred * std::sin(theta));
 		return Vec3f(x, y, z);
 	}
 

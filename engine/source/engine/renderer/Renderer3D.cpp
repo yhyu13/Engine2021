@@ -1,5 +1,7 @@
 #include "engine-precompiled-header.h"
 #include "Renderer3D.h"
+
+longmarch::Renderer3D::Renderer3DStorage longmarch::Renderer3D::s_Data;
 #include "engine/Engine.h"
 #include "engine/math/SphericalHarmonics.h"
 #include "engine/math/DistributionMath.h"

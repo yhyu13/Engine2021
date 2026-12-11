@@ -2,6 +2,11 @@
 #include "FileSystem.h"
 #include "../exception/EngineException.h"
 
+#if !defined(WIN32) && !defined(WINDOWS_APP)
+#include <unistd.h>
+#include <climits>
+#endif
+
 void longmarch::FileSystem::RegisterProtocol(const std::string& name, const fs::path& path)
 {
 	s_pathProtocol[name] = path;
@@ -76,8 +81,8 @@ fs::path longmarch::FileSystem::Absolute(const fs::path& p, std::error_code& ec)
 	ec = std::error_code(::GetLastError(), std::system_category());
 	return fs::path();
 #else
-	fs::path base = current_path(ec);
-	fs::path absoluteBase = base.is_absolute() ? base : absolute(base, ec);
+	fs::path base = fs::current_path(ec);
+	fs::path absoluteBase = base.is_absolute() ? base : fs::absolute(base, ec);
 	if (!ec) {
 		if (p.empty()) {
 			return absoluteBase / p;

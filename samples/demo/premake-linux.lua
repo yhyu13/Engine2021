@@ -54,7 +54,7 @@ project "glfw"
 		g .. "/include/**.h",
 	}
 	includedirs { g .. "/include", g .. "/linux-config" }
-	defines { "_GLFW_X11", "GLFW_INCLUDE_NONE" }
+	defines { "_GLFW_X11" }
 	links { "X11", "dl", "pthread", "m" }
 
 project "soil2"
@@ -113,15 +113,6 @@ project "tileson"
 	includedirs { externals .. "/tileson/include" }
 	forceincludes { "cstdint", "cstring" }
 
-project "Remotery"
-	location (externals .. "/Remotery")
-	kind "StaticLib"
-	language "C"
-	targetdir (externals .. "/Remotery/bin")
-	objdir (externals .. "/Remotery/bin-int")
-	files { externals .. "/Remotery/lib/**.h", externals .. "/Remotery/lib/**.c" }
-	links { "pthread", "m" }
-
 -- ---------------------------------------------------------------------------
 -- engine
 -- ---------------------------------------------------------------------------
@@ -138,6 +129,10 @@ project "engine"
 		enginedir .. "/source/**.inl",
 		enginedir .. "/source/**.cpp",
 	}
+	-- Win32 ReadDirectoryChangesW watcher; editor-only, no Linux implementation yet
+	removefiles { enginedir .. "/source/engine/core/file-system/FileWatcher.cpp" }
+	-- FMOD ships Windows binaries only; AudioManagerLinux.cpp provides silent stubs
+	removefiles { enginedir .. "/source/engine/audio/AudioManager.cpp" }
 	includedirs {
 		enginedir .. "/source",
 		externals,
@@ -154,6 +149,7 @@ project "engine"
 		vendors .. "/fmod/api/core/inc",
 		vendors .. "/fmod/api/fsbank/inc",
 		vendors .. "/fmod/api/studio/inc",
+		externals .. "/imgui",
 		externals .. "/glad/include",
 		externals .. "/glfw/include",
 		externals .. "/SOIL2",
@@ -165,7 +161,7 @@ project "engine"
 	}
 	libdirs { assimp_prefix .. "/lib/x86_64-linux-gnu" }
 	links {
-		"glad", "glfw", "soil2", "imgui", "Lua540", "jsoncpp", "tileson", "Remotery",
+		"glad", "glfw", "soil2", "imgui", "Lua540", "jsoncpp", "tileson",
 		"assimp", "GL", "vulkan", "X11", "dl", "pthread", "m",
 	}
 	defines {
@@ -174,16 +170,19 @@ project "engine"
 		"MULTITHREAD_UPDATE",
 		"WCHAR_UTF8_CHAR_CONV",
 		"GAMEWORLD_UPDATE_READ_ONLY",
+		"RMT_ENABLED=0",
 	}
 	filter "configurations:Debug"
 		symbols "On"
 		optimize "Debug"
 		flags { "MultiProcessorCompile" }
 		vectorextensions "AVX2"
+		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations" }
 	filter "configurations:Release"
 		optimize "Speed"
 		flags { "MultiProcessorCompile" }
 		vectorextensions "AVX2"
+		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations" }
 
 -- ---------------------------------------------------------------------------
 -- sample application
@@ -220,6 +219,7 @@ project "application"
 		vendors .. "/fmod/api/core/inc",
 		vendors .. "/fmod/api/fsbank/inc",
 		vendors .. "/fmod/api/studio/inc",
+		externals .. "/imgui",
 		externals .. "/glad/include",
 		externals .. "/glfw/include",
 		externals .. "/SOIL2",
@@ -229,19 +229,27 @@ project "application"
 		externals .. "/tileson/include",
 		externals .. "/Remotery/lib",
 	}
-	links { "engine", "assimp", "GL", "vulkan", "X11", "dl", "pthread", "m" }
+	libdirs { assimp_prefix .. "/lib/x86_64-linux-gnu" }
+	links {
+		"engine", "glad", "glfw", "soil2", "imgui", "Lua540", "jsoncpp", "tileson",
+		"assimp", "minizip", "GL", "vulkan", "X11", "dl", "pthread", "m",
+	}
+	linkoptions { "-Wl,-rpath," .. assimp_prefix .. "/lib/x86_64-linux-gnu" }
 	defines {
 		"DEBUG_DRAW",
 		"MULTITHREAD_UPDATE",
 		"WCHAR_UTF8_CHAR_CONV",
 		"GAMEWORLD_UPDATE_READ_ONLY",
+		"RMT_ENABLED=0",
 	}
 	filter "configurations:Debug"
 		symbols "On"
 		optimize "Debug"
 		flags { "MultiProcessorCompile" }
 		vectorextensions "AVX2"
+		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations" }
 	filter "configurations:Release"
 		optimize "Speed"
 		flags { "MultiProcessorCompile" }
 		vectorextensions "AVX2"
+		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations" }

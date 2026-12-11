@@ -812,7 +812,7 @@ namespace longmarch
         static void _ON_SET_DOF_TARGET(EventQueue<EngineGraphicsEventType>::EventPtr e);
 
     public:
-        inline static Renderer3DStorage s_Data;
+        static Renderer3DStorage s_Data;
         inline static bool s_init{false};
     };
 }

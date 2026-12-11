@@ -37,7 +37,7 @@ namespace longmarch
 		return direction[best];
 	}
 
-	bool longmarch::CircleCollisions(Shape* Circle1, float PosX1, float PosY1,
+	bool CircleCollisions(Shape* Circle1, float PosX1, float PosY1,
 		Shape* Circle2, float PosX2, float PosY2)
 	{
 		throw NotImplementedException();
@@ -94,7 +94,7 @@ namespace longmarch
 		//}
 	}
 
-	bool longmarch::AABBCollisions(Shape* AABB1, float PosX1, float PosY1,
+	bool AABBCollisions(Shape* AABB1, float PosX1, float PosY1,
 		Shape* AABB2, float PosX2, float PosY2)
 	{
 		throw NotImplementedException();
@@ -185,7 +185,7 @@ namespace longmarch
 		//}
 	}
 
-	bool longmarch::CircleAABBCollisions(Shape* Circle1, float PosX1, float PosY1,
+	bool CircleAABBCollisions(Shape* Circle1, float PosX1, float PosY1,
 		Shape* AABB2, float PosX2, float PosY2)
 	{
 		throw NotImplementedException();
@@ -244,7 +244,7 @@ namespace longmarch
 		//}
 	}
 
-	bool longmarch::AABBCircleCollisions(Shape* AABB1, float PosX1, float PosY1,
+	bool AABBCircleCollisions(Shape* AABB1, float PosX1, float PosY1,
 		Shape* Circle2, float PosX2, float PosY2)
 	{
 		return longmarch::CircleAABBCollisions(Circle2, PosX2, PosY2, AABB1, PosX1, PosY1);
@@ -273,7 +273,7 @@ namespace longmarch
 		//return false;
 	}
 
-	bool longmarch::CircleReflection(Shape* Circle1, float PosX1, float PosY1,
+	bool CircleReflection(Shape* Circle1, float PosX1, float PosY1,
 		Shape* Circle2, float PosX2, float PosY2)
 	{
 		throw NotImplementedException();
@@ -294,7 +294,7 @@ namespace longmarch
 		//return false;
 	}
 
-	bool longmarch::ResolveCollision(Shape* AABB1, float PosX1, float PosY1,
+	bool ResolveCollision(Shape* AABB1, float PosX1, float PosY1,
 		Shape* AABB2, float PosX2, float PosY2)
 	{
 		if (longmarch::AABBCollisions(AABB1, PosX1, PosY1, AABB2, PosX2, PosY2) == true)
@@ -343,7 +343,7 @@ namespace longmarch
 		return false;
 	}
 
-	bool longmarch::StaticCirclevsCircle(const std::shared_ptr<Circle>& circle1, const std::shared_ptr<Circle>& circle2)
+	bool StaticCirclevsCircle(const std::shared_ptr<Circle>& circle1, const std::shared_ptr<Circle>& circle2)
 	{
 		// if squared distance between both circles is less than the squared combined radius of both circles, there is collision
 		if (glm::length2(circle2->GetCenter() - circle1->GetCenter()) <
@@ -353,7 +353,7 @@ namespace longmarch
 		return false;
 	}
 
-	bool longmarch::DynamicCirclevsCircle(const std::shared_ptr<Circle>& circle1, const Vec3f& Vel1,
+	bool DynamicCirclevsCircle(const std::shared_ptr<Circle>& circle1, const Vec3f& Vel1,
 		const std::shared_ptr<Circle>& circle2, const Vec3f& Vel2,
 		float dt, Manifold& manifold)
 	{
@@ -425,7 +425,7 @@ namespace longmarch
 		return true;
 	}
 
-	bool longmarch::StaticAABBvsAABB(const std::shared_ptr<AABB>& AABB1, const std::shared_ptr<AABB>& AABB2)
+	bool StaticAABBvsAABB(const std::shared_ptr<AABB>& AABB1, const std::shared_ptr<AABB>& AABB2)
 	{
 		Vec3f min1 = AABB1->GetMin(), min2 = AABB2->GetMin();
 		Vec3f max1 = AABB1->GetMax(), max2 = AABB2->GetMax();
@@ -440,7 +440,7 @@ namespace longmarch
 		return true;
 	}
 
-	bool longmarch::DynamicAABBvsAABB(const std::shared_ptr<AABB>& AABB1, const Vec3f& Vel1,
+	bool DynamicAABBvsAABB(const std::shared_ptr<AABB>& AABB1, const Vec3f& Vel1,
 		const std::shared_ptr<AABB>& AABB2, const Vec3f& Vel2,
 		float dt, Manifold& manifold)
 	{

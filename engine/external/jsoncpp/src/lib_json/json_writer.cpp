@@ -417,7 +417,7 @@ namespace Json {
 		case objectValue: {
 			Value::Members members(value.getMemberNames());
 			document_ += '{';
-			for (auto& it = members.begin(); it != members.end(); ++it) {
+			for (auto it = members.begin(); it != members.end(); ++it) {
 				const String& name = *it;
 				if (it != members.begin())
 					document_ += ',';
@@ -485,7 +485,7 @@ namespace Json {
 			else {
 				writeWithIndent("{");
 				indent();
-				auto& it = members.begin();
+				auto it = members.begin();
 				for (;;) {
 					const String& name = *it;
 					const Value& childValue = value[name];
@@ -704,7 +704,7 @@ namespace Json {
 			else {
 				writeWithIndent("{");
 				indent();
-				auto& it = members.begin();
+				auto it = members.begin();
 				for (;;) {
 					const String& name = *it;
 					const Value& childValue = value[name];
@@ -980,7 +980,7 @@ namespace Json {
 			else {
 				writeWithIndent("{");
 				indent();
-				auto& it = members.begin();
+				auto it = members.begin();
 				for (;;) {
 					String const& name = *it;
 					Value const& childValue = value[name];

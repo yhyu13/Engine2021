@@ -15,10 +15,10 @@ if [ ! -d "$ROOT/engine/asset" ]; then
 fi
 
 ASSIMP_PREFIX="$ROOT/engine/vendors/assimp-linux"
-if [ ! -e "$ASSIMP_PREFIX/usr/lib/x86_64-linux-gnu/libassimp.so" ]; then
+if [ ! -e "$ASSIMP_PREFIX/usr/lib/x86_64-linux-gnu/libminizip.so" ]; then
   echo "[setup] fetching local Assimp 5.0.1 (matches vendored headers)"
   TMP="$(mktemp -d)"
-  ( cd "$TMP" && apt-get download libassimp5 libassimp-dev >/dev/null )
+  ( cd "$TMP" && apt-get download libassimp5 libassimp-dev libminizip1 libminizip-dev >/dev/null )
   mkdir -p "$ASSIMP_PREFIX"
   for deb in "$TMP"/*.deb; do dpkg -x "$deb" "$ASSIMP_PREFIX"; done
   rm -rf "$TMP"

@@ -61,15 +61,19 @@ namespace longmarch
 	RemoteryInstrumentor::RemoteryInstrumentor()
 	{
 #ifdef USE_REMOTERY_PROFILING
+#if RMT_ENABLED
 		rmt_CreateGlobalInstance(&m_rmt_instance);
 		rmt_BindOpenGL(); // Remotery is built with OpenGL backend
+#endif
 #endif
 	}
 
 	RemoteryInstrumentor::~RemoteryInstrumentor()
 	{
 #ifdef USE_REMOTERY_PROFILING
-		rmt_DestroyGlobalInstance(m_rmt_instance); 
+#if RMT_ENABLED
+		rmt_DestroyGlobalInstance(m_rmt_instance);
+#endif
 #endif
 	}
 }

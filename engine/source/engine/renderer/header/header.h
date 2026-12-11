@@ -13,8 +13,8 @@
 #include "../mesh/Mesh.h"
 #include "../ParticleSystem.h"
 
-#include "../Animation/2D/Animation2D.h"
-#include "../Animation/3D/Animation3D.h"
+#include "../animation/2D/Animation2D.h"
+#include "../animation/3D/Animation3D.h"
 
 #include "../platform/OpenGL/OpenGLDebugDraw.h"
 #include "../platform/OpenGL/OpenGLPostProcessing.h"

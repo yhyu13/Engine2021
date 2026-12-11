@@ -1,5 +1,5 @@
 #pragma once
-#include "engine/renderer/animation/3d/Animation3D.h"
+#include "engine/renderer/animation/3D/Animation3D.h"
 #include "engine/renderer/mesh/Mesh.h"
 #include "engine/scene-graph/assimp/AssimpHelper.h"
 

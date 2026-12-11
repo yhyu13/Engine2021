@@ -35,14 +35,14 @@ namespace longmarch
 		float atlasProgression = lifeFactor * stageCount;
 		int currentIndex = (int)atlasProgression;
 		int nextIndex = currentIndex < stageCount - 1 ? currentIndex + 1 : currentIndex;
-		m_blendFactor = std::fmodf(atlasProgression, 1.0f);
+		m_blendFactor = std::fmod(atlasProgression, 1.0f);
 		UpdateTextureOffsets(m_currentTextureOffset, currentIndex);
 		UpdateTextureOffsets(m_nextTextureOffset, nextIndex);
 	}
 
 	void Particle3D::UpdateTextureOffsets(Vec2f& offset, const int index)
 	{
-		int column = std::fmodf(index, m_textureRows);
+		int column = std::fmod(index, m_textureRows);
 		int row = index / m_textureRows;
 		offset.x = (float)column / m_textureRows;
 		offset.y = (float)row / m_textureRows;

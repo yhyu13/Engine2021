@@ -921,7 +921,7 @@ namespace Json {
 		if (type() == nullValue)
 			*this = Value(arrayValue);
 		CZString key(index);
-		auto& it = value_.map_->lower_bound(key);
+		auto it = value_.map_->lower_bound(key);
 		if (it != value_.map_->end() && (*it).first == key)
 			return (*it).second;
 
@@ -1036,7 +1036,7 @@ namespace Json {
 			*this = Value(objectValue);
 		CZString actualKey(key, static_cast<unsigned>(strlen(key)),
 			CZString::noDuplication); // NOTE!
-		auto& it = value_.map_->lower_bound(actualKey);
+		auto it = value_.map_->lower_bound(actualKey);
 		if (it != value_.map_->end() && (*it).first == actualKey)
 			return (*it).second;
 
@@ -1055,7 +1055,7 @@ namespace Json {
 			*this = Value(objectValue);
 		CZString actualKey(key, static_cast<unsigned>(end - key),
 			CZString::duplicateOnCopy);
-		auto& it = value_.map_->lower_bound(actualKey);
+		auto it = value_.map_->lower_bound(actualKey);
 		if (it != value_.map_->end() && (*it).first == actualKey)
 			return (*it).second;
 
@@ -1165,7 +1165,7 @@ namespace Json {
 		}
 		CZString actualKey(begin, static_cast<unsigned>(end - begin),
 			CZString::noDuplication);
-		auto& it = value_.map_->find(actualKey);
+		auto it = value_.map_->find(actualKey);
 		if (it == value_.map_->end())
 			return false;
 		if (removed)
@@ -1195,7 +1195,7 @@ namespace Json {
 			return false;
 		}
 		CZString key(index);
-		auto& it = value_.map_->find(key);
+		auto it = value_.map_->find(key);
 		if (it == value_.map_->end()) {
 			return false;
 		}

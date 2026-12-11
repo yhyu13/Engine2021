@@ -362,7 +362,7 @@ namespace longmarch
         inline static GameWorld* s_currentWorld {nullptr};
 
         //! Multithreaded pool used in ParEach2 for inner function multithreading to avoid thread overflow stalling the default thread pool and the entire program
-        inline static StealThreadPool s_parEachJobPool;
+        inline static StealThreadPool s_parEachJobPool{};
         constexpr inline static int s_parEachMinBatch{64};
         
     private:

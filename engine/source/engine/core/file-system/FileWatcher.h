@@ -4,12 +4,14 @@
 
 #pragma once
 #include <filesystem>
+#if defined(WIN32) || defined(WINDOWS_APP)
 #include <windows.h>
 #include <Winbase.h>
+#include <tchar.h>
+#endif
 #include <stdlib.h>
 #include <stdio.h>
 #include <thread>
-#include <tchar.h>
 #include <vector>
 
 #include "../utility/Timer.h"

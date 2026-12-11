@@ -1,10 +1,10 @@
 #include "engine-precompiled-header.h"
 #include "OpenGLDebugDraw.h"
-#include "..\..\RenderCommand.h"
-#include "..\..\Renderer2D.h"
-#include "..\..\Shader.h"
-#include <glm\gtx\transform.hpp>
-#include <glm\ext\matrix_transform.hpp>
+#include "../../RenderCommand.h"
+#include "../../Renderer2D.h"
+#include "../../Shader.h"
+#include <glm/gtx/transform.hpp>
+#include <glm/ext/matrix_transform.hpp>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 

@@ -22,7 +22,7 @@ namespace longmarch
 		inline bool GetVisible() const { return m_IsVisible; }
 		inline ImVec4 GetStyle() const { return m_styleColor; }
 		inline void SetStyle(const ImVec4& c) { m_styleColor = c; }
-		inline void SetStyle(int r, int g, int b, int a) { m_styleColor = (ImVec4)ImColor::ImColor(r, g, b, a); }
+		inline void SetStyle(int r, int g, int b, int a) { m_styleColor = (ImVec4)ImColor(r, g, b, a); }
 
 		ImVec2 PosScaleBySize(const ImVec2& vec, const ImVec2& windowSize);
 		ImVec2 ScaleSize(const ImVec2& itemSize);

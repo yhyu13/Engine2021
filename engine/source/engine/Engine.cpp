@@ -5,7 +5,7 @@
 #include "engine/renderer/material/Material.h"
 #include "engine/core/utility/Random.h"
 #include "engine/core/thread/StealThreadPool.h"
-#include "engine/delegate/EngineDelegates/EngineDelegates.h"
+#include "engine/delegate/engineDelegates/EngineDelegates.h"
 
 namespace longmarch
 {

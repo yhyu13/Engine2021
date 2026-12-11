@@ -42,6 +42,13 @@ X11 + OpenGL drivers, and an X display.
   `Str()`, variadic-safe `ASSERT`.
 - Case-correct includes and forward-slash paths throughout.
 
+## Startup flake note
+
+Rapid back-to-back launches can see GLFW report zero monitors while X/RandR
+settles, which used to abort in `ImGui::NewFrame`. Window creation retries and
+reinitialises GLFW, ImGui waits for a monitor, and a synthetic monitor is
+inserted if none appears; five consecutive boots pass.
+
 ## Known gaps
 
 - Audio is silent (no FMOD Linux runtime in the repository).

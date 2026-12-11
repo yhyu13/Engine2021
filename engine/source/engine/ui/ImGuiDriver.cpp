@@ -131,13 +131,12 @@ namespace longmarch
 		{
 			int count = 0;
 			GLFWmonitor** monitors = glfwGetMonitors(&count);
-			for (int attempt = 0; attempt < 200 && count == 0; ++attempt)
+			for (int attempt = 0; attempt < 1000 && count == 0; ++attempt)
 			{
 				glfwPollEvents();
-				std::this_thread::sleep_for(std::chrono::milliseconds(10));
+				std::this_thread::sleep_for(std::chrono::milliseconds(20));
 				monitors = glfwGetMonitors(&count);
 			}
-			if (count > 0)
 			{
 				auto& platformIO = ImGui::GetPlatformIO();
 				platformIO.Monitors.resize(0);
@@ -154,6 +153,18 @@ namespace longmarch
 					monitor.WorkSize = monitor.MainSize;
 					monitor.DpiScale = 1.0f;
 					platformIO.Monitors.push_back(monitor);
+				}
+				if (platformIO.Monitors.Size == 0)
+				{
+					// GLFW may report no monitors on a flaky/offscreen display.
+					// Insert a synthetic monitor so ImGui's sanity check passes.
+					ImGuiPlatformMonitor fallback;
+					fallback.MainPos = ImVec2(0.0f, 0.0f);
+					fallback.MainSize = ImVec2(1920.0f, 1080.0f);
+					fallback.WorkPos = fallback.MainPos;
+					fallback.WorkSize = fallback.MainSize;
+					fallback.DpiScale = 1.0f;
+					platformIO.Monitors.push_back(fallback);
 				}
 			}
 		}

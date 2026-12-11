@@ -320,13 +320,29 @@ namespace longmarch
 		// previous GLFW process exits. Wait briefly instead of dereferencing
 		// a null monitor (which aborts inside GLFW/ImGui).
 		GLFWmonitor* monitor = nullptr;
-		for (int attempt = 0; attempt < 200 && monitor == nullptr; ++attempt)
+		for (int attempt = 0; attempt < 1000 && monitor == nullptr; ++attempt)
 		{
 			monitor = glfwGetPrimaryMonitor();
 			if (monitor == nullptr)
 			{
 				glfwPollEvents();
-				std::this_thread::sleep_for(std::chrono::milliseconds(10));
+				std::this_thread::sleep_for(std::chrono::milliseconds(20));
+			}
+		}
+		if (monitor == nullptr)
+		{
+			// Reinitialise GLFW once; the X/RandR monitor list can be stale
+			// right after a previous process exits.
+			glfwTerminate();
+			glfwInit();
+			for (int attempt = 0; attempt < 500 && monitor == nullptr; ++attempt)
+			{
+				monitor = glfwGetPrimaryMonitor();
+				if (monitor == nullptr)
+				{
+					glfwPollEvents();
+					std::this_thread::sleep_for(std::chrono::milliseconds(20));
+				}
 			}
 		}
 		if (monitor == nullptr)

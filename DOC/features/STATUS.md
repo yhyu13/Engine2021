@@ -23,7 +23,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-016 | Session isolation | Todo |
 | AF-017 | Async jobs | Done |
 | AF-018 | Event subscriptions | Done |
-| AF-019 | Script hooks | Todo |
+| AF-019 | Script hooks | Done |
 | AF-020 | Protocol versioning | Done |
 | AF-021 | Stable entity IDs | Done |
 | AF-022 | Component schema registry | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>77 done</u>, <u>13 partial</u>, <u>10 todo</u>.
+Summary: <u>78 done</u>, <u>13 partial</u>, <u>9 todo</u>.
 
 ## Evidence map
 

@@ -358,6 +358,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   and reports before/after/delta/per_frame. Done: three 10-frame checks show
   shrinking deltas (71 KB, 4.7 KB, 1.7 KB); allocation stacks are not captured.
 
+- [x] **T-095** Frame-end script hooks (AF-019): hook.set runs Lua at frame end
+  in the sandbox; a false result vetoes one world mutation. Done: hooks scenario
+  vetoes a patch with `vetoed`, clears, then applies it, and sees hook events.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

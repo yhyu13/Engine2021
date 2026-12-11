@@ -49,6 +49,8 @@ and `line` where the engine can supply them).
 | `events.subscribe` | mutate | `types[]` | filter list |
 | `events.poll` | read | `since`, `types?`, `limit?` | `events[]`, `next_cursor` |
 | `events.emit` | mutate | `type`, `data?` | `seq`, `type` |
+| `hook.set` | mutate | `code` | `installed` |
+| `hook.clear` | mutate | – | `true` |
 | `memory.check` | mutate | `frames` | `before`, `after`, `delta`, `per_frame` |
 | `lua.eval` | mutate | `code`, `limit?` | `result` (number/string/bool/null/stringified) |
 | `light.profile` | mutate | `name` (day/dusk/night) | `profile`, `intensity`, `lights` |
@@ -129,6 +131,9 @@ and `line` where the engine can supply them).
 - `events.poll` is cursor-based (exactly-once per client cursor); emitted,
   watchdog and error events share one sequence. `events.subscribe` sets the
   default type filter when `types` is omitted.
+- `hook.set` runs Lua at each frame end in the sandbox; returning false vetoes
+  one world mutation (`scene.patch/delete/load`, `entity.*`, `material.color`,
+  `light.*`) with `vetoed`. Hook runs also emit `hook.frame_end` events.
 - `memory.check` steps frames and reports managed-memory growth; it detects
   trend-level leaks but does not capture allocation stacks.
 - `lua.eval` runs Lua in a fresh state with base/math/string/table only and an

@@ -383,6 +383,10 @@ namespace longmarch
 		                  R"({"type":"object","properties":{"since":{"type":"integer","minimum":0},"types":{"type":"array","items":{"type":"string"}},"limit":{"type":"integer","maximum":500}}})"));
 		tools.append(tool("events.emit", "Emit a custom agent event", "mutate",
 		                  R"({"type":"object","required":["type"],"properties":{"type":{"type":"string"},"data":{}}})"));
+		tools.append(tool("hook.set", "Install a frame-end Lua hook that can veto one mutation", "mutate",
+		                  R"({"type":"object","required":["code"],"properties":{"code":{"type":"string"}}})"));
+		tools.append(tool("hook.clear", "Remove the frame-end hook", "mutate",
+		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("memory.check", "Step frames and report managed-memory growth", "mutate",
 		                  R"({"type":"object","required":["frames"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":10000}}})"));
 		tools.append(tool("lua.eval", "Run Lua in a sandboxed state with an instruction limit", "mutate",
@@ -578,6 +582,19 @@ namespace longmarch
 		const std::string method = request.get("method", "").asString();
 		const Json::Value id = MakeRpcId(request);
 
+		static const std::set<std::string> kMutating = {
+			"scene.patch", "scene.delete", "scene.load", "entity.spawn",
+			"entity.instantiate", "entity.batch", "entity.reparent",
+			"material.color", "light.profile", "light.intensity"
+		};
+		if (m_vetoOnce && kMutating.count(method))
+		{
+			m_vetoOnce = false;
+			WriteError(id, "vetoed", "frame-end hook vetoed the next mutation",
+			           "Call hook.clear or let the hook return true.");
+			return;
+		}
+
 		if (method == "scene.hash")
 		{
 			const auto hash = WorldHasher::HashCurrentWorld();
@@ -720,6 +737,32 @@ namespace longmarch
 			result["events"] = events;
 			result["next_cursor"] = Json::Value::UInt64(cursor);
 			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "hook.set")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			m_hookCode = params.get("code", "").asString();
+			if (m_hookCode.empty())
+			{
+				WriteError(id, "invalid_params", "code is required", "Send {\"code\":\"return true\"}.");
+				return;
+			}
+			Json::Value result;
+			result["installed"] = true;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "hook.clear")
+		{
+			m_hookCode.clear();
+			m_vetoOnce = false;
+			WriteMutatingResult(id, Json::Value(true), method,
+			                    request.get("params", Json::Value(Json::objectValue)), "");
 			AfterCompleted();
 			return;
 		}
@@ -3111,6 +3154,34 @@ namespace longmarch
 				m_events.push_back(ev);
 				while (m_events.size() > 1000) m_events.pop_front();
 			}
+		}
+		if (!m_hookCode.empty())
+		{
+			lua_State* L = luaL_newstate();
+			luaL_requiref(L, "_G", luaopen_base, 1); lua_pop(L, 1);
+			luaL_requiref(L, "math", luaopen_math, 1); lua_pop(L, 1);
+			luaL_requiref(L, "string", luaopen_string, 1); lua_pop(L, 1);
+			luaL_requiref(L, "table", luaopen_table, 1); lua_pop(L, 1);
+			g_luaSteps = 20000;
+			lua_sethook(L, LuaLimitHook, LUA_MASKCOUNT, 1000);
+			bool veto = false;
+			bool ok = false;
+			if (luaL_loadstring(L, m_hookCode.c_str()) == LUA_OK && lua_pcall(L, 0, 1, 0) == LUA_OK)
+			{
+				ok = true;
+				veto = lua_isboolean(L, -1) && !lua_toboolean(L, -1);
+			}
+			lua_close(L);
+			if (veto) m_vetoOnce = true;
+			AgentEvent ev;
+			ev.seq = m_nextEvent++;
+			ev.type = "hook.frame_end";
+			ev.time = std::chrono::duration<double>(
+				std::chrono::system_clock::now().time_since_epoch()).count();
+			ev.data["ok"] = ok;
+			ev.data["veto"] = veto;
+			m_events.push_back(ev);
+			while (m_events.size() > 1000) m_events.pop_front();
 		}
 		if (m_debugFrames > 0) --m_debugFrames;
 		InputManager::GetInstance()->ClearInjectedTriggers();

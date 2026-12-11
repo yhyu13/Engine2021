@@ -1,0 +1,16 @@
+{
+  "name": "hooks",
+  "steps": [
+    {"tool": "hook.set", "params": {"code": "return false"}, "expect": {"path": "installed", "op": "eq", "value": true}},
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "scene.patch",
+     "params": {"ops": [{"path": "/entities/4/Transform3DCom/position", "value": [0, -10, 0]}]},
+     "expect_error": "vetoed"},
+    {"tool": "hook.clear"},
+    {"tool": "scene.patch",
+     "params": {"ops": [{"path": "/entities/4/Transform3DCom/position", "value": [0, -10, 0]}]},
+     "expect": {"path": "applied", "op": "eq", "value": 1}},
+    {"tool": "events.poll", "params": {"since": 0, "types": ["hook.frame_end"]},
+     "expect": {"path": "events.#", "op": "gt", "value": 0}}
+  ]
+}

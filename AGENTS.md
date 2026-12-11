@@ -66,7 +66,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `scripts/scenario-run.py <file.json>`. One-shot CLI:
   `./scripts/engine-call.sh scene.hash '{}'`.
   `./scripts/test-agent-all.sh` runs the whole agent suite. API reference:
-  `DOC/features/AGENT_API.md`. Spec and roadmap:
+  `DOC/features/AGENT_API.md`. Feature status: `DOC/features/STATUS.md`. Spec and roadmap:
   `specs/001-deterministic-agent-loop/` and `DOC/features/REVIEW.md`.
 
 ---

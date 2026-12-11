@@ -68,6 +68,8 @@ printf '%s\n' \
 | samples/demo/run-linux.sh --agent
 ```
 
+Feature status: `STATUS.md` (done/partial/todo for all 100).
+
 Scenarios: `scripts/scenario-run.py <file.json>` runs tools sequentially against
 one engine process with assertions, saved results and refs; examples under
 `specs/001-deterministic-agent-loop/scenarios/`.

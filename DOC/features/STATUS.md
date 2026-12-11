@@ -73,7 +73,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-066 | GPU capture trigger | Todo |
 | AF-067 | Frame stats | Done |
 | AF-068 | GPU timer queries | Done |
-| AF-069 | Debug draw protocol | Todo |
+| AF-069 | Debug draw protocol | Done |
 | AF-070 | Overlay annotations | Todo |
 | AF-071 | Material live edit | Todo |
 | AF-072 | Render target readback | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>64 done</u>, <u>13 partial</u>, <u>23 todo</u>.
+Summary: <u>65 done</u>, <u>13 partial</u>, <u>22 todo</u>.
 
 ## Evidence map
 

@@ -21,6 +21,7 @@
 #include "engine/scene-graph/Scene3DManager.h"
 #include "engine/ecs/components/3d/Body3DCom.h"
 #include "engine/physics/AABB.h"
+#include <glad/glad.h>
 #include "engine/scene-graph/Scene3DNode.h"
 #include <functional>
 
@@ -371,6 +372,10 @@ namespace longmarch
 		                  R"({"type":"object","required":["name"],"properties":{"name":{"type":"string"},"position":{"type":"array","items":{"type":"number"}},"type":{"type":"integer"},"add_to_root":{"type":"boolean"}}})"));
 		tools.append(tool("entity.spawn", "Create an entity, optionally 3D with a transform", "mutate",
 		                  R"({"type":"object","properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["empty","3d"]},"type":{"type":"integer"},"position":{"type":"array","items":{"type":"number"}},"add_to_root":{"type":"boolean"}}})"));
+		tools.append(tool("debug.lines", "Draw screen-space lines for N frames", "mutate",
+		                  R"({"type":"object","required":["lines"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":600},"lines":{"type":"array"}}})"));
+		tools.append(tool("debug.clear", "Clear pending debug lines", "mutate",
+		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.query", "Sphere or ray query over entity AABBs", "read",
 		                  R"({"type":"object","properties":{"center":{"type":"array"},"radius":{"type":"number"},"origin":{"type":"array"},"direction":{"type":"array"},"max_distance":{"type":"number"},"limit":{"type":"integer","maximum":200}}})"));
 		tools.append(tool("entity.reparent", "Reparent an entity, preserving world transform", "mutate",
@@ -799,6 +804,51 @@ namespace longmarch
 				return;
 			}
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "debug.lines")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Json::Value lines = params.get("lines", Json::Value(Json::arrayValue));
+			if (!lines.isArray() || lines.empty())
+			{
+				WriteError(id, "invalid_params", "lines must be a non-empty array",
+				           "Send {\"lines\":[{\"from\":[x,y],\"to\":[x,y],\"color\":[r,g,b]}]}.");
+				return;
+			}
+			m_debugLines.clear();
+			for (const auto& l : lines)
+			{
+				if (!l["from"].isArray() || !l["to"].isArray()) continue;
+				DebugLine d{};
+				d.x0 = l["from"][0].asFloat(); d.y0 = l["from"][1].asFloat();
+				d.x1 = l["to"][0].asFloat(); d.y1 = l["to"][1].asFloat();
+				d.r = 1.0f; d.g = 1.0f; d.b = 1.0f;
+				if (l["color"].isArray() && l["color"].size() == 3)
+				{
+					d.r = l["color"][0].asFloat() / 255.0f;
+					d.g = l["color"][1].asFloat() / 255.0f;
+					d.b = l["color"][2].asFloat() / 255.0f;
+				}
+				m_debugLines.push_back(d);
+			}
+			m_debugFrames = std::max(1, std::min(600, params.get("frames", 60).asInt()));
+			Json::Value result;
+			result["lines"] = Json::Value::UInt64(m_debugLines.size());
+			result["frames"] = m_debugFrames;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "debug.clear")
+		{
+			m_debugLines.clear();
+			m_debugFrames = 0;
+			WriteMutatingResult(id, Json::Value(true), method,
+			                    request.get("params", Json::Value(Json::objectValue)), "");
 			AfterCompleted();
 			return;
 		}
@@ -2583,8 +2633,67 @@ namespace longmarch
 		           "Call tools.list to see the implemented surface.");
 	}
 
+	void AgentServer::DrawDebugLines()
+	{
+		if (m_debugFrames <= 0 || m_debugLines.empty()) return;
+		if (m_debugProgram == 0)
+		{
+			const char* vs = "#version 450\nlayout(location=0) in vec2 aPos;\n"
+			                 "layout(location=1) in vec3 aColor;\nout vec3 vColor;\n"
+			                 "void main(){ vColor=aColor; gl_Position=vec4(aPos,0.0,1.0); }\n";
+			const char* fs = "#version 450\nin vec3 vColor;\nout vec4 FragColor;\n"
+			                 "void main(){ FragColor=vec4(vColor,1.0); }\n";
+			auto compile = [](GLenum type, const char* src)
+			{
+				GLuint s = glCreateShader(type);
+				glShaderSource(s, 1, &src, nullptr);
+				glCompileShader(s);
+				return s;
+			};
+			GLuint v = compile(GL_VERTEX_SHADER, vs);
+			GLuint f = compile(GL_FRAGMENT_SHADER, fs);
+			m_debugProgram = glCreateProgram();
+			glAttachShader(m_debugProgram, v);
+			glAttachShader(m_debugProgram, f);
+			glLinkProgram(m_debugProgram);
+			glDeleteShader(v);
+			glDeleteShader(f);
+			glGenVertexArrays(1, &m_debugVao);
+			glGenBuffers(1, &m_debugVbo);
+		}
+		const int w = Engine::GetWindow() ? static_cast<int>(Engine::GetWindow()->GetWidth()) : 1920;
+		const int h = Engine::GetWindow() ? static_cast<int>(Engine::GetWindow()->GetHeight()) : 1080;
+		std::vector<float> data;
+		data.reserve(m_debugLines.size() * 10);
+		for (const auto& l : m_debugLines)
+		{
+			const float xs[2] = { l.x0, l.x1 };
+			const float ys[2] = { l.y0, l.y1 };
+			for (int i = 0; i < 2; ++i)
+			{
+				data.push_back(xs[i] / w * 2.0f - 1.0f);
+				data.push_back(1.0f - ys[i] / h * 2.0f);
+				data.push_back(l.r); data.push_back(l.g); data.push_back(l.b);
+			}
+		}
+		glUseProgram(m_debugProgram);
+		glBindVertexArray(m_debugVao);
+		glBindBuffer(GL_ARRAY_BUFFER, m_debugVbo);
+		glBufferData(GL_ARRAY_BUFFER, data.size() * sizeof(float), data.data(), GL_STREAM_DRAW);
+		glEnableVertexAttribArray(0);
+		glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+		glEnableVertexAttribArray(1);
+		glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(2 * sizeof(float)));
+		glDisable(GL_DEPTH_TEST);
+		glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(m_debugLines.size() * 2));
+		glEnable(GL_DEPTH_TEST);
+		glBindVertexArray(0);
+		glUseProgram(0);
+	}
+
 	void AgentServer::OnPreSwap()
 	{
+		DrawDebugLines();
 		if (m_gpuQueryActive)
 		{
 			glEndQuery(GL_TIME_ELAPSED);
@@ -2634,6 +2743,7 @@ namespace longmarch
 				WriteNotification("engine.watchdog", params);
 			}
 		}
+		if (m_debugFrames > 0) --m_debugFrames;
 		InputManager::GetInstance()->ClearInjectedTriggers();
 		for (int key : m_autoReleaseKeys)
 		{

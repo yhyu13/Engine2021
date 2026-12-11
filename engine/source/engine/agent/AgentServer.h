@@ -151,6 +151,18 @@ namespace longmarch
 		int m_readX{ 0 }, m_readY{ 0 }, m_readW{ 0 }, m_readH{ 0 };
 		FrameCapture::ReadResult m_readResult;
 
+		struct DebugLine
+		{
+			float x0, y0, x1, y1;
+			float r, g, b;
+		};
+		std::vector<DebugLine> m_debugLines;
+		int m_debugFrames{ 0 };
+		unsigned int m_debugProgram{ 0 };
+		unsigned int m_debugVao{ 0 };
+		unsigned int m_debugVbo{ 0 };
+		void DrawDebugLines();
+
 		unsigned int m_gpuQuery{ 0 };
 		bool m_gpuQueryActive{ false };
 		bool m_gpuQueryEnded{ false };

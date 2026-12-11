@@ -292,6 +292,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   compares draw_calls (10%), gpu_frame_ms/frame_ms (50% for debug noise) to a
   baseline; --update writes it. Done: baseline run passes; a 1.0 baseline fails.
 
+- [x] **T-080** Debug draw protocol (AF-069): debug.lines draws screen-space
+  lines with a runtime shader before swap; debug.clear removes them. Done:
+  debug_lines scenario captured a red line at y=540 and read a red-shifted strip.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

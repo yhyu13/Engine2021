@@ -1,0 +1,16 @@
+{
+  "name": "debug_lines",
+  "steps": [
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "frame.capture", "params": {"path": "captures/dbg_before.png"}},
+    {"tool": "debug.lines", "params": {"frames": 10, "lines": [{"from": [100, 540], "to": [1820, 540], "color": [255, 0, 0]}]},
+     "expect": {"path": "lines", "op": "eq", "value": 1}},
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "frame.capture", "params": {"path": "captures/dbg_after.png"}},
+    {"tool": "frame.compare", "params": {"a": "captures/dbg_before.png", "b": "captures/dbg_after.png", "tolerance": 8},
+     "expect": {"path": "percent", "op": "gt", "value": 0.01}},
+    {"tool": "frame.read", "params": {"x": 800, "y": 535, "width": 200, "height": 10},
+     "expect": {"path": "average.0", "op": "gt", "value": 5}},
+    {"tool": "debug.clear"}
+  ]
+}

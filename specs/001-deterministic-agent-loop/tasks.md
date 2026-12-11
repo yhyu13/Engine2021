@@ -155,6 +155,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   emits an `engine.error` notification and exits 0 without teardown. Done:
   crash scenario deletes SceneRoot, gets the notification, clean exit.
 
+- [x] **T-045** Stable snapshot serialization (AF-096): entities are sorted by
+  id and component keys are deterministic. Done: two fresh boots produce
+  byte-identical snapshots (57 entities, 7594 bytes).
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

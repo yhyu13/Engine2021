@@ -2,6 +2,7 @@
 
 #include "engine/core/exception/EngineException.h"
 #include "engine/core/EngineCore.h"
+#include "engine/agent/AgentServer.h"
 
 #ifndef _SHIPPING
 #pragma comment(linker, "/SUBSYSTEM:console")
@@ -13,11 +14,27 @@ extern longmarch::Engine* longmarch::CreateEngineApplication();
 
 int main(int argc, char** argv)
 {
+	bool agentMode = false;
+	for (int i = 1; i < argc; ++i)
+	{
+		if (std::string(argv[i]) == "--agent") agentMode = true;
+	}
+	// Keep stdout clean for JSON-RPC in agent mode.
+	longmarch::Logger::SetUseStderrSink(agentMode);
+
 	Engine* engine = longmarch::CreateEngineApplication();
 	try
 	{
 		engine->Init();
+		if (agentMode)
+		{
+			longmarch::Engine::SetPaused(true);
+			longmarch::AgentServer::GetInstance()->Start();
+			engine->PreUpdate().Connect([]() { longmarch::AgentServer::GetInstance()->Poll(); });
+			engine->PostRenderUpdate().Connect([]() { longmarch::AgentServer::GetInstance()->OnFrameEnd(); });
+		}
 		engine->Run();
+		longmarch::AgentServer::GetInstance()->Stop();
 	}
 	catch (const EngineException& e)
 	{

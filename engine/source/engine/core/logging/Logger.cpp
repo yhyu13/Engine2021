@@ -26,7 +26,9 @@ namespace longmarch
 
 			auto imTermSink = TerminalLogger::GetInstance()->get_terminal_helper();
 			{
-				auto stdout_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt >();
+				spdlog::sink_ptr stdout_sink = Logger::useStderrSink
+					? spdlog::sink_ptr(std::make_shared<spdlog::sinks::stderr_color_sink_mt>())
+					: spdlog::sink_ptr(std::make_shared<spdlog::sinks::stdout_color_sink_mt>());
 				auto rotating_sink = std::make_shared<spdlog::sinks::rotating_file_sink_mt>("eng_log.txt", 1024 * 1024 * 10, 3, false);
 				std::vector<spdlog::sink_ptr> sinks{ stdout_sink, rotating_sink, imTermSink };
 #if USE_ASYNC_LOGGER == 1
@@ -43,7 +45,9 @@ namespace longmarch
 			}
 
 			{
-				auto stdout_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt >();
+				spdlog::sink_ptr stdout_sink = Logger::useStderrSink
+					? spdlog::sink_ptr(std::make_shared<spdlog::sinks::stderr_color_sink_mt>())
+					: spdlog::sink_ptr(std::make_shared<spdlog::sinks::stdout_color_sink_mt>());
 				auto rotating_sink = std::make_shared<spdlog::sinks::rotating_file_sink_mt>("app_log.txt", 1024 * 1024 * 10, 3, false);
 				std::vector<spdlog::sink_ptr> sinks{ stdout_sink, rotating_sink, imTermSink };
 #if USE_ASYNC_LOGGER == 1

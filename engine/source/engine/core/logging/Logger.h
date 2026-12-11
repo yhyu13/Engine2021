@@ -24,6 +24,9 @@ namespace longmarch
 
 	public:
 		inline static bool init = { false };
+		//! Agent mode speaks JSON-RPC on stdout; keep logs on stderr.
+		inline static bool useStderrSink = { false };
+		inline static void SetUseStderrSink(bool v) { useStderrSink = v; }
 
 	private:
 		inline static std::shared_ptr<spdlog::logger> s_engineLogger = { nullptr }; // Could be an async logger

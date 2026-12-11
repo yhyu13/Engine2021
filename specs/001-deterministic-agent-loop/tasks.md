@@ -5,18 +5,18 @@ Each task ends with a runnable check; "Done" means the check passed.
 
 ## Phase 1 — Transport and control plane
 
-- [ ] **T-001** Create `engine/source/engine/agent/` skeleton (`AgentServer`,
+- [x] **T-001** Create `engine/source/engine/agent/` skeleton (`AgentServer`,
   `ToolRegistry`, `CommandBus`, `ErrorCatalog`) and add `--agent` parsing in
   `Main.h`. Done: binary starts, prints one JSON `{"ready":true}` line, exits on
   EOF.
-- [ ] **T-002** JSON-RPC envelope + request loop on stdin, drained in
+- [x] **T-002** JSON-RPC envelope + request loop on stdin, drained in
   `Engine::PreUpdate`. Done: `session.handshake` returns protocol/schema version
   and engine version.
 - [ ] **T-003** `ErrorCatalog` with ~20 stable codes and hints; all failures use
   `MakeError`. Done: unknown method returns `method_not_found` with hint; process
-  survives. (AF-100)
+  survives. (AF-100) — base codes landed; full 20-code catalog pending.
 - [ ] **T-004** `ToolRegistry` with schema generation; `tools.list`. Done: ≥12
-  tools with name/description/input schema/tier. (AF-013)
+  tools with name/description/input schema/tier. (AF-013) — 7 registered; 12-tool target pending.
 - [ ] **T-005** `CommandBus` with idempotency keys, journal sequence, main-thread
   execution. Done: duplicate `idempotency_key` returns cached result; journal seq
   increments once. (AF-003)

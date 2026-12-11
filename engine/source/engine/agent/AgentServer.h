@@ -1,0 +1,73 @@
+#pragma once
+
+#include <atomic>
+#include <deque>
+#include <mutex>
+#include <string>
+#include <thread>
+
+#include <json/json.h>
+
+namespace longmarch
+{
+	/**
+	 * Line-delimited JSON-RPC 2.0 server for agent clients (AF-001).
+	 *
+	 * Requests arrive on stdin from a reader thread. Read-only session calls
+	 * (session.handshake, tools.list) are answered immediately; anything that
+	 * touches engine state is queued and executed on the main thread from
+	 * Poll(), which the engine loop calls at frame start.
+	 */
+	class AgentServer
+	{
+	public:
+		static AgentServer* GetInstance();
+
+		// Start listening on stdin. Call after Engine::Init().
+		void Start();
+		void Stop();
+		bool IsRunning() const { return m_running.load(); }
+
+		// Main thread: drain queued requests.
+		void Poll();
+		// Main thread: frame accounting for time.step.
+		void OnFrameEnd();
+
+	private:
+		AgentServer() = default;
+		~AgentServer();
+
+		void ReaderLoop();
+		void HandleImmediate(const Json::Value& request);
+		void HandleOnMainThread(const Json::Value& request);
+		void Dispatch(const Json::Value& request);
+
+		void WriteResponse(const Json::Value& id, const Json::Value& result);
+		void WriteError(const Json::Value& id, const std::string& code,
+		                const std::string& message, const std::string& hint);
+		static Json::Value MakeError(const std::string& code, const std::string& message,
+		                             const std::string& hint);
+
+		static Json::Value ToolList();
+
+	private:
+		std::thread m_reader;
+		std::atomic<bool> m_running{ false };
+		std::atomic<bool> m_stopRequested{ false };
+
+		std::mutex m_queueMutex;
+		std::deque<Json::Value> m_queue;
+
+		std::mutex m_writeMutex;
+
+		// time.step state (main thread only)
+		bool m_stepActive{ false };
+		Json::Value m_stepId;
+		Json::Value m_stepParams;
+		long long m_stepRemaining{ 0 };
+		long long m_stepFrames{ 0 };
+		double m_stepDt{ 1.0 / 60.0 };
+		long long m_frame{ 0 };
+		double m_simTime{ 0.0 };
+	};
+}

@@ -1,5 +1,6 @@
 #include "engine-precompiled-header.h"
 #include "GameWorld.h"
+#include "components/3d/Transform3DCom.h"
 #include "BaseComponentSystem.h"
 #include "engine/ecs/components/ActiveCom.h"
 #include "engine/ecs/components/ParentCom.h"
@@ -843,3 +844,8 @@ void GameWorld::ParEachChunk_Internal(const LongMarch_Vector<EntityChunkContext>
         job.wait();
     }
 }
+
+// Explicit instantiation required for release builds: Scene3DCom::Draw uses this
+// out-of-line template and GCC does not emit it from the .inl in optimized TUs.
+template longmarch::ComponentDecorator<longmarch::Transform3DCom>
+longmarch::EntityDecorator::GetComponent<longmarch::Transform3DCom>() const;

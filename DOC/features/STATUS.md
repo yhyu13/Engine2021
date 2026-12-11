@@ -64,7 +64,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-057 | Leak hooks | Todo |
 | AF-058 | Render graph validator | Todo |
 | AF-059 | Shader diagnostics | Partial |
-| AF-060 | Smoke matrix | Todo |
+| AF-060 | Smoke matrix | Partial |
 | AF-061 | Time-travel state | Todo |
 | AF-062 | Tool self-tests | Partial |
 | AF-063 | Render feature toggles | Done |
@@ -82,7 +82,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-075 | One-command bootstrap | Done |
 | AF-076 | Incremental build | Done |
 | AF-077 | Build diagnostics JSON | Done |
-| AF-078 | CI matrix | Todo |
+| AF-078 | CI matrix | Partial |
 | AF-079 | Package/export CLI | Done |
 | AF-080 | Config schema | Done |
 | AF-081 | License report | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>72 done</u>, <u>13 partial</u>, <u>15 todo</u>.
+Summary: <u>72 done</u>, <u>15 partial</u>, <u>13 todo</u>.
 
 ## Evidence map
 

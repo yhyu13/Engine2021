@@ -332,6 +332,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   scenario counts 57 transforms, returns 3 ids, rejects an unknown component,
   and finds lights.
 
+- [x] **T-089** Release build + smoke (AF-060/AF-078 partial): fixed a missing
+  EntityDecorator::GetComponent<Transform3DCom> instantiation that broke the
+  release link; test-release.sh builds release and runs handshake/hash/step/quit.
+  Done: release binary 10.9 MB, 57 entities, same scene hash as debug.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

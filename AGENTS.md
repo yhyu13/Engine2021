@@ -58,6 +58,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Package: `./scripts/package.sh debug [--list]` -> `dist/*.tar.gz`.
 - Licenses: `./scripts/license-report.py [--json] [--strict]`.
 - Incremental build: `./scripts/test-incremental.sh` (no-op <=10s).
+- Release smoke: `./scripts/test-release.sh` (release build + agent handshake).
 - Perf gate: `./scripts/perf-check.py [--update]` (baseline is machine-local).
 - Budget report: `./scripts/budget-report.py [--json] [--no-load]`.
 - Tooling tests: `./scripts/test-tooling.sh`.

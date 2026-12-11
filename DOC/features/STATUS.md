@@ -49,7 +49,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-042 | Shader include validation | Partial |
 | AF-043 | Asset thumbnails | Todo |
 | AF-044 | Asset diff | Todo |
-| AF-045 | Placeholder synthesis | Todo |
+| AF-045 | Placeholder synthesis | Done |
 | AF-046 | Budget reports | Todo |
 | AF-047 | Asset cache | Todo |
 | AF-048 | Golden-frame tests | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>46 done</u>, <u>25 partial</u>, <u>29 todo</u>.
+Summary: <u>47 done</u>, <u>25 partial</u>, <u>28 todo</u>.
 
 ## Evidence map
 

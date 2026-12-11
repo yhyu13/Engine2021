@@ -703,21 +703,35 @@ namespace longmarch
 				           "Raise max_entities with limits.set or delete entities.");
 				return;
 			}
+			std::string usedPrefab = prefab;
+			bool placeholder = false;
 			if (!resources->Has(prefab))
 			{
-				WriteError(id, "unknown_prefab", "scene node '" + prefab + "' is not loaded",
-				           "Use a name loaded from the scene (e.g. cube, sponza, wheel_prefab).");
-				return;
+				if (!params.get("placeholder", false).asBool())
+				{
+					WriteError(id, "unknown_prefab", "scene node '" + prefab + "' is not loaded",
+					           "Use a name loaded from the scene or pass {\"placeholder\":true}.");
+					return;
+				}
+				usedPrefab = resources->Has("sphere") ? "sphere" : "";
+				placeholder = true;
+				if (usedPrefab.empty())
+				{
+					WriteError(id, "unknown_prefab", "no placeholder scene node is loaded",
+					           "Load a fallback prefab or use entity.spawn.");
+					return;
+				}
 			}
 			const EntityType type = static_cast<EntityType>(params.get("type", 2).asUInt());
 			const bool addToRoot = params.get("add_to_root", true).asBool();
 			auto decorator = world->GenerateEntity3DNoCollision(type, true, addToRoot);
-			Scene3DManager::GetInstance()->LoadSceneNodeToEntity(decorator, prefab);
+			Scene3DManager::GetInstance()->LoadSceneNodeToEntity(decorator, usedPrefab);
 			const Entity e = decorator.GetEntity();
 			const std::string name = params.get("name", "").asString();
 			Json::Value result;
 			result["entity"] = Json::Value::UInt(e.m_id);
-			result["prefab"] = prefab;
+			result["prefab"] = usedPrefab;
+			result["placeholder"] = placeholder;
 			if (params["position"].isArray())
 			{
 				const auto pos = Vec3f(params["position"][0].asFloat(), params["position"][1].asFloat(),

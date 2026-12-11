@@ -223,6 +223,12 @@ Each task ends with a runnable check; "Done" means the check passed.
   resolution (`constructed value does not match the lookup key`), so the
   physics-spawn path was reverted instead of shipping a crash.
 
+- [x] **T-062** Placeholder synthesis (AF-045): entity.instantiate with
+  `placeholder:true` substitutes the loaded `sphere` node when the requested
+  prefab is absent and reports `placeholder:true`. Done: placeholder scenario
+  creates two fallbacks, deletes them, and rejects a missing prefab without the
+  flag.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

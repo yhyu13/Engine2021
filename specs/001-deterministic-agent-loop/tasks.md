@@ -146,6 +146,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   Done: prefab scenario creates a cube, validates, steps, and deletes it.
   Override persistence and unpack remain open.
 
+- [x] **T-043** Async jobs (AF-017): jobs.submit/status/wait/cancel for
+  asset.hash and asset.list on a worker thread. Done: test-jobs.py matches the
+  async hash to asset.stat and lists 5 files.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

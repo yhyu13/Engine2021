@@ -327,6 +327,14 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.validate", "Check transform/name invariants in the world", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("jobs.submit", "Run an asset hash/list job asynchronously", "mutate",
+		                  R"({"type":"object","required":["tool","params"],"properties":{"tool":{"type":"string","enum":["asset.hash","asset.list"]},"params":{"type":"object"}}})"));
+		tools.append(tool("jobs.status", "Status/result of an async job", "read",
+		                  R"({"type":"object","required":["job"],"properties":{"job":{"type":"integer"}}})"));
+		tools.append(tool("jobs.wait", "Wait up to timeout_ms for a job", "read",
+		                  R"({"type":"object","required":["job"],"properties":{"job":{"type":"integer"},"timeout_ms":{"type":"integer"}}})"));
+		tools.append(tool("jobs.cancel", "Request cancellation of a job", "mutate",
+		                  R"({"type":"object","required":["job"],"properties":{"job":{"type":"integer"}}})"));
 		tools.append(tool("asset.stat", "Stat and hash one asset file", "read",
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
 		tools.append(tool("asset.list", "List files under an asset directory", "read",
@@ -1220,6 +1228,146 @@ namespace longmarch
 			result["checked"] = Json::Value::UInt64(checked);
 			result["issues"] = issues;
 			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "jobs.submit")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string tool = params.get("tool", "").asString();
+			const Json::Value toolParams = params.get("params", Json::Value(Json::objectValue));
+			const std::string path = toolParams.get("path", toolParams.get("dir", "")).asString();
+			std::string error;
+			if ((tool != "asset.hash" && tool != "asset.list") || !ValidateRelativePath(path, error))
+			{
+				WriteError(id, "invalid_params", "unsupported job or path",
+				           "Use tool asset.hash {path} or asset.list {dir} with relative paths.");
+				return;
+			}
+			auto job = std::make_shared<AsyncJob>();
+			job->id = m_nextJob++;
+			job->tool = tool;
+			{
+				std::lock_guard<std::mutex> lock(m_jobsMutex);
+				m_jobs[job->id] = job;
+			}
+			const bool recursive = toolParams.get("recursive", false).asBool();
+			const std::uint64_t limit = std::min<std::uint64_t>(toolParams.get("limit", 500).asUInt64(), 500);
+			std::thread([job, tool, path, recursive, limit]()
+			{
+				try
+				{
+					const fs::path absolute = fs::absolute(path);
+					if (tool == "asset.hash")
+					{
+						if (!fs::exists(absolute) || !fs::is_regular_file(absolute))
+						{
+							job->state = "failed";
+							job->error = "file not found: " + path;
+							return;
+						}
+						job->result["path"] = absolute.string();
+						job->result["size"] = Json::Value::UInt64(fs::file_size(absolute));
+						job->result["hash"] = FnvHashFile(absolute);
+					}
+					else
+					{
+						if (!fs::exists(absolute) || !fs::is_directory(absolute))
+						{
+							job->state = "failed";
+							job->error = "directory not found: " + path;
+							return;
+						}
+						Json::Value files(Json::arrayValue);
+						auto add = [&](const fs::directory_entry& e)
+						{
+							if (job->cancel.load() || files.size() >= limit) return;
+							if (!e.is_regular_file()) return;
+							Json::Value f;
+							f["path"] = e.path().string();
+							f["size"] = Json::Value::UInt64(e.file_size());
+							files.append(f);
+						};
+						if (recursive) { for (const auto& e : fs::recursive_directory_iterator(absolute)) add(e); }
+						else { for (const auto& e : fs::directory_iterator(absolute)) add(e); }
+						job->result["dir"] = absolute.string();
+						job->result["files"] = files;
+						job->result["cancelled"] = job->cancel.load();
+					}
+					job->state = job->cancel.load() ? "cancelled" : "done";
+				}
+				catch (const std::exception& e)
+				{
+					job->state = "failed";
+					job->error = e.what();
+				}
+			}).detach();
+
+			Json::Value result;
+			result["job"] = Json::Value::UInt64(job->id);
+			result["state"] = job->state;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "jobs.status" || method == "jobs.wait")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::uint64_t jobId = params.get("job", 0).asUInt64();
+			std::shared_ptr<AsyncJob> job;
+			{
+				std::lock_guard<std::mutex> lock(m_jobsMutex);
+				if (auto it = m_jobs.find(jobId); it != m_jobs.end()) job = it->second;
+			}
+			if (!job)
+			{
+				WriteError(id, "job_not_found", "unknown job id",
+				           "Use jobs.submit and keep the returned id.");
+				return;
+			}
+			if (method == "jobs.wait")
+			{
+				const std::uint64_t timeout = params.get("timeout_ms", 5000).asUInt64();
+				const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout);
+				while (job->state == "running" && std::chrono::steady_clock::now() < deadline)
+				{
+					std::this_thread::sleep_for(std::chrono::milliseconds(5));
+				}
+			}
+			Json::Value result;
+			result["job"] = Json::Value::UInt64(job->id);
+			result["tool"] = job->tool;
+			result["state"] = job->state;
+			if (job->state == "done" || job->state == "cancelled") result["result"] = job->result;
+			if (job->state == "failed") result["error"] = job->error;
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "jobs.cancel")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::uint64_t jobId = params.get("job", 0).asUInt64();
+			std::shared_ptr<AsyncJob> job;
+			{
+				std::lock_guard<std::mutex> lock(m_jobsMutex);
+				if (auto it = m_jobs.find(jobId); it != m_jobs.end()) job = it->second;
+			}
+			if (!job)
+			{
+				WriteError(id, "job_not_found", "unknown job id",
+				           "Use jobs.submit and keep the returned id.");
+				return;
+			}
+			job->cancel.store(true);
+			Json::Value result;
+			result["job"] = Json::Value::UInt64(job->id);
+			result["state"] = job->state;
+			result["cancel_requested"] = true;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;
 		}

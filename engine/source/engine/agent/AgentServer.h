@@ -6,6 +6,7 @@
 #include <string>
 #include <thread>
 #include <unordered_map>
+#include <memory>
 
 #include <json/json.h>
 
@@ -92,6 +93,19 @@ namespace longmarch
 		std::uint64_t m_nextSeq{ 1 };
 		std::unordered_map<std::string, Json::Value> m_idempotent;
 		std::string m_pendingStepKey;
+
+		struct AsyncJob
+		{
+			std::uint64_t id{ 0 };
+			std::string tool;
+			std::string state{ "running" };
+			Json::Value result;
+			std::string error;
+			std::atomic<bool> cancel{ false };
+		};
+		std::mutex m_jobsMutex;
+		std::unordered_map<std::uint64_t, std::shared_ptr<AsyncJob>> m_jobs;
+		std::uint64_t m_nextJob{ 1 };
 		bool m_quitPending{ false };
 		int m_exitAfter{ 0 };
 		int m_completed{ 0 };

@@ -36,6 +36,10 @@ and `line` where the engine can supply them).
 | `session.grant` | mutate | `tier` (destructive) | granted tiers |
 | `scene.delete` | destructive | `entity`, `mode?` (single/subtree) | `deleted`, `deleted_count` |
 | `scene.validate` | read | – | `ok`, `checked`, `issues[]` |
+| `jobs.submit` | mutate | `tool` (asset.hash/asset.list), `params` | `job`, `state` |
+| `jobs.status` | read | `job` | `job`, `state`, `result`/`error` |
+| `jobs.wait` | read | `job`, `timeout_ms?` | same as status, after waiting |
+| `jobs.cancel` | mutate | `job` | `cancel_requested` (best effort) |
 | `asset.stat` | read | `path` | exists, size, extension, FNV hash |
 | `asset.list` | read | `dir`, `recursive?`, `limit?` | files with sizes |
 | `errors.list` | read | – | stable codes, descriptions, hints, doc anchors |
@@ -68,6 +72,8 @@ and `line` where the engine can supply them).
 - Engine singleton types (1 SceneRoot, 10 EditorCamera, 12 PlayerCamera) are
   rejected with `invalid_params`; app-defined singletons (demo: 15 Player)
   remain the caller's responsibility.
+- Async jobs hash/list on a worker thread; cancellation is best-effort (directory
+  listing checks per file, hashing completes).
 - `journal.replay` re-applies only `scene.patch` entries from an exported
   journal; other methods are counted as skipped.
 - `input.key` writes InputManager state and marks a one-frame trigger that

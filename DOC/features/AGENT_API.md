@@ -5,6 +5,9 @@ Engine2021 speaks line-delimited JSON-RPC 2.0 on stdout when started as
 One JSON object per line; requests may be pipelined. Mutating calls accept an
 optional `idempotency_key` and are recorded in the command journal.
 
+`frame.seed` reseeds the `fx` stream as `seed + frame` at the end of every
+frame, so stochastic effects repeat for the same step count.
+
 Live config keys are `max_framerate` (15–1000) and `high_precision` (bool);
 changes take effect on the next frame.
 
@@ -36,6 +39,7 @@ and `line` where the engine can supply them).
 | `frame.capture` | mutate | `path` (relative, .png) | `path`, `width`, `height`, `non_black_pixels`, `frame` |
 | `frame.read` | mutate | `x`, `y`, `width`, `height` | `average[4]`, `center[4]`, `frame` |
 | `frame.compare` | read | `a`, `b`, `tolerance?` | `changed_pixels`, `percent`, `bounding_box` |
+| `frame.seed` | mutate | `seed` | `seed`, `active` |
 | `rng.seed` | mutate | `stream?`, `seed` | `stream`, `seed` |
 | `rng.draw` | mutate | `stream?`, `count?` | `values[]` |
 | `camera.set` | mutate | `position`, `target`, `entity?`/`name?` | `entity`, `position`, `target` |

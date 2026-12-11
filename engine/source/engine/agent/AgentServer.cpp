@@ -422,6 +422,8 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("log.query", "Tail engine log lines from a byte cursor", "read",
 		                  R"({"type":"object","properties":{"since":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":500},"contains":{"type":"string"}}})"));
+		tools.append(tool("frame.seed", "Reseed the fx stream every frame from a base seed", "mutate",
+		                  R"({"type":"object","required":["seed"],"properties":{"seed":{"type":"integer"}}})"));
 		tools.append(tool("rng.seed", "Reseed a named RNG stream", "mutate",
 		                  R"({"type":"object","required":["seed"],"properties":{"stream":{"type":"string"},"seed":{"type":"integer"}}})"));
 		tools.append(tool("rng.draw", "Draw values from a named RNG stream", "mutate",
@@ -1215,6 +1217,20 @@ namespace longmarch
 			result["next_cursor"] = Json::Value::UInt64(cursor);
 			result["log_size"] = Json::Value::UInt64(size);
 			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "frame.seed")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			m_frameSeed = params.get("seed", 0).asUInt64();
+			m_frameSeedActive = true;
+			RngService::Seed("fx", static_cast<std::uint32_t>(m_frameSeed + static_cast<std::uint64_t>(m_frame)));
+			Json::Value result;
+			result["seed"] = Json::Value::UInt64(m_frameSeed);
+			result["active"] = true;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;
 		}
@@ -2327,6 +2343,10 @@ namespace longmarch
 	void AgentServer::OnFrameEnd()
 	{
 		++m_frame;
+		if (m_frameSeedActive)
+		{
+			RngService::Seed("fx", static_cast<std::uint32_t>(m_frameSeed + static_cast<std::uint64_t>(m_frame)));
+		}
 		if (m_watchdogEnabled)
 		{
 			const double frameMs = FramerateController::GetInstance()->GetFrameTime() * 1000.0;

@@ -118,6 +118,8 @@ namespace longmarch
 		int m_completed{ 0 };
 		bool m_grantedDestructive{ false };
 		std::uint64_t m_maxEntities{ 0 }; // 0 = unlimited
+		std::uint64_t m_frameSeed{ 0 };
+		bool m_frameSeedActive{ false };
 		std::map<std::uint32_t, std::string> m_leases;
 		std::map<std::string, LongMarch_Vector<std::uint32_t>> m_selections;
 		struct Proposal

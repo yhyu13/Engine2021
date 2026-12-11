@@ -62,7 +62,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `scene.snapshot`, `scene.patch`, `frame.capture`, `frame.compare`,
   `rng.seed`, `rng.draw`, `camera.set`, `metrics.snapshot`, `journal.query`,
   `engine.capabilities`, `asset.stat`, `asset.list`, `scene.validate`,
-  `frame.read`, `scene.save`, `scene.load`, `jobs.submit`, `jobs.status`, `jobs.wait`, `jobs.cancel`, `limits.set`,
+  `frame.seed`, `frame.read`, `scene.save`, `scene.load`, `jobs.submit`, `jobs.status`, `jobs.wait`, `jobs.cancel`, `limits.set`,
   `limits.get`, `watchdog.configure`, `config.get`, `config.set`,
   `lease.acquire`, `lease.release`, `lease.list`,
   `selection.set`, `selection.add`, `selection.clear`, `selection.list`,

@@ -243,6 +243,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   size+mtime match, rewrites atomically, and rebuilds a corrupt manifest.
   Done: tooling test shows 2 misses, then 2 hits, then 1 update.
 
+- [x] **T-067** Per-frame seed (AF-073): frame.seed reseeds `fx` with seed+frame
+  each step. Done: two processes with seed 7 and 2 steps draw identical fx
+  values.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

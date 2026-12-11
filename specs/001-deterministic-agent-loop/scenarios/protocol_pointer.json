@@ -1,0 +1,16 @@
+{
+  "name": "protocol_pointer",
+  "steps": [
+    {"tool": "session.handshake", "params": {"protocol_version": "9.0"}, "expect_error": "protocol_incompatible"},
+    {"tool": "session.handshake", "params": {"protocol_version": "0.1"},
+     "expect": {"path": "schema_version", "op": "eq", "value": 1}},
+    {"tool": "scene.hash", "save": "boot"},
+    {"tool": "scene.patch",
+     "params": {"ops": [{"path": "/entities/4/Transform3DCom/position", "value": [0, -10, 0]}]},
+     "expect": {"path": "applied", "op": "eq", "value": 1}},
+    {"tool": "scene.hash", "expect": {"path": "hash", "op": "ne", "ref": "boot.hash"}},
+    {"tool": "scene.patch",
+     "params": {"ops": [{"path": "/entities/x/Transform3DCom/position", "value": [0, 0, 0]}]},
+     "expect_error": "invalid_params"}
+  ]
+}

@@ -264,6 +264,15 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-071** Incremental build check (AF-076): no-op build is 1s; touching
   AgentServer.cpp rebuilds that unit and relinks in 47s; the next no-op is 1s.
 
+- [x] **T-072** Journal timestamps/owner (AF-015): entries carry epoch time and
+  an owner when supplied; query/export include them.
+- [x] **T-073** Protocol version check (AF-020): handshake rejects a different
+  major version with `protocol_incompatible`.
+- [x] **T-074** JSON-pointer patch ops (AF-028): scene.patch accepts
+  `/entities/<id>/<component>/<field>` paths.
+- [x] **T-075** One-command bootstrap (AF-075): bootstrap.sh runs setup, build,
+  doctor; `--test` adds the agent contract test. Done: BOOTSTRAP PASS.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

@@ -283,6 +283,20 @@ namespace longmarch
 
 		if (method == "session.handshake")
 		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			if (params.isMember("protocol_version"))
+			{
+				const std::string requested = params["protocol_version"].asString();
+				const std::string majorWanted = std::string(kProtocolVersion).substr(0, 1);
+				const std::string majorGot = requested.substr(0, 1);
+				if (majorGot != majorWanted)
+				{
+					WriteError(id, "protocol_incompatible",
+					           "client protocol " + requested + " is incompatible",
+					           "This build implements protocol " + std::string(kProtocolVersion) + ".");
+					return;
+				}
+			}
 			Json::Value result;
 			result["protocol_version"] = kProtocolVersion;
 			result["schema_version"] = kSchemaVersion;
@@ -1086,6 +1100,7 @@ namespace longmarch
 				e["seq"] = Json::Value::UInt64(entry.seq);
 				e["method"] = entry.method;
 				e["params"] = entry.params;
+				e["time"] = entry.timestamp;
 				entries.append(e);
 			}
 			doc["entries"] = entries;
@@ -2605,6 +2620,8 @@ namespace longmarch
 		entry.method = method;
 		entry.params = params;
 		entry.result = result;
+		entry.timestamp = std::chrono::duration<double>(
+			std::chrono::system_clock::now().time_since_epoch()).count();
 		m_journal.push_back(entry);
 		while (m_journal.size() > 10000) m_journal.pop_front();
 		if (!idempotencyKey.empty()) m_idempotent[idempotencyKey] = result;
@@ -2627,6 +2644,9 @@ namespace longmarch
 			e["method"] = entry.method;
 			e["params"] = entry.params;
 			e["result"] = entry.result;
+			e["time"] = entry.timestamp;
+			if (entry.params.isObject() && entry.params.isMember("owner"))
+				e["owner"] = entry.params["owner"];
 			entries.append(e);
 			cursor = entry.seq;
 		}

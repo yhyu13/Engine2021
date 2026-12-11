@@ -95,6 +95,7 @@ namespace longmarch
 			std::string method;
 			Json::Value params;
 			Json::Value result;
+			double timestamp{ 0.0 };
 		};
 		std::deque<JournalEntry> m_journal;
 		std::uint64_t m_nextSeq{ 1 };

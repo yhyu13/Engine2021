@@ -19,12 +19,12 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-012 | Console schemas | Done |
 | AF-013 | Capability manifest | Done |
 | AF-014 | Permission tiers | Done |
-| AF-015 | Audit trail | Partial |
+| AF-015 | Audit trail | Done |
 | AF-016 | Session isolation | Todo |
 | AF-017 | Async jobs | Done |
 | AF-018 | Event subscriptions | Todo |
 | AF-019 | Script hooks | Todo |
-| AF-020 | Protocol versioning | Partial |
+| AF-020 | Protocol versioning | Done |
 | AF-021 | Stable entity IDs | Done |
 | AF-022 | Component schema registry | Done (2 comps) |
 | AF-023 | Component CRUD | Done |
@@ -32,7 +32,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-025 | Hierarchy ops | Todo |
 | AF-026 | Spatial queries | Todo |
 | AF-027 | Scene export/import | Done |
-| AF-028 | Patch format | Partial |
+| AF-028 | Patch format | Done |
 | AF-029 | Scene invariants | Done |
 | AF-030 | Live scene patches | Done |
 | AF-031 | Bulk operations | Done |
@@ -79,7 +79,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-072 | Render target readback | Done |
 | AF-073 | Frame seed | Done |
 | AF-074 | Lighting profiles | Todo |
-| AF-075 | One-command bootstrap | Partial |
+| AF-075 | One-command bootstrap | Done |
 | AF-076 | Incremental build | Done |
 | AF-077 | Build diagnostics JSON | Done |
 | AF-078 | CI matrix | Todo |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>56 done</u>, <u>25 partial</u>, <u>19 todo</u>.
+Summary: <u>60 done</u>, <u>21 partial</u>, <u>19 todo</u>.
 
 ## Evidence map
 

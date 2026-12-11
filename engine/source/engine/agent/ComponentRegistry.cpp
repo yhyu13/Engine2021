@@ -79,17 +79,54 @@ namespace longmarch
 		for (const auto& op : ops)
 		{
 			PatchOp parsed;
-			if (!op.isObject() || !op["entity"].isUInt() || !op["component"].isString()
-			    || !op["field"].isString() || !op.isMember("value"))
+			if (!op.isObject() || !op.isMember("value"))
+			{
+				error = "each op needs a value and either entity/component/field or a path";
+				hint = "Send entity/component/field or a JSON pointer like "
+				       "\"/entities/4/Transform3DCom/position\".";
+				return false;
+			}
+			if (op.isMember("path") && op["path"].isString())
+			{
+				std::string path = op["path"].asString();
+				if (!path.empty() && path.front() == '/') path.erase(0, 1);
+				LongMarch_Vector<std::string> parts;
+				std::stringstream ss(path);
+				std::string part;
+				while (std::getline(ss, part, '/')) parts.push_back(part);
+				if (parts.size() != 4 || parts[0] != "entities")
+				{
+					error = "invalid patch path '" + op["path"].asString() + "'";
+					hint = "Use /entities/<id>/<component>/<field>.";
+					return false;
+				}
+				try
+				{
+					parsed.entityId = static_cast<std::uint32_t>(std::stoul(parts[1]));
+				}
+				catch (...)
+				{
+					error = "invalid entity id in patch path";
+					hint = "Use a decimal entity id.";
+					return false;
+				}
+				parsed.component = parts[2];
+				parsed.field = parts[3];
+				parsed.value = op["value"];
+			}
+			else if (op["entity"].isUInt() && op["component"].isString() && op["field"].isString())
+			{
+				parsed.entityId = op["entity"].asUInt();
+				parsed.component = op["component"].asString();
+				parsed.field = op["field"].asString();
+				parsed.value = op["value"];
+			}
+			else
 			{
 				error = "each op needs entity(uint), component(string), field(string), value";
 				hint = "See schema.components for valid component/field names.";
 				return false;
 			}
-			parsed.entityId = op["entity"].asUInt();
-			parsed.component = op["component"].asString();
-			parsed.field = op["field"].asString();
-			parsed.value = op["value"];
 			out.push_back(parsed);
 		}
 		return true;

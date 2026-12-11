@@ -46,6 +46,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Viewport screenshot of a verified run: `DOC/linux/demo-running-on-linux.jpg`.
 - Known gaps: silent audio, no hot-reload watcher, Remotery disabled on Linux.
   Details: `DOC/linux/PORTING.md`.
+- Bootstrap: `./scripts/bootstrap.sh [--test]` (deps → build → doctor).
 - Environment check: `./scripts/doctor.sh` (PASS/FAIL table).
 - Conventions: `./scripts/convention-check.sh` (docs, script hygiene, counts).
 - Assets: `./scripts/asset-diff.py <a> <b> [--fail-on-diff]`.

@@ -28,14 +28,14 @@ and `line` where the engine can supply them).
 
 | Tool | Tier | Params | Returns |
 |---|---|---|---|
-| `session.handshake` | read | – | protocol/schema version, engine, capabilities |
+| `session.handshake` | read | `protocol_version?` | protocol/schema version, engine, capabilities |
 | `tools.list` | read | – | tool descriptors + input schemas |
 | `schema.components` | read | – | component names, fields, types, defaults |
 | `scene.hash` | read | – | `hash`, `entities`, `algorithm`, `frame` |
 | `scene.save` | mutate | `path` (.json) | `path`, `entities` |
 | `scene.load` | destructive | `path` | `loaded`, `deleted`, `missing_prefabs`, `hash` |
 | `scene.snapshot` | read | – | id-sorted entities, components, `hash` |
-| `scene.patch` | mutate | `ops[]` (`entity`, `component`, `field`, `value`) | `applied`, `hash` |
+| `scene.patch` | mutate | `ops[]` (`entity`/`component`/`field` or `path`, `value`) | `applied`, `hash` |
 | `frame.capture` | mutate | `path` (relative, .png) | `path`, `width`, `height`, `non_black_pixels`, `frame` |
 | `frame.read` | mutate | `x`, `y`, `width`, `height` | `average[4]`, `center[4]`, `frame` |
 | `frame.compare` | read | `a`, `b`, `tolerance?` | `changed_pixels`, `percent`, `bounding_box` |
@@ -84,7 +84,7 @@ and `line` where the engine can supply them).
 | `metrics.snapshot` | read | – | `fps`, `frame_ms`, `entities`, `allocated_bytes`, `draw_calls`, `instance_draws`, `world_updates`, `gpu_frame_ms`, `gpu_timer_ready` |
 | `journal.export` | mutate | `path` (.json) | `path`, `entries`, `world_hash` |
 | `journal.replay` | mutate | `path` | `replayed`, `skipped`, `hash` |
-| `journal.query` | read | `since` (seq), `limit?` | `entries[]`, `next_cursor` |
+| `journal.query` | read | `since` (seq), `limit?` | `entries[]` (with `time`, `owner`), `next_cursor` |
 | `engine.status` | read | – | `paused`, `frame`, `sim_time` |
 | `time.pause` | mutate | – | `true` |
 | `time.resume` | mutate | – | `true` |

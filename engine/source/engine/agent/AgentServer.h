@@ -175,6 +175,20 @@ namespace longmarch
 		int m_readX{ 0 }, m_readY{ 0 }, m_readW{ 0 }, m_readH{ 0 };
 		FrameCapture::ReadResult m_readResult;
 
+		struct OverlayText
+		{
+			std::string text;
+			float x, y, scale;
+			unsigned char r, g, b;
+			int frames;
+		};
+		std::vector<OverlayText> m_overlayTexts;
+		unsigned int m_textProgram{ 0 };
+		unsigned int m_textTexture{ 0 };
+		unsigned int m_textVao{ 0 };
+		unsigned int m_textVbo{ 0 };
+		void DrawOverlayText();
+
 		struct DebugLine
 		{
 			float x0, y0, x1, y1;

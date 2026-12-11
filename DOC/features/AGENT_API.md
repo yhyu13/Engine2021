@@ -64,6 +64,9 @@ and `line` where the engine can supply them).
 | `input.mouse` | mutate | `x`, `y` | `x`, `y` |
 | `entity.instantiate` | mutate | `name`, `placeholder?`, `position?`, `type?`, `add_to_root?` | `entity`, `prefab`, `placeholder`, `position?` |
 | `entity.batch` | mutate | `ops[]` (`spawn`/`delete`) | per-item `ok`, `result`/`error`, `applied`, `failed` |
+| `overlay.text` | mutate | `text`, `x`, `y`, `scale?`, `color?`, `frames?` | position, frames |
+| `overlay.entity` | mutate | `entity`, `text`, `offset?`, `scale?`, `color?`, `frames?` | projected position, frames |
+| `overlay.clear` | mutate | – | `true` |
 | `debug.lines` | mutate | `lines[]` (`from`,`to`,`color`), `frames?` | `lines`, `frames` |
 | `debug.clear` | mutate | – | `true` |
 | `scene.check_refs` | read | – | `ok`, `checked`, `issues[]` (parent/child missing, duplicates) |
@@ -152,6 +155,9 @@ and `line` where the engine can supply them).
   node; the change is visible on the next rendered frame.
 - `capture.gpu` reports `capture_unsupported` unless the process is launched
   under a wired RenderDoc integration; PNG capture remains available.
+- `overlay.text` / `overlay.entity` draw text using the ImGui font atlas with a
+  dedicated shader before swap; entity labels project through the editor
+  camera. Face culling is disabled for the text draw.
 - `debug.lines` draws screen-space lines (pixel coordinates) before the window
   swap for N frames; ideal for picking/region annotations.
 - `scene.check_refs` validates parent/child references; `scene.load` now purges

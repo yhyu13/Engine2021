@@ -383,6 +383,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   manifest, and restores. Done: thumbnail scenario writes both files; framing
   and UI isolation are incomplete.
 
+- [x] **T-100** Overlay text (AF-070): overlay.text/entity/clear render using the
+  ImGui font atlas and a dedicated shader; entity text projects through the
+  camera. Done: overlay scenario shows red AGENT and green YBOT at the anchored
+  entity. The earlier failure was face culling, not the draw list.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

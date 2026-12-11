@@ -23,6 +23,7 @@
 #include "engine/ecs/components/3d/Body3DCom.h"
 #include "engine/physics/AABB.h"
 #include <glad/glad.h>
+#include <imgui/imgui.h>
 
 extern "C"
 {
@@ -413,6 +414,12 @@ namespace longmarch
 		                  R"({"type":"object","required":["name"],"properties":{"name":{"type":"string"},"position":{"type":"array","items":{"type":"number"}},"type":{"type":"integer"},"add_to_root":{"type":"boolean"}}})"));
 		tools.append(tool("entity.spawn", "Create an entity, optionally 3D with a transform", "mutate",
 		                  R"({"type":"object","properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["empty","3d"]},"type":{"type":"integer"},"position":{"type":"array","items":{"type":"number"}},"add_to_root":{"type":"boolean"}}})"));
+		tools.append(tool("overlay.text", "Draw screen-space text for N frames", "mutate",
+		                  R"({"type":"object","required":["text"],"properties":{"text":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"scale":{"type":"number"},"color":{"type":"array"},"frames":{"type":"integer","maximum":600}}})"));
+		tools.append(tool("overlay.entity", "Draw text anchored to an entity's world position", "mutate",
+		                  R"({"type":"object","required":["entity","text"],"properties":{"entity":{"type":"integer"},"text":{"type":"string"},"offset":{"type":"array"},"scale":{"type":"number"},"color":{"type":"array"},"frames":{"type":"integer","maximum":600}}})"));
+		tools.append(tool("overlay.clear", "Clear overlay text", "mutate",
+		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("debug.lines", "Draw screen-space lines for N frames", "mutate",
 		                  R"({"type":"object","required":["lines"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":600},"lines":{"type":"array"}}})"));
 		tools.append(tool("debug.clear", "Clear pending debug lines", "mutate",
@@ -1167,6 +1174,91 @@ namespace longmarch
 				return;
 			}
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "overlay.text" || method == "overlay.entity")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string text = params.get("text", "").asString();
+			if (text.empty())
+			{
+				WriteError(id, "invalid_params", "text is required", "Send {\"text\":\"label\"}.");
+				return;
+			}
+			float x = params.get("x", 20.0f).asFloat();
+			float y = params.get("y", 20.0f).asFloat();
+			if (method == "overlay.entity")
+			{
+				GameWorld* world = GameWorld::GetCurrent();
+				const Entity e = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+				if (!world || !e.Valid() || !world->HasEntity(e))
+				{
+					WriteError(id, "unknown_entity", "entity not found", "Use scene.snapshot.");
+					return;
+				}
+				auto transform = world->GetComponent<Transform3DCom>(e);
+				Entity cameraEntity;
+				for (const auto& ce : world->CanonicalEntityView())
+					if (static_cast<std::uint32_t>(ce.m_type) == static_cast<std::uint32_t>(EngineEntityType::EDITOR_CAMERA))
+					{ cameraEntity = ce; break; }
+				auto cam = cameraEntity.Valid() ? world->GetComponent<PerspectiveCameraCom>(cameraEntity) : ComponentDecorator<PerspectiveCameraCom>();
+				if (!transform.Valid() || !cam.Valid() || !Engine::GetWindow())
+				{
+					WriteError(id, "engine_not_ready", "need a transform and editor camera",
+					           "Load the demo scene first.");
+					return;
+				}
+				const Vec3f pos = transform->GetGlobalPos();
+				const Mat4 vp = cam->GetCamera()->GetViewProjectionMatrix();
+				const Vec4f clip = vp * Vec4f(pos, 1.0f);
+				if (clip.w <= 0.0001f)
+				{
+					WriteError(id, "invalid_params", "entity is behind the camera", "Pick a visible entity.");
+					return;
+				}
+				const float ndcX = clip.x / clip.w;
+				const float ndcY = clip.y / clip.w;
+				const float w = static_cast<float>(Engine::GetWindow()->GetWidth());
+				const float h = static_cast<float>(Engine::GetWindow()->GetHeight());
+				x = (ndcX * 0.5f + 0.5f) * w;
+				y = (1.0f - (ndcY * 0.5f + 0.5f)) * h;
+				if (params["offset"].isArray() && params["offset"].size() == 2)
+				{
+					x += params["offset"][0].asFloat();
+					y += params["offset"][1].asFloat();
+				}
+			}
+			OverlayText item;
+			item.text = text;
+			item.x = x;
+			item.y = y;
+			item.scale = params.get("scale", 2.0f).asFloat();
+			item.r = 255; item.g = 255; item.b = 255;
+			if (params["color"].isArray() && params["color"].size() == 3)
+			{
+				item.r = static_cast<unsigned char>(params["color"][0].asUInt());
+				item.g = static_cast<unsigned char>(params["color"][1].asUInt());
+				item.b = static_cast<unsigned char>(params["color"][2].asUInt());
+			}
+			item.frames = std::max(1, std::min(600, params.get("frames", 60).asInt()));
+			m_overlayTexts.push_back(item);
+			Json::Value result;
+			result["text"] = text;
+			result["x"] = x;
+			result["y"] = y;
+			result["frames"] = item.frames;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "overlay.clear")
+		{
+			m_overlayTexts.clear();
+			WriteMutatingResult(id, Json::Value(true), method,
+			                    request.get("params", Json::Value(Json::objectValue)), "");
 			AfterCompleted();
 			return;
 		}
@@ -3224,6 +3316,111 @@ namespace longmarch
 		           "Call tools.list to see the implemented surface.");
 	}
 
+	void AgentServer::DrawOverlayText()
+	{
+		if (m_overlayTexts.empty()) return;
+		if (m_textProgram == 0)
+		{
+			const char* vs = "#version 450\nlayout(location=0) in vec2 aPos;\n"
+			                 "layout(location=1) in vec2 aUV;\nlayout(location=2) in vec3 aColor;\n"
+			                 "out vec2 vUV; out vec3 vColor;\n"
+			                 "void main(){ vUV=aUV; vColor=aColor; gl_Position=vec4(aPos,0.0,1.0); }\n";
+			const char* fs = "#version 450\nin vec2 vUV; in vec3 vColor;\n"
+			                 "uniform sampler2D uTex; out vec4 FragColor;\n"
+			                 "void main(){ float a=texture(uTex,vUV).a; FragColor=vec4(vColor,a); }\n";
+			auto compile = [](GLenum type, const char* src)
+			{
+				GLuint s = glCreateShader(type);
+				glShaderSource(s, 1, &src, nullptr);
+				glCompileShader(s);
+				return s;
+			};
+			GLuint v = compile(GL_VERTEX_SHADER, vs);
+			GLuint f = compile(GL_FRAGMENT_SHADER, fs);
+			m_textProgram = glCreateProgram();
+			glAttachShader(m_textProgram, v);
+			glAttachShader(m_textProgram, f);
+			glLinkProgram(m_textProgram);
+			glDeleteShader(v);
+			glDeleteShader(f);
+			glGenVertexArrays(1, &m_textVao);
+			glGenBuffers(1, &m_textVbo);
+
+			ImFontAtlas* atlas = ImGui::GetIO().Fonts;
+			if (atlas)
+			{
+				unsigned char* pixels = nullptr;
+				int w = 0, h = 0;
+				atlas->GetTexDataAsRGBA32(&pixels, &w, &h);
+				glGenTextures(1, &m_textTexture);
+				glBindTexture(GL_TEXTURE_2D, m_textTexture);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+				glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+				glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+			}
+		}
+		ImFont* font = ImGui::GetFont();
+		if (!font || m_textTexture == 0) return;
+		const int w = Engine::GetWindow() ? static_cast<int>(Engine::GetWindow()->GetWidth()) : 1920;
+		const int h = Engine::GetWindow() ? static_cast<int>(Engine::GetWindow()->GetHeight()) : 1080;
+		std::vector<float> data;
+		for (const auto& item : m_overlayTexts)
+		{
+			float cursor = 0.0f;
+			for (char ch : item.text)
+			{
+				const ImFontGlyph* g = font->FindGlyph(static_cast<ImWchar>(static_cast<unsigned char>(ch)));
+				if (!g) continue;
+				const float x0 = item.x + cursor + g->X0 * item.scale;
+				const float y0 = item.y + g->Y0 * item.scale;
+				const float x1 = item.x + cursor + g->X1 * item.scale;
+				const float y1 = item.y + g->Y1 * item.scale;
+				const float ndc[4] = { x0 / w * 2.0f - 1.0f, 1.0f - y0 / h * 2.0f,
+				                       x1 / w * 2.0f - 1.0f, 1.0f - y1 / h * 2.0f };
+				const float r = item.r / 255.0f, gg = item.g / 255.0f, b = item.b / 255.0f;
+				const float verts[6][7] = {
+					{ndc[0], ndc[1], g->U0, g->V0, r, gg, b},
+					{ndc[2], ndc[1], g->U1, g->V0, r, gg, b},
+					{ndc[2], ndc[3], g->U1, g->V1, r, gg, b},
+					{ndc[0], ndc[1], g->U0, g->V0, r, gg, b},
+					{ndc[2], ndc[3], g->U1, g->V1, r, gg, b},
+					{ndc[0], ndc[3], g->U0, g->V1, r, gg, b},
+				};
+				for (const auto& vtx : verts) for (float value : vtx) data.push_back(value);
+				cursor += g->AdvanceX * item.scale;
+			}
+		}
+		if (data.empty()) return;
+		glUseProgram(m_textProgram);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, m_textTexture);
+		glUniform1i(glGetUniformLocation(m_textProgram, "uTex"), 0);
+		glBindVertexArray(m_textVao);
+		glBindBuffer(GL_ARRAY_BUFFER, m_textVbo);
+		glBufferData(GL_ARRAY_BUFFER, data.size() * sizeof(float), data.data(), GL_STREAM_DRAW);
+		const GLsizei stride = 7 * sizeof(float);
+		glEnableVertexAttribArray(0);
+		glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride, (void*)0);
+		glEnableVertexAttribArray(1);
+		glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, stride, (void*)(2 * sizeof(float)));
+		glEnableVertexAttribArray(2);
+		glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride, (void*)(4 * sizeof(float)));
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		glDisable(GL_DEPTH_TEST);
+		GLboolean cullWasEnabled = glIsEnabled(GL_CULL_FACE);
+		glDisable(GL_CULL_FACE);
+		glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(data.size() / 7));
+		if (cullWasEnabled) glEnable(GL_CULL_FACE);
+		glEnable(GL_DEPTH_TEST);
+		glDisable(GL_BLEND);
+		glBindVertexArray(0);
+		glUseProgram(0);
+	}
+
 	void AgentServer::DrawDebugLines()
 	{
 		if (m_debugFrames <= 0 || m_debugLines.empty()) return;
@@ -3233,7 +3430,7 @@ namespace longmarch
 			                 "layout(location=1) in vec3 aColor;\nout vec3 vColor;\n"
 			                 "void main(){ vColor=aColor; gl_Position=vec4(aPos,0.0,1.0); }\n";
 			const char* fs = "#version 450\nin vec3 vColor;\nout vec4 FragColor;\n"
-			                 "void main(){ FragColor=vec4(vColor,1.0); }\n";
+			                 "void main(){ float a=texture(uTex,vUV).a; FragColor=vec4(vColor,a); }\n";
 			auto compile = [](GLenum type, const char* src)
 			{
 				GLuint s = glCreateShader(type);
@@ -3284,6 +3481,7 @@ namespace longmarch
 
 	void AgentServer::OnPreSwap()
 	{
+		DrawOverlayText();
 		DrawDebugLines();
 		if (m_gpuQueryActive)
 		{
@@ -3369,6 +3567,11 @@ namespace longmarch
 			ev.data["veto"] = veto;
 			m_events.push_back(ev);
 			while (m_events.size() > 1000) m_events.pop_front();
+		}
+		for (auto it = m_overlayTexts.begin(); it != m_overlayTexts.end();)
+		{
+			if (--it->frames <= 0) it = m_overlayTexts.erase(it);
+			else ++it;
 		}
 		if (m_debugFrames > 0) --m_debugFrames;
 		InputManager::GetInstance()->ClearInjectedTriggers();

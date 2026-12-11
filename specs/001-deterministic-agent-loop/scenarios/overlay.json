@@ -1,0 +1,19 @@
+{
+  "name": "overlay",
+  "steps": [
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "frame.capture", "params": {"path": "captures/ov_before.png"}},
+    {"tool": "overlay.text", "params": {"text": "AGENT", "x": 100, "y": 200, "scale": 3, "color": [255, 0, 0], "frames": 10},
+     "expect": {"path": "frames", "op": "eq", "value": 10}},
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "frame.capture", "params": {"path": "captures/ov_text.png"}},
+    {"tool": "frame.compare", "params": {"a": "captures/ov_before.png", "b": "captures/ov_text.png", "tolerance": 8},
+     "expect": {"path": "percent", "op": "gt", "value": 0.01}},
+    {"tool": "overlay.entity", "params": {"entity": 8, "text": "YBOT", "offset": [0, -40], "color": [0, 255, 0], "frames": 10}},
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "frame.capture", "params": {"path": "captures/ov_entity.png"}},
+    {"tool": "frame.compare", "params": {"a": "captures/ov_before.png", "b": "captures/ov_entity.png", "tolerance": 8},
+     "expect": {"path": "percent", "op": "gt", "value": 0.01}},
+    {"tool": "overlay.clear"}
+  ]
+}

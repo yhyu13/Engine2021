@@ -25,7 +25,8 @@ namespace longmarch
 		static AgentServer* GetInstance();
 
 		// Start listening on stdin. Call after Engine::Init().
-		void Start();
+		// exitAfter > 0 exits once that many main-thread requests completed.
+		void Start(int exitAfter = 0);
 		void Stop();
 		bool IsRunning() const { return m_running.load(); }
 
@@ -46,6 +47,8 @@ namespace longmarch
 		void Dispatch(const Json::Value& request);
 
 		void WriteResponse(const Json::Value& id, const Json::Value& result);
+		void AfterCompleted();
+		void RequestQuit();
 		void WriteMutatingResult(const Json::Value& id, const Json::Value& result,
 		                         const std::string& method, const Json::Value& params,
 		                         const std::string& idempotencyKey);
@@ -90,6 +93,8 @@ namespace longmarch
 		std::unordered_map<std::string, Json::Value> m_idempotent;
 		std::string m_pendingStepKey;
 		bool m_quitPending{ false };
+		int m_exitAfter{ 0 };
+		int m_completed{ 0 };
 
 		// frame.capture state (main thread only)
 		bool m_capturePending{ false };

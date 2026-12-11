@@ -3,6 +3,7 @@
 #include "engine/core/exception/EngineException.h"
 #include "engine/core/EngineCore.h"
 #include "engine/agent/AgentServer.h"
+#include "engine/core/utility/RngService.h"
 
 #ifndef _SHIPPING
 #pragma comment(linker, "/SUBSYSTEM:console")
@@ -15,9 +16,14 @@ extern longmarch::Engine* longmarch::CreateEngineApplication();
 int main(int argc, char** argv)
 {
 	bool agentMode = false;
+	int agentExitAfter = 0;
 	for (int i = 1; i < argc; ++i)
 	{
 		if (std::string(argv[i]) == "--agent") agentMode = true;
+		if (std::string(argv[i]) == "--agent-exit-after" && i + 1 < argc)
+		{
+			agentExitAfter = std::atoi(argv[++i]);
+		}
 	}
 	// Keep stdout clean for JSON-RPC in agent mode.
 	longmarch::Logger::SetUseStderrSink(agentMode);
@@ -28,8 +34,11 @@ int main(int argc, char** argv)
 		engine->Init();
 		if (agentMode)
 		{
+			// Deterministic RNG for reproducible captures/tests unless reseeded.
+			longmarch::RngService::Seed("world", 0);
+			longmarch::RngService::Seed("fx", 0);
 			longmarch::Engine::SetPaused(true);
-			longmarch::AgentServer::GetInstance()->Start();
+			longmarch::AgentServer::GetInstance()->Start(agentExitAfter);
 			engine->PreUpdate().Connect([]() { longmarch::AgentServer::GetInstance()->Poll(); });
 			engine->PreRender().Connect([]() { longmarch::AgentServer::GetInstance()->OnPreSwap(); });
 			engine->PostRenderUpdate().Connect([]() { longmarch::AgentServer::GetInstance()->OnFrameEnd(); });

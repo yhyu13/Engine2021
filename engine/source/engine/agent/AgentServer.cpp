@@ -51,8 +51,10 @@ namespace longmarch
 		Stop();
 	}
 
-	void AgentServer::Start()
+	void AgentServer::Start(int exitAfter)
 	{
+		m_exitAfter = exitAfter;
+		m_completed = 0;
 		if (m_running.exchange(true)) return;
 		m_stopRequested.store(false);
 		m_reader = std::thread(&AgentServer::ReaderLoop, this);
@@ -242,12 +244,14 @@ namespace longmarch
 			result["algorithm"] = hash.algorithm;
 			result["frame"] = Json::Value::Int64(m_frame);
 			WriteResponse(id, result);
+			AfterCompleted();
 			return;
 		}
 
 		if (method == "schema.components")
 		{
 			WriteResponse(id, ComponentRegistry::Schema());
+			AfterCompleted();
 			return;
 		}
 
@@ -314,6 +318,7 @@ namespace longmarch
 			result["applied"] = Json::Value::UInt(static_cast<unsigned>(ops.size()));
 			result["hash"] = WorldHasher::ToHex(hash.hash);
 			WriteMutatingResult(id, result, method, params, key);
+			AfterCompleted();
 			return;
 		}
 
@@ -374,6 +379,7 @@ namespace longmarch
 		if (method == "journal.query")
 		{
 			WriteResponse(id, JournalQuery(request.get("params", Json::Value(Json::objectValue))));
+			AfterCompleted();
 			return;
 		}
 
@@ -415,6 +421,7 @@ namespace longmarch
 			result["next_cursor"] = Json::Value::UInt64(cursor);
 			result["log_size"] = Json::Value::UInt64(size);
 			WriteResponse(id, result);
+			AfterCompleted();
 			return;
 		}
 
@@ -428,6 +435,7 @@ namespace longmarch
 			result["stream"] = stream;
 			result["seed"] = Json::Value::UInt(seed);
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
 			return;
 		}
 
@@ -442,6 +450,7 @@ namespace longmarch
 			result["stream"] = stream;
 			result["values"] = values;
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
 			return;
 		}
 
@@ -509,6 +518,7 @@ namespace longmarch
 			result["position"] = pj;
 			result["target"] = tj;
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
 			return;
 		}
 
@@ -523,6 +533,7 @@ namespace longmarch
 				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->CanonicalEntityView().size() : 0);
 			result["allocated_bytes"] = Json::Value::UInt64(MemoryManager::GetCurrentManagedMemory());
 			WriteResponse(id, result);
+			AfterCompleted();
 			return;
 		}
 
@@ -564,6 +575,7 @@ namespace longmarch
 				Engine::SetPaused(false);
 			}
 			WriteMutatingResult(id, Json::Value(true), method, params, key);
+			AfterCompleted();
 			return;
 		}
 
@@ -659,6 +671,7 @@ namespace longmarch
 				result["non_black_pixels"] = Json::Value::UInt64(m_captureNonBlack);
 				result["frame"] = Json::Value::Int64(m_frame);
 				WriteResponse(m_captureId, result);
+				AfterCompleted();
 			}
 			else
 			{
@@ -690,10 +703,29 @@ namespace longmarch
 			result["sim_time"] = m_simTime;
 			result["dt"] = m_stepDt;
 			WriteMutatingResult(m_stepId, result, "time.step", m_stepParams, m_pendingStepKey);
+			AfterCompleted();
 			m_stepId = Json::Value();
 			m_stepParams = Json::Value();
 			m_pendingStepKey.clear();
 		}
+	}
+
+	void AgentServer::AfterCompleted()
+	{
+		if (m_exitAfter > 0)
+		{
+			++m_completed;
+			ENGINE_INFO("agent: completed {0}/{1} requests", m_completed, m_exitAfter);
+			if (m_completed >= m_exitAfter) RequestQuit();
+		}
+	}
+
+	void AgentServer::RequestQuit()
+	{
+		ENGINE_INFO("agent: quit requested after {0} requests", m_completed);
+		Engine::SetFrameTimeOverride(0.0);
+		Engine::SetPaused(false);
+		m_quitPending = true;
 	}
 
 	void AgentServer::WriteMutatingResult(const Json::Value& id, const Json::Value& result,

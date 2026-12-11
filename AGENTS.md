@@ -55,7 +55,10 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `./scripts/test-agent-determinism.sh` (two-process hash),
   `./scripts/test-agent-edit.sh` (snapshot/patch/atomicity),
   `./scripts/test-agent-capture.sh` (capture/compare),
-  `./scripts/test-agent-rng.sh` (seeded reproducibility);
+  `./scripts/test-agent-rng.sh` (seeded reproducibility),
+  `./scripts/test-agent-call.sh` (CLI shim),
+  `./scripts/test-agent-golden.sh` (golden-frame baseline). One-shot CLI:
+  `./scripts/engine-call.sh scene.hash '{}'`.
   `./scripts/test-agent-all.sh` runs the whole agent suite. API reference:
   `DOC/features/AGENT_API.md`. Spec and roadmap:
   `specs/001-deterministic-agent-loop/` and `DOC/features/REVIEW.md`.

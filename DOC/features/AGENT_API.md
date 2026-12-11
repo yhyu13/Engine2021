@@ -64,5 +64,7 @@ printf '%s\n' \
 | samples/demo/run-linux.sh --agent
 ```
 
+Golden baseline: `scripts/test-agent-golden.sh` (same-machine, 4% threshold).
+CLI shim: `scripts/engine-call.sh <tool> '<json>'` boots, runs one tool and exits.
 Tests: `scripts/test-agent-all.sh` (contract, two-process determinism,
 snapshot/patch atomicity, capture/compare).

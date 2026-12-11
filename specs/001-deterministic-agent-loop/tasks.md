@@ -20,7 +20,7 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-005** `CommandBus` with idempotency keys, journal sequence, main-thread
   execution. Done: duplicate `idempotency_key` returns cached result; journal seq
   increments once. (AF-003) — idempotency + journal + journal.query landed.
-- [ ] **T-006** `engine call <tool> --json` CLI shim over the same protocol.
+- [x] **T-006** `engine call <tool> --json` CLI shim over the same protocol.
   Done: CI test calls `engine call session.handshake --json` without an MCP client.
 
 ## Phase 2 — Determinism (blocks everything else)
@@ -73,6 +73,12 @@ Each task ends with a runnable check; "Done" means the check passed.
   command returns PASS/FAIL JSON and exits non-zero on any failure.
 - [x] **T-023** Document tools in `DOC/features/AGENT_API.md` (generated table
   from `tools.list`) and add to AGENTS.md. Done: docs match live schemas.
+
+- [x] **T-024** Golden-frame baseline script (AF-048): capture once, compare
+  later runs with a 4% same-machine threshold. Done:
+  `scripts/test-agent-golden.sh` PASS (0.43% drift).
+- [x] **T-025** CLI shim: `scripts/engine-call.sh <tool> '<json>'` with
+  `--agent-exit-after` support. Done: `test-agent-call.sh` PASS.
 
 ## Dependencies summary
 

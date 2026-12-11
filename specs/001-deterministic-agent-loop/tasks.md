@@ -362,6 +362,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   in the sandbox; a false result vetoes one world mutation. Done: hooks scenario
   vetoes a patch with `vetoed`, clears, then applies it, and sees hook events.
 
+- [x] **T-096** Logical session ids (AF-016 partial): session.use sets the
+  default owner for leases/proposals; a second session hits lease_conflict on a
+  leased entity. Done: sessions scenario switches A/B and verifies the conflict
+  and the owner's allowed write. Separate worlds remain unimplemented.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

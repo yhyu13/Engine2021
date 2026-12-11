@@ -119,6 +119,7 @@ namespace longmarch
 		int m_completed{ 0 };
 		bool m_grantedDestructive{ false };
 		std::uint64_t m_maxEntities{ 0 }; // 0 = unlimited
+		std::string m_sessionId{ "local" };
 		std::string m_hookCode;
 		bool m_vetoOnce{ false };
 		bool m_memoryCheck{ false };

@@ -49,6 +49,7 @@ and `line` where the engine can supply them).
 | `events.subscribe` | mutate | `types[]` | filter list |
 | `events.poll` | read | `since`, `types?`, `limit?` | `events[]`, `next_cursor` |
 | `events.emit` | mutate | `type`, `data?` | `seq`, `type` |
+| `session.use` | mutate | `id` | `session` |
 | `hook.set` | mutate | `code` | `installed` |
 | `hook.clear` | mutate | – | `true` |
 | `memory.check` | mutate | `frames` | `before`, `after`, `delta`, `per_frame` |
@@ -131,6 +132,9 @@ and `line` where the engine can supply them).
 - `events.poll` is cursor-based (exactly-once per client cursor); emitted,
   watchdog and error events share one sequence. `events.subscribe` sets the
   default type filter when `types` is omitted.
+- `session.use` selects the logical session id used as the default lease/
+  proposal owner; two session ids cannot write a leased entity. The world is
+  still shared, so this is ownership isolation, not separate worlds.
 - `hook.set` runs Lua at each frame end in the sandbox; returning false vetoes
   one world mutation (`scene.patch/delete/load`, `entity.*`, `material.color`,
   `light.*`) with `vetoed`. Hook runs also emit `hook.frame_end` events.

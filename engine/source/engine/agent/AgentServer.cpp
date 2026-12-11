@@ -323,7 +323,7 @@ namespace longmarch
 			result["protocol_version"] = kProtocolVersion;
 			result["schema_version"] = kSchemaVersion;
 			result["engine"] = "Engine2021";
-			result["session"] = "local";
+			result["session"] = m_sessionId;
 			result["capabilities"]["step"] = true;
 			result["capabilities"]["pause"] = true;
 			result["capabilities"]["hash"] = true;
@@ -383,6 +383,8 @@ namespace longmarch
 		                  R"({"type":"object","properties":{"since":{"type":"integer","minimum":0},"types":{"type":"array","items":{"type":"string"}},"limit":{"type":"integer","maximum":500}}})"));
 		tools.append(tool("events.emit", "Emit a custom agent event", "mutate",
 		                  R"({"type":"object","required":["type"],"properties":{"type":{"type":"string"},"data":{}}})"));
+		tools.append(tool("session.use", "Select the logical session id used for leases/proposals", "mutate",
+		                  R"({"type":"object","required":["id"],"properties":{"id":{"type":"string"}}})"));
 		tools.append(tool("hook.set", "Install a frame-end Lua hook that can veto one mutation", "mutate",
 		                  R"({"type":"object","required":["code"],"properties":{"code":{"type":"string"}}})"));
 		tools.append(tool("hook.clear", "Remove the frame-end hook", "mutate",
@@ -737,6 +739,23 @@ namespace longmarch
 			result["events"] = events;
 			result["next_cursor"] = Json::Value::UInt64(cursor);
 			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "session.use")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string newSession = params.get("id", "").asString();
+			if (newSession.empty())
+			{
+				WriteError(id, "invalid_params", "id is required", "Send {\"id\":\"A\"}.");
+				return;
+			}
+			m_sessionId = newSession;
+			Json::Value result;
+			result["session"] = m_sessionId;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;
 		}
@@ -1538,7 +1557,7 @@ namespace longmarch
 		if (method == "scene.delete")
 		{
 			const Json::Value delParams = request.get("params", Json::Value(Json::objectValue));
-			const std::string delOwner = delParams.get("owner", "local").asString();
+			const std::string delOwner = delParams.get("owner", m_sessionId).asString();
 			if (delParams.isMember("selection"))
 			{
 				if (!m_grantedDestructive)
@@ -1621,7 +1640,7 @@ namespace longmarch
 					return;
 				}
 			}
-			const std::string owner = params.get("owner", "local").asString();
+			const std::string owner = params.get("owner", m_sessionId).asString();
 			LongMarch_Vector<ComponentRegistry::PatchOp> ops;
 			std::string error, hint;
 			if (!ComponentRegistry::ParseOps(params.get("ops", Json::Value(Json::arrayValue)), ops, error, hint))
@@ -2456,7 +2475,7 @@ namespace longmarch
 			Proposal proposal;
 			proposal.id = m_nextProposal++;
 			proposal.name = params.get("name", "").asString();
-			proposal.owner = params.get("owner", "local").asString();
+			proposal.owner = params.get("owner", m_sessionId).asString();
 			proposal.ops = ops;
 			m_proposals[proposal.id] = proposal;
 			Json::Value result;
@@ -2553,7 +2572,7 @@ namespace longmarch
 		if (method == "lease.acquire" || method == "lease.release")
 		{
 			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
-			const std::string owner = params.get("owner", "local").asString();
+			const std::string owner = params.get("owner", m_sessionId).asString();
 			const Json::Value entities = params.get("entities", Json::Value(Json::arrayValue));
 			GameWorld* world = GameWorld::GetCurrent();
 			if (!world || !entities.isArray())

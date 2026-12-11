@@ -1,0 +1,15 @@
+{
+  "name": "sessions",
+  "steps": [
+    {"tool": "session.use", "params": {"id": "A"}, "expect": {"path": "session", "op": "eq", "value": "A"}},
+    {"tool": "lease.acquire", "params": {"entities": [4]}, "expect": {"path": "owner", "op": "eq", "value": "A"}},
+    {"tool": "session.use", "params": {"id": "B"}},
+    {"tool": "scene.patch",
+     "params": {"ops": [{"path": "/entities/4/Transform3DCom/position", "value": [0, -10, 0]}]},
+     "expect_error": "lease_conflict"},
+    {"tool": "session.use", "params": {"id": "A"}},
+    {"tool": "scene.patch",
+     "params": {"ops": [{"path": "/entities/4/Transform3DCom/position", "value": [0, -11, 0]}]},
+     "expect": {"path": "applied", "op": "eq", "value": 1}}
+  ]
+}

@@ -45,3 +45,6 @@
 core
 core.*
 *.log
+
+# Build diagnostics output
+build-errors.json

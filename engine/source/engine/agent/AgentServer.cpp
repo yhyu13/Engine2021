@@ -14,6 +14,7 @@
 #include "engine/ecs/components/IDNameCom.h"
 #include "engine/ecs/components/3d/Transform3DCom.h"
 
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -26,6 +27,34 @@ namespace longmarch
 {
 	namespace
 	{
+		bool ValidateRelativePath(const std::string& path, std::string& error)
+		{
+			if (path.empty()) { error = "path is empty"; return false; }
+			const fs::path p(path);
+			if (p.is_absolute()) { error = "path must be relative"; return false; }
+			for (const auto& part : p) if (part == "..") { error = "path may not contain '..'"; return false; }
+			return true;
+		}
+
+		std::string FnvHashFile(const fs::path& path)
+		{
+			std::ifstream in(path, std::ios::binary);
+			if (!in) return "";
+			std::uint64_t h = 1469598103934665603ull;
+			char buf[64 * 1024];
+			while (in.read(buf, sizeof(buf)) || in.gcount() > 0)
+			{
+				for (std::streamsize i = 0; i < in.gcount(); ++i)
+				{
+					h ^= static_cast<unsigned char>(buf[i]);
+					h *= 1099511628211ull;
+				}
+			}
+			char out[32];
+			std::snprintf(out, sizeof(out), "0x%016llx", static_cast<unsigned long long>(h));
+			return out;
+		}
+
 		constexpr const char* kProtocolVersion = "0.1";
 		constexpr int kSchemaVersion = 1;
 
@@ -171,6 +200,12 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.patch", "Atomically patch component fields", "mutate",
 		                  R"({"type":"object","required":["ops"],"properties":{"ops":{"type":"array","items":{"type":"object","required":["entity","component","field","value"],"properties":{"entity":{"type":"integer"},"component":{"type":"string"},"field":{"type":"string"},"value":{}}}}}})"));
+		tools.append(tool("engine.capabilities", "Build, backends, features and known gaps", "read",
+		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("asset.stat", "Stat and hash one asset file", "read",
+		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
+		tools.append(tool("asset.list", "List files under an asset directory", "read",
+		                  R"({"type":"object","required":["dir"],"properties":{"dir":{"type":"string"},"recursive":{"type":"boolean"},"limit":{"type":"integer","minimum":1,"maximum":500}}})"));
 		tools.append(tool("errors.list", "Stable error codes with hints and docs", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("engine.status", "Paused state, frame index, simulation time", "read",
@@ -535,6 +570,122 @@ namespace longmarch
 			result["entities"] = Json::Value::UInt64(
 				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->CanonicalEntityView().size() : 0);
 			result["allocated_bytes"] = Json::Value::UInt64(MemoryManager::GetCurrentManagedMemory());
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "engine.capabilities")
+		{
+			Json::Value result;
+			result["protocol_version"] = kProtocolVersion;
+			result["schema_version"] = kSchemaVersion;
+			result["engine"] = "Engine2021";
+			result["build"]["configuration"] =
+#if defined(NDEBUG)
+				"Release";
+#else
+				"Debug";
+#endif
+			result["build"]["compiler"] =
+#if defined(_MSC_VER)
+				"MSVC";
+#elif defined(__clang__)
+				"Clang";
+#elif defined(__GNUC__)
+				"GCC";
+#else
+				"unknown";
+#endif
+			result["build"]["platform"] =
+#if defined(_WIN32)
+				"windows";
+#elif defined(__linux__)
+				"linux";
+#else
+				"unknown";
+#endif
+			result["backends"]["opengl"] = true;
+			result["backends"]["vulkan"] = true;
+			result["hash"]["algorithm"] = "fnv1a64-ecs-v1";
+			result["gaps"].append("audio: silent stub on Linux");
+			result["gaps"].append("file-watcher: disabled on Linux");
+			result["gaps"].append("remotery: disabled on Linux");
+			result["gaps"].append("vulkan: compiles, not runtime-verified");
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "asset.stat")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string path = params.get("path", "").asString();
+			std::string error;
+			if (!ValidateRelativePath(path, error))
+			{
+				WriteError(id, "path_not_allowed", error,
+				           "Use a path relative to the working directory without '..'.");
+				return;
+			}
+			const fs::path absolute = fs::absolute(path);
+			const bool exists = fs::exists(absolute) && fs::is_regular_file(absolute);
+			Json::Value result;
+			result["path"] = absolute.string();
+			result["exists"] = exists;
+			if (exists)
+			{
+				result["size"] = Json::Value::UInt64(fs::file_size(absolute));
+				result["extension"] = absolute.extension().string();
+				result["hash"] = FnvHashFile(absolute);
+			}
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "asset.list")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string dir = params.get("dir", "").asString();
+			const bool recursive = params.get("recursive", false).asBool();
+			const std::uint64_t limit = std::min<std::uint64_t>(params.get("limit", 200).asUInt64(), 500);
+			std::string error;
+			if (!ValidateRelativePath(dir, error))
+			{
+				WriteError(id, "path_not_allowed", error,
+				           "Use a directory relative to the working directory.");
+				return;
+			}
+			const fs::path root = fs::absolute(dir);
+			if (!fs::exists(root) || !fs::is_directory(root))
+			{
+				WriteError(id, "invalid_params", "directory not found: " + dir,
+				           "Check the path under the working directory.");
+				return;
+			}
+			Json::Value files(Json::arrayValue);
+			auto add = [&](const fs::directory_entry& e)
+			{
+				if (files.size() >= limit) return;
+				if (!e.is_regular_file()) return;
+				Json::Value f;
+				f["path"] = fs::relative(e.path(), fs::current_path()).string();
+				f["size"] = Json::Value::UInt64(e.file_size());
+				files.append(f);
+			};
+			if (recursive)
+			{
+				for (const auto& e : fs::recursive_directory_iterator(root)) add(e);
+			}
+			else
+			{
+				for (const auto& e : fs::directory_iterator(root)) add(e);
+			}
+			Json::Value result;
+			result["dir"] = root.string();
+			result["files"] = files;
+			result["truncated"] = files.size() >= limit;
 			WriteResponse(id, result);
 			AfterCompleted();
 			return;

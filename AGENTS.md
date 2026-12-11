@@ -46,12 +46,15 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Viewport screenshot of a verified run: `DOC/linux/demo-running-on-linux.jpg`.
 - Known gaps: silent audio, no hot-reload watcher, Remotery disabled on Linux.
   Details: `DOC/linux/PORTING.md`.
+- Environment check: `./scripts/doctor.sh` (PASS/FAIL table).
+- Build diagnostics: `./scripts/build-json.sh debug` writes `build-errors.json`.
 - Agent mode: `samples/demo/bin/Debug/Demo --agent` speaks line-delimited
   JSON-RPC 2.0 on stdout (logs go to stderr). Implemented: `session.handshake`,
   `tools.list`, `engine.status`, `scene.hash`, `schema.components`,
   `scene.snapshot`, `scene.patch`, `frame.capture`, `frame.compare`,
   `rng.seed`, `rng.draw`, `camera.set`, `metrics.snapshot`, `journal.query`,
-  `errors.list`, `time.pause`, `time.resume`, `time.step`, `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),
+  `engine.capabilities`, `asset.stat`, `asset.list`, `errors.list`,
+  `time.pause`, `time.resume`, `time.step`, `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),
   `./scripts/test-agent-determinism.sh` (two-process hash),
   `./scripts/test-agent-edit.sh` (snapshot/patch/atomicity),
   `./scripts/test-agent-capture.sh` (capture/compare),

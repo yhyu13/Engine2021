@@ -86,6 +86,15 @@ Each task ends with a runnable check; "Done" means the check passed.
   errors. Scenarios: `specs/001-deterministic-agent-loop/scenarios/*.json`.
   Done: smoke (7 steps) and patch_atomic (6 steps) PASS.
 
+- [x] **T-027** `engine.capabilities` (AF-013): build, backends, hash version,
+  known gaps. Done: assets scenario asserts linux + OpenGL.
+- [x] **T-028** `scripts/doctor.sh` (AF-084): toolchain, vendors, libs, display,
+  binary. Done: DOCTOR PASS.
+- [x] **T-029** `scripts/build-json.sh` (AF-077): JSON errors/warnings report.
+  Done: BUILD OK report written.
+- [x] **T-030** `asset.stat` / `asset.list` (AF-036/038 partial): sandboxed
+  stat, FNV hash, directory listing. Done: assets scenario PASS.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

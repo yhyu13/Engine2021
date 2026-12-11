@@ -24,6 +24,9 @@ and `line` where the engine can supply them).
 | `rng.draw` | mutate | `stream?`, `count?` | `values[]` |
 | `camera.set` | mutate | `position`, `target`, `entity?`/`name?` | `entity`, `position`, `target` |
 | `log.query` | read | `since` (byte cursor), `limit?`, `contains?` | `lines`, `next_cursor`, `log_size` |
+| `engine.capabilities` | read | – | build, backends, hash, gaps |
+| `asset.stat` | read | `path` | exists, size, extension, FNV hash |
+| `asset.list` | read | `dir`, `recursive?`, `limit?` | files with sizes |
 | `errors.list` | read | – | stable codes, descriptions, hints, doc anchors |
 | `metrics.snapshot` | read | – | `fps`, `frame_ms`, `entities`, `allocated_bytes` |
 | `journal.query` | read | `since` (seq), `limit?` | `entries[]`, `next_cursor` |

@@ -1,0 +1,18 @@
+{
+  "name": "assets",
+  "steps": [
+    {"tool": "engine.capabilities",
+     "expect": {"path": "build.platform", "op": "eq", "value": "linux"}},
+    {"tool": "engine.capabilities",
+     "expect": {"path": "backends.opengl", "op": "eq", "value": true}},
+    {"tool": "asset.stat", "params": {"path": "asset/scene/MaleHuman.obj"},
+     "save": "mesh", "expect": {"path": "exists", "op": "eq", "value": true}},
+    {"tool": "asset.stat", "params": {"path": "asset/scene/MaleHuman.obj"},
+     "expect": {"path": "size", "op": "gt", "value": 0}},
+    {"tool": "asset.stat", "params": {"path": "asset/scene/MaleHuman.obj"},
+     "expect": {"path": "hash", "op": "contains", "value": "0x"}},
+    {"tool": "asset.list", "params": {"dir": "asset/scene", "limit": 5},
+     "expect": {"path": "files.#", "op": "eq", "value": 5}},
+    {"tool": "asset.stat", "params": {"path": "../etc/passwd"}, "expect_error": "path_not_allowed"}
+  ]
+}

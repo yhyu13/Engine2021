@@ -353,6 +353,10 @@ namespace longmarch
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
 		tools.append(tool("frame.compare", "Pixel-diff two PNG captures", "read",
 		                  R"({"type":"object","required":["a","b"],"properties":{"a":{"type":"string"},"b":{"type":"string"},"tolerance":{"type":"integer","minimum":0,"maximum":255}}})"));
+		tools.append(tool("journal.export", "Write the command journal to a JSON file", "mutate",
+		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
+		tools.append(tool("journal.replay", "Re-apply scene.patch entries from an exported journal", "mutate",
+		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
 		tools.append(tool("journal.query", "Read the command journal since a cursor", "read",
 		                  R"({"type":"object","properties":{"since":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":500}}})"));
 		tools.append(tool("engine.quit", "Stop the engine process", "destructive",
@@ -780,6 +784,116 @@ namespace longmarch
 			Engine::SetFrameTimeOverride(0.0);
 			Engine::SetPaused(false);
 			return; // replied from OnFrameEnd after the frame is presented
+		}
+
+		if (method == "journal.export")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string path = params.get("path", "").asString();
+			std::string error;
+			if (!ValidateRelativePath(path, error) || fs::path(path).extension() != ".json")
+			{
+				WriteError(id, "path_not_allowed", error.empty() ? "path must end with .json" : error,
+				           "Use a relative .json path under the working directory.");
+				return;
+			}
+			Json::Value doc;
+			doc["schema_version"] = 1;
+			doc["frame"] = Json::Value::Int64(m_frame);
+			doc["world_hash"] = WorldHasher::ToHex(WorldHasher::HashCurrentWorld().hash);
+			Json::Value entries(Json::arrayValue);
+			for (const auto& entry : m_journal)
+			{
+				Json::Value e;
+				e["seq"] = Json::Value::UInt64(entry.seq);
+				e["method"] = entry.method;
+				e["params"] = entry.params;
+				entries.append(e);
+			}
+			doc["entries"] = entries;
+			const fs::path absolute = fs::absolute(path);
+			if (absolute.has_parent_path()) fs::create_directories(absolute.parent_path());
+			std::ofstream out(absolute);
+			Json::StreamWriterBuilder builder;
+			builder["indentation"] = "  ";
+			out << Json::writeString(builder, doc);
+			if (!out)
+			{
+				WriteError(id, "internal_error", "failed to write " + absolute.string(),
+				           "Check the path is writable.");
+				return;
+			}
+			Json::Value result;
+			result["path"] = absolute.string();
+			result["entries"] = Json::Value::UInt64(entries.size());
+			result["world_hash"] = doc["world_hash"];
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "journal.replay")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string path = params.get("path", "").asString();
+			std::string error;
+			if (!world || !ValidateRelativePath(path, error))
+			{
+				WriteError(id, "invalid_params", error.empty() ? "no world" : error,
+				           "Replay requires a loaded world and a relative journal path.");
+				return;
+			}
+			std::ifstream in(fs::absolute(path));
+			if (!in)
+			{
+				WriteError(id, "invalid_params", "cannot read " + path,
+				           "Export a journal first with journal.export.");
+				return;
+			}
+			Json::Value doc;
+			Json::CharReaderBuilder builder;
+			std::string errs;
+			std::unique_ptr<Json::CharReader> reader(builder.newCharReader());
+			std::stringstream buffer;
+			buffer << in.rdbuf();
+			const std::string text = buffer.str();
+			if (!reader->parse(text.data(), text.data() + text.size(), &doc, &errs))
+			{
+				WriteError(id, "invalid_params", "invalid journal JSON: " + errs,
+				           "Use a file produced by journal.export.");
+				return;
+			}
+			std::size_t replayed = 0, skipped = 0;
+			for (const auto& entry : doc.get("entries", Json::Value(Json::arrayValue)))
+			{
+				if (entry.get("method", "").asString() != "scene.patch") { ++skipped; continue; }
+				LongMarch_Vector<ComponentRegistry::PatchOp> ops;
+				std::string verr, vhint;
+				if (!ComponentRegistry::ParseOps(entry.get("params", Json::Value(Json::objectValue))
+				                                 .get("ops", Json::Value(Json::arrayValue)), ops, verr, vhint))
+				{
+					WriteError(id, "invalid_patch", verr, vhint);
+					return;
+				}
+				for (const auto& op : ops)
+				{
+					if (!ComponentRegistry::Validate(world, op, verr, vhint))
+					{
+						WriteError(id, "invalid_patch", verr, vhint);
+						return;
+					}
+				}
+				for (const auto& op : ops) ComponentRegistry::Apply(world, op);
+				++replayed;
+			}
+			Json::Value result;
+			result["replayed"] = Json::Value::UInt64(replayed);
+			result["skipped"] = Json::Value::UInt64(skipped);
+			result["hash"] = WorldHasher::ToHex(WorldHasher::HashCurrentWorld().hash);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
 		}
 
 		if (method == "journal.query")

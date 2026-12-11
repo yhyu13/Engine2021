@@ -39,6 +39,8 @@ and `line` where the engine can supply them).
 | `asset.list` | read | `dir`, `recursive?`, `limit?` | files with sizes |
 | `errors.list` | read | – | stable codes, descriptions, hints, doc anchors |
 | `metrics.snapshot` | read | – | `fps`, `frame_ms`, `entities`, `allocated_bytes` |
+| `journal.export` | mutate | `path` (.json) | `path`, `entries`, `world_hash` |
+| `journal.replay` | mutate | `path` | `replayed`, `skipped`, `hash` |
 | `journal.query` | read | `since` (seq), `limit?` | `entries[]`, `next_cursor` |
 | `engine.status` | read | – | `paused`, `frame`, `sim_time` |
 | `time.pause` | mutate | – | `true` |
@@ -65,6 +67,8 @@ and `line` where the engine can supply them).
 - Engine singleton types (1 SceneRoot, 10 EditorCamera, 12 PlayerCamera) are
   rejected with `invalid_params`; app-defined singletons (demo: 15 Player)
   remain the caller's responsibility.
+- `journal.replay` re-applies only `scene.patch` entries from an exported
+  journal; other methods are counted as skipped.
 - `input.key` writes InputManager state and marks a one-frame trigger that
   survives the engine's per-frame input copy; systems observe it during the
   next updated frame (verified by F1 -> wireframe).

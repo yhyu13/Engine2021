@@ -136,6 +136,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   in InputManager, surviving the per-frame previous-state copy; cleared after
   the frame. Done: input scenario toggles wireframe via F1 and restores it.
 
+- [x] **T-041** Journal export/replay (AF-004, AF-053 partial): export writes
+  schema/hash/entries; replay re-applies scene.patch entries atomically.
+  Done: test-replay.py patches, exports, and reproduces the same hash in a
+  fresh process.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

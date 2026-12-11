@@ -58,7 +58,8 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
   `render.state`, `render.set`, `input.key`, `input.state`, `input.mouse`,
   `entity.spawn` (engine singleton types rejected), `entity.batch`, `scene.delete` (needs `session.grant`; `mode:"subtree"`
   cascades), `errors.list`,
-  `time.pause`, `time.resume`, `time.step`, `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),
+  `journal.export`, `journal.replay`, `time.pause`, `time.resume`, `time.step`,
+  `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),
   `./scripts/test-agent-determinism.sh` (two-process hash),
   `./scripts/test-agent-edit.sh` (snapshot/patch/atomicity),
   `./scripts/test-agent-capture.sh` (capture/compare),

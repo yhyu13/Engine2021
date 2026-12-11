@@ -31,6 +31,8 @@ namespace longmarch
 
 		// Main thread: drain queued requests.
 		void Poll();
+		// Main thread: read the back buffer before the window swap.
+		void OnPreSwap();
 		// Main thread: frame accounting for time.step.
 		void OnFrameEnd();
 
@@ -88,5 +90,17 @@ namespace longmarch
 		std::unordered_map<std::string, Json::Value> m_idempotent;
 		std::string m_pendingStepKey;
 		bool m_quitPending{ false };
+
+		// frame.capture state (main thread only)
+		bool m_capturePending{ false };
+		bool m_captureRestorePaused{ false };
+		Json::Value m_captureId;
+		std::string m_capturePath;
+		bool m_captureHasImage{ false };
+		int m_captureWidth{ 0 };
+		int m_captureHeight{ 0 };
+		unsigned long long m_captureNonBlack{ 0 };
+		std::string m_captureAbsPath;
+		std::string m_captureError;
 	};
 }

@@ -216,6 +216,9 @@ namespace longmarch
 					// Engine post game layer update
 					LateUpdate().Update(dt);
 
+					// Last chance to read the completed back buffer (agent capture)
+					PreRender().Update();
+
 					// Window swap buffer
 					Render().Update();
 				}

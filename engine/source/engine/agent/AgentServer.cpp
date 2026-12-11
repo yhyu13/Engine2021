@@ -5,6 +5,9 @@
 #include "WorldHasher.h"
 #include "engine/ecs/GameWorld.h"
 #include "ComponentRegistry.h"
+#include "FrameCapture.h"
+#include "engine/framerate-controller/FramerateController.h"
+#include "engine/core/allocator/MemoryManager.h"
 
 #include <iostream>
 #include <sstream>
@@ -162,12 +165,18 @@ namespace longmarch
 		                  R"({"type":"object","required":["ops"],"properties":{"ops":{"type":"array","items":{"type":"object","required":["entity","component","field","value"],"properties":{"entity":{"type":"integer"},"component":{"type":"string"},"field":{"type":"string"},"value":{}}}}}})"));
 		tools.append(tool("engine.status", "Paused state, frame index, simulation time", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("metrics.snapshot", "FPS, frame time, entities, managed memory", "read",
+		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("time.pause", "Pause the simulation loop", "mutate",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("time.resume", "Resume the simulation loop", "mutate",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("time.step", "Advance exactly N frames", "mutate",
 		                  R"({"type":"object","required":["frames"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":10000},"dt":{"type":"number","minimum":0.0001,"maximum":0.25}}})"));
+		tools.append(tool("frame.capture", "Capture the presented frame to PNG", "mutate",
+		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
+		tools.append(tool("frame.compare", "Pixel-diff two PNG captures", "read",
+		                  R"({"type":"object","required":["a","b"],"properties":{"a":{"type":"string"},"b":{"type":"string"},"tolerance":{"type":"integer","minimum":0,"maximum":255}}})"));
 		tools.append(tool("journal.query", "Read the command journal since a cursor", "read",
 		                  R"({"type":"object","properties":{"since":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":500}}})"));
 		tools.append(tool("engine.quit", "Stop the engine process", "destructive",
@@ -177,8 +186,9 @@ namespace longmarch
 
 	void AgentServer::Poll()
 	{
-		// A step owns the engine until it completes; keep later requests queued.
-		if (m_stepActive) return;
+		// A step or capture owns the engine until it completes; keep later
+		// requests queued so ordering is preserved.
+		if (m_stepActive || m_capturePending) return;
 
 		std::deque<Json::Value> requests;
 		{
@@ -189,7 +199,7 @@ namespace longmarch
 		for (size_t i = 0; i < requests.size(); ++i)
 		{
 			HandleOnMainThread(requests[i]);
-			if (m_stepActive)
+			if (m_stepActive || m_capturePending)
 			{
 				// Preserve ordering: later requests wait until the step completes.
 				std::lock_guard<std::mutex> lock(m_queueMutex);
@@ -294,9 +304,77 @@ namespace longmarch
 			return;
 		}
 
+		if (method == "frame.compare")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const int tolerance = params.get("tolerance", 8).asInt();
+			FrameCapture::CompareResult cmp;
+			std::string error;
+			if (!FrameCapture::ComparePng(params.get("a", "").asString(),
+			                              params.get("b", "").asString(),
+			                              tolerance, cmp, error))
+			{
+				WriteError(id, "invalid_params", error,
+				           "Send {\"a\":\"captures/a.png\",\"b\":\"captures/b.png\"}.");
+				return;
+			}
+			Json::Value result;
+			result["width"] = cmp.width;
+			result["height"] = cmp.height;
+			result["changed_pixels"] = Json::Value::UInt64(cmp.changedPixels);
+			result["percent"] = cmp.percent;
+			result["tolerance"] = tolerance;
+			Json::Value box;
+			box["x0"] = cmp.x0; box["y0"] = cmp.y0;
+			box["x1"] = cmp.x1; box["y1"] = cmp.y1;
+			result["bounding_box"] = box;
+			WriteResponse(id, result);
+			return;
+		}
+
+		if (method == "frame.capture")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			if (m_capturePending)
+			{
+				WriteError(id, "busy", "A capture is already pending",
+				           "Wait for the previous frame.capture reply.");
+				return;
+			}
+			m_capturePath = params.get("path", "captures/frame.png").asString();
+			if (m_capturePath.empty())
+			{
+				WriteError(id, "invalid_params", "path is required",
+				           "Send {\"path\":\"captures/frame.png\"}.");
+				return;
+			}
+			m_capturePending = true;
+			m_captureHasImage = false;
+			m_captureError.clear();
+			m_captureId = id;
+			m_captureRestorePaused = Engine::GetPaused();
+			Engine::SetFrameTimeOverride(0.0);
+			Engine::SetPaused(false);
+			return; // replied from OnFrameEnd after the frame is presented
+		}
+
 		if (method == "journal.query")
 		{
 			WriteResponse(id, JournalQuery(request.get("params", Json::Value(Json::objectValue))));
+			return;
+		}
+
+		if (method == "metrics.snapshot")
+		{
+			const double dt = FramerateController::GetInstance()->GetFrameTime();
+			Json::Value result;
+			result["fps"] = dt > 0.0 ? 1.0 / dt : 0.0;
+			result["frame_ms"] = dt * 1000.0;
+			result["frame"] = Json::Value::Int64(m_frame);
+			result["entities"] = Json::Value::UInt64(
+				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->CanonicalEntityView().size() : 0);
+			result["allocated_bytes"] = Json::Value::UInt64(MemoryManager::GetCurrentManagedMemory());
+			WriteResponse(id, result);
 			return;
 		}
 
@@ -403,9 +481,47 @@ namespace longmarch
 		           "See tools.list for the current surface (Wave 1 tasks T-001..T-006).");
 	}
 
+	void AgentServer::OnPreSwap()
+	{
+		if (!m_capturePending || m_captureHasImage) return;
+		FrameCapture::Result shot;
+		if (FrameCapture::CapturePng(m_capturePath, shot, m_captureError))
+		{
+			m_captureHasImage = true;
+			m_captureWidth = shot.width;
+			m_captureHeight = shot.height;
+			m_captureNonBlack = shot.nonBlackPixels;
+			m_captureAbsPath = shot.absolutePath;
+		}
+	}
+
 	void AgentServer::OnFrameEnd()
 	{
 		++m_frame;
+
+		if (m_capturePending)
+		{
+			m_capturePending = false;
+			if (m_captureHasImage)
+			{
+				Json::Value result;
+				result["path"] = m_captureAbsPath;
+				result["width"] = m_captureWidth;
+				result["height"] = m_captureHeight;
+				result["non_black_pixels"] = Json::Value::UInt64(m_captureNonBlack);
+				result["frame"] = Json::Value::Int64(m_frame);
+				WriteResponse(m_captureId, result);
+			}
+			else
+			{
+				WriteError(m_captureId, "capture_failed", m_captureError,
+				           "Capture runs before the window swap; step once and retry.");
+			}
+			m_captureId = Json::Value();
+			m_captureHasImage = false;
+			if (m_captureRestorePaused) Engine::SetPaused(true);
+		}
+
 		if (m_quitPending)
 		{
 			m_quitPending = false;

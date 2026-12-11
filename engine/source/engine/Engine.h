@@ -63,6 +63,7 @@ namespace longmarch
 		inline auto& PreUpdate() { return m_preUpdate; }
 		inline auto& EventQueueUpdate() { return m_eventQueueUpdate; }
 		inline auto& LateUpdate() { return m_lateUpdate; }
+		inline auto& PreRender() { return m_preRenderUpdate; }
 		inline auto& Render() { return m_renderUpdate; }
 		inline auto& PostRenderUpdate() { return m_postRenderUpdate; }
 
@@ -82,6 +83,7 @@ namespace longmarch
 		ConnectableUpdater<> m_preUpdate;
 		ConnectableUpdater<double> m_eventQueueUpdate;
 		ConnectableUpdater<double> m_lateUpdate;
+		ConnectableUpdater<> m_preRenderUpdate;
 		ConnectableUpdater<> m_renderUpdate;
 		ConnectableUpdater<> m_postRenderUpdate;
 		LayerStack m_LayerStack;

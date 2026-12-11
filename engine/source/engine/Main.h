@@ -31,6 +31,7 @@ int main(int argc, char** argv)
 			longmarch::Engine::SetPaused(true);
 			longmarch::AgentServer::GetInstance()->Start();
 			engine->PreUpdate().Connect([]() { longmarch::AgentServer::GetInstance()->Poll(); });
+			engine->PreRender().Connect([]() { longmarch::AgentServer::GetInstance()->OnPreSwap(); });
 			engine->PostRenderUpdate().Connect([]() { longmarch::AgentServer::GetInstance()->OnFrameEnd(); });
 		}
 		engine->Run();
@@ -40,6 +41,8 @@ int main(int argc, char** argv)
 	{
 		const std::wstring eMsg = e.GetFullMessage() +
 			L"\n\nException caught!";
+		std::fprintf(stderr, "EXC-TYPE: %ls\nEXC-MSG: %ls\n",
+		             e.GetExceptionType().c_str(), eMsg.c_str());
 		ERROR_PRINT(Str(e.GetExceptionType()));
 		ERROR_PRINT(Str(eMsg));
 		ASSERT(false, "Engine Exception Caught, please check log");

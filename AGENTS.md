@@ -49,10 +49,12 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Agent mode: `samples/demo/bin/Debug/Demo --agent` speaks line-delimited
   JSON-RPC 2.0 on stdout (logs go to stderr). Implemented: `session.handshake`,
   `tools.list`, `engine.status`, `scene.hash`, `schema.components`,
-  `scene.snapshot`, `scene.patch`, `journal.query`, `time.pause`, `time.resume`,
-  `time.step`, `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),
+  `scene.snapshot`, `scene.patch`, `frame.capture`, `frame.compare`,
+  `metrics.snapshot`, `journal.query`, `time.pause`, `time.resume`, `time.step`,
+  `engine.quit`. Tests: `./scripts/test-agent.sh` (contract),
   `./scripts/test-agent-determinism.sh` (two-process hash),
-  `./scripts/test-agent-edit.sh` (snapshot/patch/atomicity). Spec and roadmap:
+  `./scripts/test-agent-edit.sh` (snapshot/patch/atomicity),
+  `./scripts/test-agent-capture.sh` (capture/compare). Spec and roadmap:
   `specs/001-deterministic-agent-loop/` and `DOC/features/REVIEW.md`.
 
 ---

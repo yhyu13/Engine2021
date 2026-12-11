@@ -39,6 +39,23 @@ assert r["identical"] is False and len(r["changed"]) == 1, r
 PY
 echo "PASS: asset diff detects changes"
 
+mkdir -p "$TMP/cache"
+printf a >"$TMP/cache/one.txt"; printf b >"$TMP/cache/two.txt"
+"$ROOT/scripts/asset-cache.py" "$TMP/cache" >"$TMP/cache1.json"
+"$ROOT/scripts/asset-cache.py" "$TMP/cache" >"$TMP/cache2.json"
+python3 - "$TMP/cache1.json" "$TMP/cache2.json" <<'PY'
+import json, sys
+a, b = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
+assert a["misses"] == 2 and b["hits"] == 2, (a, b)
+PY
+printf c >"$TMP/cache/one.txt"
+"$ROOT/scripts/asset-cache.py" "$TMP/cache" >"$TMP/cache3.json"
+python3 - "$TMP/cache3.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1])); assert r["updated"] == 1, r
+PY
+echo "PASS: asset cache hit/miss/update"
+
 "$ROOT/scripts/convention-check.sh" >/dev/null
 echo "PASS: conventions"
 echo "TOOLING: PASS"

@@ -50,6 +50,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Conventions: `./scripts/convention-check.sh` (docs, script hygiene, counts).
 - Assets: `./scripts/asset-diff.py <a> <b> [--fail-on-diff]`.
 - Config: `./scripts/validate-config.py engine-config.json`.
+- Asset cache: `./scripts/asset-cache.py <dir> [--verify]`.
 - Tooling tests: `./scripts/test-tooling.sh`.
 - Task flow: `./scripts/task-branch.sh T-042 entity-spawn [--dry-run]`,
   `./scripts/pr-body.sh T-042 "summary"`.

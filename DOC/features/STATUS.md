@@ -51,7 +51,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-044 | Asset diff | Done |
 | AF-045 | Placeholder synthesis | Done |
 | AF-046 | Budget reports | Todo |
-| AF-047 | Asset cache | Todo |
+| AF-047 | Asset cache | Done |
 | AF-048 | Golden-frame tests | Done |
 | AF-049 | Pixel-diff tool | Done |
 | AF-050 | Scenario runner | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>50 done</u>, <u>25 partial</u>, <u>25 todo</u>.
+Summary: <u>51 done</u>, <u>25 partial</u>, <u>24 todo</u>.
 
 ## Evidence map
 

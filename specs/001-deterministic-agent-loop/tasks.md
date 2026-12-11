@@ -239,6 +239,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   scene.delete by selection. Done: selections scenario deletes two entities,
   returns the count to 55, and rejects an emptied selection.
 
+- [x] **T-066** Asset cache (AF-047): asset-cache.py reuses manifest entries on
+  size+mtime match, rewrites atomically, and rebuilds a corrupt manifest.
+  Done: tooling test shows 2 misses, then 2 hits, then 1 update.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

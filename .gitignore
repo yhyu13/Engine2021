@@ -48,3 +48,6 @@ core.*
 
 # Build diagnostics output
 build-errors.json
+
+# asset cache manifests
+.assetcache.json

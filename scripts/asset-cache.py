@@ -57,7 +57,7 @@ def main():
             except OSError:
                 continue
             entry = old.get(rel)
-            if entry and entry.get("size") == st.st_size and entry.get("mtime") == int(st.st_mtime):
+            if entry and entry.get("size") == st.st_size and entry.get("mtime_ns") == st.st_mtime_ns:
                 files[rel] = entry
                 hits += 1
                 continue
@@ -66,10 +66,10 @@ def main():
                 hits += 1
             else:
                 updated += 1
-            files[rel] = {"size": st.st_size, "mtime": int(st.st_mtime), "hash": digest}
+            files[rel] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns, "hash": digest}
             misses += 1
 
-    doc = {"schema_version": 1, "root": os.path.abspath(args.dir), "files": files}
+    doc = {"schema_version": 2, "root": os.path.abspath(args.dir), "files": files}
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(manifest_path) or ".")
     with os.fdopen(fd, "w") as f:
         json.dump(doc, f, indent=2, sort_keys=True)

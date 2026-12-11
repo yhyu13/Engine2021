@@ -1,0 +1,11 @@
+{
+  "name": "memory",
+  "steps": [
+    {"tool": "memory.check", "params": {"frames": 10},
+     "expect": {"path": "frames", "op": "eq", "value": 10}},
+    {"tool": "memory.check", "params": {"frames": 10},
+     "expect": {"path": "before", "op": "gt", "value": 0}},
+    {"tool": "memory.check", "params": {"frames": 10},
+     "expect": {"path": "per_frame", "op": "gt", "value": -1000000}}
+  ]
+}

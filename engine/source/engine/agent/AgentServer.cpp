@@ -383,6 +383,8 @@ namespace longmarch
 		                  R"({"type":"object","properties":{"since":{"type":"integer","minimum":0},"types":{"type":"array","items":{"type":"string"}},"limit":{"type":"integer","maximum":500}}})"));
 		tools.append(tool("events.emit", "Emit a custom agent event", "mutate",
 		                  R"({"type":"object","required":["type"],"properties":{"type":{"type":"string"},"data":{}}})"));
+		tools.append(tool("memory.check", "Step frames and report managed-memory growth", "mutate",
+		                  R"({"type":"object","required":["frames"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":10000}}})"));
 		tools.append(tool("lua.eval", "Run Lua in a sandboxed state with an instruction limit", "mutate",
 		                  R"({"type":"object","required":["code"],"properties":{"code":{"type":"string"},"limit":{"type":"integer","minimum":100,"maximum":10000000}}})"));
 		tools.append(tool("light.profile", "Apply a named lighting preset", "mutate",
@@ -719,6 +721,35 @@ namespace longmarch
 			result["next_cursor"] = Json::Value::UInt64(cursor);
 			WriteResponse(id, result);
 			AfterCompleted();
+			return;
+		}
+
+		if (method == "memory.check")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const long long frames = params.get("frames", 0).asInt64();
+			if (frames <= 0 || frames > 10000)
+			{
+				WriteError(id, "invalid_params", "frames must be in [1, 10000]",
+				           "Send {\"frames\": N}.");
+				return;
+			}
+			if (m_stepActive)
+			{
+				WriteError(id, "busy", "a step is already running", "Wait for the previous step.");
+				return;
+			}
+			m_memoryCheck = true;
+			m_memoryBefore = MemoryManager::GetCurrentManagedMemory();
+			m_stepFrames = frames;
+			m_stepRemaining = frames;
+			m_stepFrames = frames;
+			m_stepActive = true;
+			m_stepId = id;
+			m_stepParams = params;
+			Engine::SetFrameTimeOverride(1.0 / 60.0);
+			Engine::SetPaused(false);
 			return;
 		}
 
@@ -3162,11 +3193,28 @@ namespace longmarch
 			Engine::SetPaused(true);
 
 			Json::Value result;
-			result["frames"] = Json::Value::Int64(m_stepFrames);
-			result["frame"] = Json::Value::Int64(m_frame);
-			result["sim_time"] = m_simTime;
-			result["dt"] = m_stepDt;
-			WriteMutatingResult(m_stepId, result, "time.step", m_stepParams, m_pendingStepKey);
+			if (m_memoryCheck)
+			{
+				const std::size_t after = MemoryManager::GetCurrentManagedMemory();
+				result["frames"] = Json::Value::Int64(m_stepFrames);
+				result["before"] = Json::Value::UInt64(m_memoryBefore);
+				result["after"] = Json::Value::UInt64(after);
+				result["delta"] = Json::Value::Int64(static_cast<Json::Int64>(after)
+					- static_cast<Json::Int64>(m_memoryBefore));
+				result["per_frame"] = Json::Value::Int64(
+					(static_cast<Json::Int64>(after) - static_cast<Json::Int64>(m_memoryBefore))
+					/ std::max<long long>(1, m_stepFrames));
+				m_memoryCheck = false;
+				WriteMutatingResult(m_stepId, result, "memory.check", m_stepParams, m_pendingStepKey);
+			}
+			else
+			{
+				result["frames"] = Json::Value::Int64(m_stepFrames);
+				result["frame"] = Json::Value::Int64(m_frame);
+				result["sim_time"] = m_simTime;
+				result["dt"] = m_stepDt;
+				WriteMutatingResult(m_stepId, result, "time.step", m_stepParams, m_pendingStepKey);
+			}
 			AfterCompleted();
 			m_stepId = Json::Value();
 			m_stepParams = Json::Value();

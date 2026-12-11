@@ -49,6 +49,7 @@ and `line` where the engine can supply them).
 | `events.subscribe` | mutate | `types[]` | filter list |
 | `events.poll` | read | `since`, `types?`, `limit?` | `events[]`, `next_cursor` |
 | `events.emit` | mutate | `type`, `data?` | `seq`, `type` |
+| `memory.check` | mutate | `frames` | `before`, `after`, `delta`, `per_frame` |
 | `lua.eval` | mutate | `code`, `limit?` | `result` (number/string/bool/null/stringified) |
 | `light.profile` | mutate | `name` (day/dusk/night) | `profile`, `intensity`, `lights` |
 | `light.intensity` | mutate | `entity`, `value` | `entity`, `intensity` |
@@ -128,6 +129,8 @@ and `line` where the engine can supply them).
 - `events.poll` is cursor-based (exactly-once per client cursor); emitted,
   watchdog and error events share one sequence. `events.subscribe` sets the
   default type filter when `types` is omitted.
+- `memory.check` steps frames and reports managed-memory growth; it detects
+  trend-level leaks but does not capture allocation stacks.
 - `lua.eval` runs Lua in a fresh state with base/math/string/table only and an
   instruction limit (default 100k); os/io/package are unavailable.
 - `light.profile` scales every LightCom attenuation.w (day 1.0, dusk 0.5,

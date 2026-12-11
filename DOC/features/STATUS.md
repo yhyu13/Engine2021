@@ -61,7 +61,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-054 | Fuzz harness | Done |
 | AF-055 | Crash reports | Done |
 | AF-056 | Perf regression gate | Done |
-| AF-057 | Leak hooks | Todo |
+| AF-057 | Leak hooks | Partial |
 | AF-058 | Render graph validator | Todo |
 | AF-059 | Shader diagnostics | Partial |
 | AF-060 | Smoke matrix | Partial |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>77 done</u>, <u>12 partial</u>, <u>11 todo</u>.
+Summary: <u>77 done</u>, <u>13 partial</u>, <u>10 todo</u>.
 
 ## Evidence map
 

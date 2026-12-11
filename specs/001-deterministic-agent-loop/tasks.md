@@ -354,6 +354,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   reproducibility; log.query returns filtered records after a byte cursor.
   Accumulator catch-up and record-id cursors remain future refinements.
 
+- [x] **T-094** Memory growth check (AF-057 partial): memory.check steps frames
+  and reports before/after/delta/per_frame. Done: three 10-frame checks show
+  shrinking deltas (71 KB, 4.7 KB, 1.7 KB); allocation stacks are not captured.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

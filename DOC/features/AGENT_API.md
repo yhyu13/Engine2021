@@ -30,6 +30,7 @@ and `line` where the engine can supply them).
 | `input.key` | mutate | `key`, `action` (tap/press/release) | `key`, `action` |
 | `input.state` | read | `key` | `pressed`, `triggered` |
 | `input.mouse` | mutate | `x`, `y` | `x`, `y` |
+| `entity.instantiate` | mutate | `name`, `position?`, `type?`, `add_to_root?` | `entity`, `prefab`, `position?` |
 | `entity.batch` | mutate | `ops[]` (`spawn`/`delete`) | per-item `ok`, `result`/`error`, `applied`, `failed` |
 | `entity.spawn` | mutate | `name?`, `kind?` (empty/3d), `type?`, `position?`, `add_to_root?` | `entity`, `kind`, `name`, `position?` |
 | `session.grant` | mutate | `tier` (destructive) | granted tiers |

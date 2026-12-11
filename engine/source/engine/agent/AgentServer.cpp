@@ -17,6 +17,8 @@
 #include "engine/ecs/components/3d/Transform3DCom.h"
 #include "engine/ecs/components/ParentCom.h"
 #include "engine/ecs/components/ChildrenCom.h"
+#include "engine/scene-graph/Scene3DManager.h"
+#include "engine/scene-graph/Scene3DNode.h"
 #include <functional>
 
 #include <cmath>
@@ -309,6 +311,8 @@ namespace longmarch
 		                  R"({"type":"object","required":["key"],"properties":{"key":{"type":"integer"}}})"));
 		tools.append(tool("input.mouse", "Inject a cursor position", "mutate",
 		                  R"({"type":"object","required":["x","y"],"properties":{"x":{"type":"number"},"y":{"type":"number"}}})"));
+		tools.append(tool("entity.instantiate", "Instantiate a loaded scene-node prefab", "mutate",
+		                  R"({"type":"object","required":["name"],"properties":{"name":{"type":"string"},"position":{"type":"array","items":{"type":"number"}},"type":{"type":"integer"},"add_to_root":{"type":"boolean"}}})"));
 		tools.append(tool("entity.spawn", "Create an entity, optionally 3D with a transform", "mutate",
 		                  R"({"type":"object","properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["empty","3d"]},"type":{"type":"integer"},"position":{"type":"array","items":{"type":"number"}},"add_to_root":{"type":"boolean"}}})"));
 		tools.append(tool("entity.batch", "Spawn/delete several entities with per-item results", "mutate",
@@ -577,6 +581,46 @@ namespace longmarch
 			Json::Value result;
 			result["x"] = x;
 			result["y"] = y;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "entity.instantiate")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string prefab = params.get("name", "").asString();
+			if (!world || prefab.empty())
+			{
+				WriteError(id, "invalid_params", "name is required and a world must be loaded",
+				           "Pass a loaded scene-node name (see engine.quit logs or asset archetypes).");
+				return;
+			}
+			auto resources = ResourceManager<Scene3DNode>::GetInstance();
+			if (!resources->Has(prefab))
+			{
+				WriteError(id, "unknown_prefab", "scene node '" + prefab + "' is not loaded",
+				           "Use a name loaded from the scene (e.g. cube, sponza, wheel_prefab).");
+				return;
+			}
+			const EntityType type = static_cast<EntityType>(params.get("type", 2).asUInt());
+			const bool addToRoot = params.get("add_to_root", true).asBool();
+			auto decorator = world->GenerateEntity3DNoCollision(type, true, addToRoot);
+			Scene3DManager::GetInstance()->LoadSceneNodeToEntity(decorator, prefab);
+			const Entity e = decorator.GetEntity();
+			const std::string name = params.get("name", "").asString();
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(e.m_id);
+			result["prefab"] = prefab;
+			if (params["position"].isArray())
+			{
+				const auto pos = Vec3f(params["position"][0].asFloat(), params["position"][1].asFloat(),
+				                       params["position"][2].asFloat());
+				if (auto t = world->GetComponent<Transform3DCom>(e); t.Valid()) t->SetGlobalPos(pos);
+				Json::Value pj(Json::arrayValue); pj.append(pos.x); pj.append(pos.y); pj.append(pos.z);
+				result["position"] = pj;
+			}
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;

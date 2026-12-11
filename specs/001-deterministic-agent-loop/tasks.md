@@ -141,6 +141,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   Done: test-replay.py patches, exports, and reproduces the same hash in a
   fresh process.
 
+- [x] **T-042** Prefab instantiation (AF-024 partial): `entity.instantiate`
+  attaches a loaded scene node to a new entity with position/type options.
+  Done: prefab scenario creates a cube, validates, steps, and deletes it.
+  Override persistence and unpack remain open.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

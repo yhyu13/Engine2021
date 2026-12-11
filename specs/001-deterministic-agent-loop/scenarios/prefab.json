@@ -1,0 +1,14 @@
+{
+  "name": "prefab",
+  "steps": [
+    {"tool": "scene.snapshot", "save": "before", "expect": {"path": "entities.#", "op": "eq", "value": 57}},
+    {"tool": "entity.instantiate", "params": {"name": "cube", "position": [0, 0, 0]},
+     "expect": {"path": "prefab", "op": "eq", "value": "cube"}},
+    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 58}},
+    {"tool": "scene.validate", "expect": {"path": "ok", "op": "eq", "value": true}},
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "session.grant", "params": {"tier": "destructive"}},
+    {"tool": "scene.delete", "params": {"entity": 58}, "expect": {"path": "deleted", "op": "eq", "value": 58}},
+    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 57}}
+  ]
+}

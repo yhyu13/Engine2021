@@ -28,7 +28,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-021 | Stable entity IDs | Done |
 | AF-022 | Component schema registry | Done (2 comps) |
 | AF-023 | Component CRUD | Done |
-| AF-024 | Prefab instancing | Todo |
+| AF-024 | Prefab instancing | Partial |
 | AF-025 | Hierarchy ops | Todo |
 | AF-026 | Spatial queries | Todo |
 | AF-027 | Scene export/import | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Todo |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>32 done</u>, <u>21 partial</u>, <u>47 todo</u>.
+Summary: <u>32 done</u>, <u>22 partial</u>, <u>46 todo</u>.
 
 ## Evidence map
 

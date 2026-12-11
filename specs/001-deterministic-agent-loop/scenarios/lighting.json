@@ -1,0 +1,14 @@
+{
+  "name": "lighting",
+  "steps": [
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "frame.capture", "params": {"path": "captures/light_day.png"}},
+    {"tool": "light.profile", "params": {"name": "night"},
+     "expect": {"path": "lights", "op": "gt", "value": 0}},
+    {"tool": "time.step", "params": {"frames": 1}},
+    {"tool": "frame.capture", "params": {"path": "captures/light_night.png"}},
+    {"tool": "frame.compare", "params": {"a": "captures/light_day.png", "b": "captures/light_night.png", "tolerance": 8},
+     "expect": {"path": "percent", "op": "gt", "value": 1}},
+    {"tool": "light.profile", "params": {"name": "day"}}
+  ]
+}

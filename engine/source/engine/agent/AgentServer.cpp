@@ -385,6 +385,10 @@ namespace longmarch
 		                  R"({"type":"object","required":["type"],"properties":{"type":{"type":"string"},"data":{}}})"));
 		tools.append(tool("lua.eval", "Run Lua in a sandboxed state with an instruction limit", "mutate",
 		                  R"({"type":"object","required":["code"],"properties":{"code":{"type":"string"},"limit":{"type":"integer","minimum":100,"maximum":10000000}}})"));
+		tools.append(tool("light.profile", "Apply a named lighting preset", "mutate",
+		                  R"({"type":"object","required":["name"],"properties":{"name":{"type":"string","enum":["day","dusk","night"]}}})"));
+		tools.append(tool("light.intensity", "Set a light's intensity multiplier", "mutate",
+		                  R"({"type":"object","required":["entity","value"],"properties":{"entity":{"type":"integer"},"value":{"type":"number","minimum":0,"maximum":100}}})"));
 		tools.append(tool("material.color", "Set the diffuse color of an entity's materials", "mutate",
 		                  R"({"type":"object","required":["entity","color"],"properties":{"entity":{"type":"integer"},"color":{"type":"array","items":{"type":"number","minimum":0,"maximum":1}}}})"));
 		tools.append(tool("render.state", "Renderer feature flags", "read",
@@ -771,6 +775,66 @@ namespace longmarch
 				result["result"] = text ? std::string(text, len) : "<value>";
 			}
 			lua_close(L);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "light.profile")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string name = params.get("name", "").asString();
+			float factor = 1.0f;
+			if (name == "day") factor = 1.0f;
+			else if (name == "dusk") factor = 0.5f;
+			else if (name == "night") factor = 0.15f;
+			else
+			{
+				WriteError(id, "invalid_params", "unknown lighting profile '" + name + "'",
+				           "Use day, dusk or night.");
+				return;
+			}
+			if (!world)
+			{
+				WriteError(id, "engine_not_ready", "No world loaded", "Wait for asset loading.");
+				return;
+			}
+			std::size_t changed = 0;
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				auto light = world->GetComponent<LightCom>(e);
+				if (!light.Valid()) continue;
+				light->attenuation.w = factor;
+				++changed;
+			}
+			Json::Value result;
+			result["profile"] = name;
+			result["intensity"] = factor;
+			result["lights"] = Json::Value::UInt64(changed);
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "light.intensity")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Entity e = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+			auto light = (world && e.Valid() && world->HasEntity(e))
+				? world->GetComponent<LightCom>(e) : ComponentDecorator<LightCom>();
+			if (!light.Valid())
+			{
+				WriteError(id, "invalid_patch", "entity has no LightCom",
+				           "Use scene.find {component:\"LightCom\"} to list lights.");
+				return;
+			}
+			const float value = params.get("value", 1.0f).asFloat();
+			light->attenuation.w = value;
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(e.m_id);
+			result["intensity"] = value;
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;

@@ -337,6 +337,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   release link; test-release.sh builds release and runs handshake/hash/step/quit.
   Done: release binary 10.9 MB, 57 entities, same scene hash as debug.
 
+- [x] **T-090** Lighting profiles (AF-074): light.profile day/dusk/night scales
+  all LightCom intensity multipliers; light.intensity edits one. Done: lighting
+  scenario darkens the scene by 34% of pixels and restores day.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

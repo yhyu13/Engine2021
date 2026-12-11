@@ -49,6 +49,8 @@ and `line` where the engine can supply them).
 | `events.poll` | read | `since`, `types?`, `limit?` | `events[]`, `next_cursor` |
 | `events.emit` | mutate | `type`, `data?` | `seq`, `type` |
 | `lua.eval` | mutate | `code`, `limit?` | `result` (number/string/bool/null/stringified) |
+| `light.profile` | mutate | `name` (day/dusk/night) | `profile`, `intensity`, `lights` |
+| `light.intensity` | mutate | `entity`, `value` | `entity`, `intensity` |
 | `material.color` | mutate | `entity`, `color` [r,g,b] | `entity`, `color` |
 | `render.state` | read | – | feature flags |
 | `render.set` | mutate | `feature`, `enabled` | `feature`, `enabled` |
@@ -127,6 +129,9 @@ and `line` where the engine can supply them).
   default type filter when `types` is omitted.
 - `lua.eval` runs Lua in a fresh state with base/math/string/table only and an
   instruction limit (default 100k); os/io/package are unavailable.
+- `light.profile` scales every LightCom attenuation.w (day 1.0, dusk 0.5,
+  night 0.15); `light.intensity` sets one light. The change is visible on the
+  next rendered frame.
 - `material.color` sets Material::Kd on every material of an entity's scene
   node; the change is visible on the next rendered frame.
 - `debug.lines` draws screen-space lines (pixel coordinates) before the window

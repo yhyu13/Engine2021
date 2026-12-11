@@ -78,7 +78,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-071 | Material live edit | Done |
 | AF-072 | Render target readback | Done |
 | AF-073 | Frame seed | Done |
-| AF-074 | Lighting profiles | Todo |
+| AF-074 | Lighting profiles | Done |
 | AF-075 | One-command bootstrap | Done |
 | AF-076 | Incremental build | Done |
 | AF-077 | Build diagnostics JSON | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>72 done</u>, <u>15 partial</u>, <u>13 todo</u>.
+Summary: <u>73 done</u>, <u>15 partial</u>, <u>12 todo</u>.
 
 ## Evidence map
 

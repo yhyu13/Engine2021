@@ -51,3 +51,6 @@ build-errors.json
 
 # asset cache manifests
 .assetcache.json
+
+# packaged builds
+dist/

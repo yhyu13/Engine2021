@@ -252,6 +252,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   Done: asset_validate scenario flags an empty spawned 3D entity and passes
   again after deletion.
 
+- [x] **T-069** Package/export CLI (AF-079): package.sh stages the binary,
+  assets, config, assimp/minizip libs and a run.sh, then tars it. Done:
+  test-package.sh extracts outside the repo and the packaged app answers a
+  handshake, hashes 57 entities and quits cleanly.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

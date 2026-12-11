@@ -715,14 +715,14 @@ namespace longmarch
 		if (m_exitAfter > 0)
 		{
 			++m_completed;
-			ENGINE_INFO("agent: completed {0}/{1} requests", m_completed, m_exitAfter);
+			ENGINE_DEBUG("agent: completed {0}/{1} requests", m_completed, m_exitAfter);
 			if (m_completed >= m_exitAfter) RequestQuit();
 		}
 	}
 
 	void AgentServer::RequestQuit()
 	{
-		ENGINE_INFO("agent: quit requested after {0} requests", m_completed);
+		ENGINE_DEBUG("agent: quit requested after {0} requests", m_completed);
 		Engine::SetFrameTimeOverride(0.0);
 		Engine::SetPaused(false);
 		m_quitPending = true;

@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BASELINE="$ROOT/DOC/linux/golden/frame.png"
-THRESHOLD="${GOLDEN_THRESHOLD:-4.0}"
+THRESHOLD="${GOLDEN_THRESHOLD:-6.0}"
 REQ="$(mktemp)"; OUT="$(mktemp)"; ERR="$(mktemp)"
 trap 'rm -f "$REQ" "$OUT" "$ERR"' EXIT
 

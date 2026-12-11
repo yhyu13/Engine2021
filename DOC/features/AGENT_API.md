@@ -24,6 +24,7 @@ and `line` where the engine can supply them).
 | `rng.draw` | mutate | `stream?`, `count?` | `values[]` |
 | `camera.set` | mutate | `position`, `target`, `entity?`/`name?` | `entity`, `position`, `target` |
 | `log.query` | read | `since` (byte cursor), `limit?`, `contains?` | `lines`, `next_cursor`, `log_size` |
+| `errors.list` | read | – | stable codes, descriptions, hints, doc anchors |
 | `metrics.snapshot` | read | – | `fps`, `frame_ms`, `entities`, `allocated_bytes` |
 | `journal.query` | read | `since` (seq), `limit?` | `entries[]`, `next_cursor` |
 | `engine.status` | read | – | `paused`, `frame`, `sim_time` |
@@ -63,6 +64,10 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","id":4,"method":"engine.quit"}' \
 | samples/demo/run-linux.sh --agent
 ```
+
+Scenarios: `scripts/scenario-run.py <file.json>` runs tools sequentially against
+one engine process with assertions, saved results and refs; examples under
+`specs/001-deterministic-agent-loop/scenarios/`.
 
 Golden baseline: `scripts/test-agent-golden.sh` (same-machine, 4% threshold).
 CLI shim: `scripts/engine-call.sh <tool> '<json>'` boots, runs one tool and exits.

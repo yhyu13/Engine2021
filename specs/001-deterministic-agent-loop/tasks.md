@@ -12,7 +12,7 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-002** JSON-RPC envelope + request loop on stdin, drained in
   `Engine::PreUpdate`. Done: `session.handshake` returns protocol/schema version
   and engine version.
-- [ ] **T-003** `ErrorCatalog` with ~20 stable codes and hints; all failures use
+- [x] **T-003** `ErrorCatalog` with ~20 stable codes and hints; all failures use
   `MakeError`. Done: unknown method returns `method_not_found` with hint; process
   survives. (AF-100) — codes carry hint + doc; full 20-code catalog pending.
 - [x] **T-004** `ToolRegistry` with schema generation; `tools.list`. Done: ≥12
@@ -79,6 +79,12 @@ Each task ends with a runnable check; "Done" means the check passed.
   `scripts/test-agent-golden.sh` PASS (0.43% drift).
 - [x] **T-025** CLI shim: `scripts/engine-call.sh <tool> '<json>'` with
   `--agent-exit-after` support. Done: `test-agent-call.sh` PASS.
+
+- [x] **T-026** JSON scenario runner + assertion DSL (AF-050/051):
+  `scripts/scenario-run.py` executes tools in order against one engine process,
+  supports saved results, refs, ops (eq/ne/gt/lt/ge/le/contains) and expected
+  errors. Scenarios: `specs/001-deterministic-agent-loop/scenarios/*.json`.
+  Done: smoke (7 steps) and patch_atomic (6 steps) PASS.
 
 ## Dependencies summary
 

@@ -1,0 +1,15 @@
+{
+  "name": "patch_atomic",
+  "steps": [
+    {"tool": "scene.hash", "save": "boot"},
+    {"tool": "scene.snapshot", "save": "snap", "expect": {"path": "entities.#", "op": "gt", "value": 10}},
+    {"tool": "scene.patch",
+     "params": {"ops": [{"entity": 4, "component": "Transform3DCom", "field": "position", "value": [0, -10, 0]}]},
+     "save": "patched", "expect": {"path": "applied", "op": "eq", "value": 1}},
+    {"tool": "scene.hash", "expect": {"path": "hash", "op": "ne", "ref": "boot.hash"}},
+    {"tool": "scene.patch",
+     "params": {"ops": [{"entity": 4, "component": "Transform3DCom", "field": "position", "value": "bad"}]},
+     "expect_error": "invalid_patch"},
+    {"tool": "scene.hash", "expect": {"path": "hash", "op": "eq", "ref": "patched.hash"}}
+  ]
+}

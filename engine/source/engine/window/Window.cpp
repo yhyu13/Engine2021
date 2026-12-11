@@ -316,8 +316,28 @@ namespace longmarch
 		int success = glfwInit();
 		ASSERT(success >= 0, "Failed to initialize GLFW!");
 
-		auto monitor = glfwGetPrimaryMonitor();
+		// X/RandR can report no monitors for a short window right after a
+		// previous GLFW process exits. Wait briefly instead of dereferencing
+		// a null monitor (which aborts inside GLFW/ImGui).
+		GLFWmonitor* monitor = nullptr;
+		for (int attempt = 0; attempt < 200 && monitor == nullptr; ++attempt)
+		{
+			monitor = glfwGetPrimaryMonitor();
+			if (monitor == nullptr)
+			{
+				glfwPollEvents();
+				std::this_thread::sleep_for(std::chrono::milliseconds(10));
+			}
+		}
+		if (monitor == nullptr)
+		{
+			ENGINE_EXCEPT(L"GLFW could not enumerate a primary monitor");
+		}
 		const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+		if (mode == nullptr)
+		{
+			ENGINE_EXCEPT(L"GLFW could not read the primary monitor video mode");
+		}
 
 		m_windowProperties.m_monitorWidth = mode->width;
 		m_windowProperties.m_monitorHeight = mode->height;

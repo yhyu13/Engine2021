@@ -6,6 +6,7 @@
 #include "engine/ecs/GameWorld.h"
 #include "ComponentRegistry.h"
 #include "FrameCapture.h"
+#include "ErrorCatalog.h"
 #include "engine/framerate-controller/FramerateController.h"
 #include "engine/core/allocator/MemoryManager.h"
 #include "engine/core/utility/RngService.h"
@@ -170,6 +171,8 @@ namespace longmarch
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("scene.patch", "Atomically patch component fields", "mutate",
 		                  R"({"type":"object","required":["ops"],"properties":{"ops":{"type":"array","items":{"type":"object","required":["entity","component","field","value"],"properties":{"entity":{"type":"integer"},"component":{"type":"string"},"field":{"type":"string"},"value":{}}}}}})"));
+		tools.append(tool("errors.list", "Stable error codes with hints and docs", "read",
+		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("engine.status", "Paused state, frame index, simulation time", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("log.query", "Tail engine log lines from a byte cursor", "read",
@@ -537,6 +540,13 @@ namespace longmarch
 			return;
 		}
 
+		if (method == "errors.list")
+		{
+			WriteResponse(id, ErrorCatalog::All());
+			AfterCompleted();
+			return;
+		}
+
 		if (method == "engine.status")
 		{
 			Json::Value result;
@@ -638,7 +648,7 @@ namespace longmarch
 		}
 
 		WriteError(id, "not_implemented", "Method is not implemented yet: " + method,
-		           "See tools.list for the current surface (Wave 1 tasks T-001..T-006).");
+		           "Call tools.list to see the implemented surface.");
 	}
 
 	void AgentServer::OnPreSwap()
@@ -805,11 +815,6 @@ namespace longmarch
 	Json::Value AgentServer::MakeError(const std::string& code, const std::string& message,
 	                                   const std::string& hint)
 	{
-		Json::Value error;
-		error["code"] = code;
-		error["message"] = message;
-		error["hint"] = hint;
-		error["doc"] = std::string("specs/001-deterministic-agent-loop/spec.md#requirements");
-		return error;
+		return ErrorCatalog::Make(code, message, hint);
 	}
 }

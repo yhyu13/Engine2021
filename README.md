@@ -6,6 +6,16 @@ VS2019 16.8 <br/>
 Win10 x64 <br/>
 Linux x64 (premake5/gmake2; see DOC/linux/PORTING.md) <br/>
 
+##Current status (2026-12-12)
+
+- 100/100 catalog features implemented: 97 fully done, 3 partial.
+  See `DOC/features/STATUS.md` and `DOC/features/BLOCKERS.md`.
+- Linux + OpenGL is the verified runtime; release builds are byte-reproducible.
+- Agent surface: 99 tools over JSON-RPC/MCP, with 49 scenarios, replay,
+  time travel, physics determinism, asset DB and CI matrix.
+- Blocked partials: separate-world session isolation, Vulkan/Windows matrix
+  rows (no Vulkan shader backend, no Windows toolchain here).
+
 ##Startup (Linux)
 
 ```bash

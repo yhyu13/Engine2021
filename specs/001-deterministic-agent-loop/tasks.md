@@ -466,6 +466,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   missing producers, duplicate writers and cycles, naming pass and resource.
   Done: tooling test covers a valid chain and an invalid graph.
 
+- [x] **T-121** Full replay (AF-053): journal.replay schedules time.step entries
+  through the engine loop and applies input.key events, so patch+input+steps
+  reproduce the recorded hash. Done: test-replay-full.py matches `0x4a318954…`.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

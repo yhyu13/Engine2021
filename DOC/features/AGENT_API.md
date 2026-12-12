@@ -119,7 +119,7 @@ and `line` where the engine can supply them).
 | `errors.list` | read | – | stable codes, descriptions, hints, doc anchors |
 | `metrics.snapshot` | read | – | `fps`, `frame_ms`, `entities`, `allocated_bytes`, `peak_allocated_bytes`, `pools[]`, `pool_allocations_total`, `pool_live_total`, `draw_calls`, `instance_draws`, `world_updates`, `gpu_frame_ms`, `gpu_timer_ready` |
 | `journal.export` | mutate | `path` (.json) | `path`, `entries`, `world_hash` |
-| `journal.replay` | mutate | `path` | `replayed`, `skipped`, `hash` |
+| `journal.replay` | mutate | `path` | `replayed`, `skipped`, `hash` (replays patches, inputs and steps) |
 | `journal.query` | read | `since` (seq), `limit?` | `entries[]` (with `time`, `owner`), `next_cursor` |
 | `engine.status` | read | – | `paused`, `frame`, `sim_time` |
 | `time.pause` | mutate | – | `true` |
@@ -205,8 +205,9 @@ and `line` where the engine can supply them).
   demo contains intentional empty dynamic markers.
 - Async jobs hash/list on a worker thread; cancellation is best-effort (directory
   listing checks per file, hashing completes).
-- `journal.replay` re-applies only `scene.patch` entries from an exported
-  journal; other methods are counted as skipped.
+- `journal.replay` re-applies `scene.patch`, `input.key` and `time.step`
+  entries; steps are scheduled through the normal loop, so replay reproduces the
+  recorded world hash. Other methods are skipped.
 - `input.key` writes InputManager state and marks a one-frame trigger that
   survives the engine's per-frame input copy; systems observe it during the
   next updated frame (verified by F1 -> wireframe).

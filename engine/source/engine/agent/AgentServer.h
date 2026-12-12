@@ -121,6 +121,15 @@ namespace longmarch
 		bool m_grantedDestructive{ false };
 		std::uint64_t m_maxEntities{ 0 }; // 0 = unlimited
 		std::string m_sessionId{ "local" };
+		bool m_replayActive{ false };
+		Json::Value m_replayDoc;
+		std::size_t m_replayIndex{ 0 };
+		std::size_t m_replayApplied{ 0 };
+		std::size_t m_replaySkipped{ 0 };
+		Json::Value m_replayId;
+		Json::Value m_replayParams;
+		std::string m_replayKey;
+		void ProcessReplay();
 		std::map<std::string, Json::Value> m_historyDocs;
 		std::map<std::string, std::string> m_historyHashes;
 		std::map<std::string, long long> m_historyFrames;

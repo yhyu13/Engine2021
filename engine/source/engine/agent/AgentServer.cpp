@@ -2697,10 +2697,10 @@ namespace longmarch
 			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
 			const std::string path = params.get("path", "").asString();
 			std::string error;
-			if (!world || !ValidateRelativePath(path, error))
+			if (!world || !ValidateRelativePath(path, error) || m_replayActive)
 			{
-				WriteError(id, "invalid_params", error.empty() ? "no world" : error,
-				           "Replay requires a loaded world and a relative journal path.");
+				WriteError(id, "invalid_params", error.empty() ? "no world or replay in progress" : error,
+				           "Replay requires a loaded world and no active replay.");
 				return;
 			}
 			std::ifstream in(fs::absolute(path));
@@ -2723,36 +2723,16 @@ namespace longmarch
 				           "Use a file produced by journal.export.");
 				return;
 			}
-			std::size_t replayed = 0, skipped = 0;
-			for (const auto& entry : doc.get("entries", Json::Value(Json::arrayValue)))
-			{
-				if (entry.get("method", "").asString() != "scene.patch") { ++skipped; continue; }
-				LongMarch_Vector<ComponentRegistry::PatchOp> ops;
-				std::string verr, vhint;
-				if (!ComponentRegistry::ParseOps(entry.get("params", Json::Value(Json::objectValue))
-				                                 .get("ops", Json::Value(Json::arrayValue)), ops, verr, vhint))
-				{
-					WriteError(id, "invalid_patch", verr, vhint);
-					return;
-				}
-				for (const auto& op : ops)
-				{
-					if (!ComponentRegistry::Validate(world, op, verr, vhint))
-					{
-						WriteError(id, "invalid_patch", verr, vhint);
-						return;
-					}
-				}
-				for (const auto& op : ops) ComponentRegistry::Apply(world, op);
-				++replayed;
-			}
-			Json::Value result;
-			result["replayed"] = Json::Value::UInt64(replayed);
-			result["skipped"] = Json::Value::UInt64(skipped);
-			result["hash"] = WorldHasher::ToHex(WorldHasher::HashCurrentWorld().hash);
-			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
-			AfterCompleted();
-			return;
+			m_replayDoc = doc;
+			m_replayIndex = 0;
+			m_replayApplied = 0;
+			m_replaySkipped = 0;
+			m_replayId = id;
+			m_replayParams = params;
+			m_replayKey = params.get("idempotency_key", "").asString();
+			m_replayActive = true;
+			ProcessReplay();
+			return; // replied when replay completes (steps are scheduled normally)
 		}
 
 		if (method == "journal.query")
@@ -3965,6 +3945,94 @@ namespace longmarch
 		           "Call tools.list to see the implemented surface.");
 	}
 
+	void AgentServer::ProcessReplay()
+	{
+		GameWorld* world = GameWorld::GetCurrent();
+		if (!world)
+		{
+			m_replayActive = false;
+			return;
+		}
+		const Json::Value entries = m_replayDoc.get("entries", Json::Value(Json::arrayValue));
+		while (m_replayActive && m_replayIndex < entries.size())
+		{
+			const Json::Value entry = entries[static_cast<Json::ArrayIndex>(m_replayIndex++)];
+			const std::string method = entry.get("method", "").asString();
+			const Json::Value params = entry.get("params", Json::Value(Json::objectValue));
+			if (method == "scene.patch")
+			{
+				LongMarch_Vector<ComponentRegistry::PatchOp> ops;
+				std::string verr, vhint;
+				if (!ComponentRegistry::ParseOps(params.get("ops", Json::Value(Json::arrayValue)), ops, verr, vhint))
+				{
+					m_replayActive = false;
+					WriteError(m_replayId, "invalid_patch", verr, vhint);
+					return;
+				}
+				for (const auto& op : ops)
+				{
+					if (!ComponentRegistry::Validate(world, op, verr, vhint))
+					{
+						m_replayActive = false;
+						WriteError(m_replayId, "invalid_patch", verr, vhint);
+						return;
+					}
+				}
+				for (const auto& op : ops) ComponentRegistry::Apply(world, op);
+				++m_replayApplied;
+			}
+			else if (method == "input.key")
+			{
+				const int key = params.get("key", -1).asInt();
+				const std::string action = params.get("action", "tap").asString();
+				if (key < 0)
+				{
+					++m_replaySkipped;
+					continue;
+				}
+				auto input = InputManager::GetInstance();
+				if (action == "release") input->UpdateKeyboardState(key, false, false);
+				else
+				{
+					input->UpdateKeyboardState(key, true, false);
+					input->InjectKeyTrigger(key);
+					if (action == "tap") input->UpdateKeyboardState(key, false, false);
+				}
+				++m_replayApplied;
+			}
+			else if (method == "time.step")
+			{
+				const long long frames = params.get("frames", 0).asInt64();
+				const double dt = params.get("dt", 1.0 / 60.0).asDouble();
+				if (frames <= 0) { ++m_replaySkipped; continue; }
+				m_stepDt = dt;
+				m_stepFrames = frames;
+				m_stepRemaining = frames;
+				m_stepActive = true;
+				m_stepId = Json::Value(); // no per-step reply
+				m_stepParams = Json::Value();
+				m_pendingStepKey.clear();
+				Engine::SetFrameTimeOverride(dt);
+				Engine::SetPaused(false);
+				return; // resume in OnFrameEnd
+			}
+			else
+			{
+				++m_replaySkipped;
+			}
+		}
+		if (m_replayActive)
+		{
+			m_replayActive = false;
+			Json::Value result;
+			result["replayed"] = Json::Value::UInt64(m_replayApplied);
+			result["skipped"] = Json::Value::UInt64(m_replaySkipped);
+			result["hash"] = WorldHasher::ToHex(WorldHasher::HashCurrentWorld().hash);
+			Engine::SetPaused(true);
+			WriteMutatingResult(m_replayId, result, "journal.replay", m_replayParams, m_replayKey);
+		}
+	}
+
 	void AgentServer::DrawOverlayText()
 	{
 		if (m_overlayTexts.empty()) return;
@@ -4320,6 +4388,12 @@ namespace longmarch
 		{
 			m_stepActive = false;
 			Engine::SetPaused(true);
+			InputManager::GetInstance()->ClearInjectedTriggers();
+			if (m_replayActive)
+			{
+				ProcessReplay();
+				return;
+			}
 
 			Json::Value result;
 			if (m_memoryCheck)

@@ -474,6 +474,12 @@ Each task ends with a runnable check; "Done" means the check passed.
   sites for allocations; memory.sites lists frames, counts and bytes. Done:
   memory_sites scenario shows sites with frames after a memory check.
 
+- [ ] **T-123** Vulkan backend probe: added the missing VulkanTexture2D cases in
+  Texture2D::Create/LoadFromFile. Vulkan now passes texture creation and fails
+  during Init reading a JSON (`FileSystem::GetCachedJsonCPP`, jsoncpp rejects a
+  commented config) before agent mode enables graceful errors. GL remains the
+  verified backend; AF-060/AF-078 stay partial (no Windows/Vulkan rows).
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

@@ -20,7 +20,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-013 | Capability manifest | Done |
 | AF-014 | Permission tiers | Done |
 | AF-015 | Audit trail | Done |
-| AF-016 | Session isolation | Partial |
+| AF-016 | Session isolation | Partial (leases only; no separate worlds) |
 | AF-017 | Async jobs | Done |
 | AF-018 | Event subscriptions | Done |
 | AF-019 | Script hooks | Done |
@@ -56,7 +56,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-049 | Pixel-diff tool | Done |
 | AF-050 | Scenario runner | Done |
 | AF-051 | Gameplay assertions | Done |
-| AF-052 | Physics determinism | Partial |
+| AF-052 | Physics determinism | Partial (static step hash; dynamic body crashes manifold map) |
 | AF-053 | Replay record/playback | Done |
 | AF-054 | Fuzz harness | Done |
 | AF-055 | Crash reports | Done |
@@ -64,7 +64,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-057 | Leak hooks | Done |
 | AF-058 | Render graph validator | Done |
 | AF-059 | Shader diagnostics | Done |
-| AF-060 | Smoke matrix | Partial |
+| AF-060 | Smoke matrix | Partial (Linux GL debug/release; no headless/Vulkan) |
 | AF-061 | Time-travel state | Done |
 | AF-062 | Tool self-tests | Done |
 | AF-063 | Render feature toggles | Done |
@@ -82,7 +82,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-075 | One-command bootstrap | Done |
 | AF-076 | Incremental build | Done |
 | AF-077 | Build diagnostics JSON | Done |
-| AF-078 | CI matrix | Partial |
+| AF-078 | CI matrix | Partial (Linux GL debug/release; no Windows) |
 | AF-079 | Package/export CLI | Done |
 | AF-080 | Config schema | Done |
 | AF-081 | License report | Done |

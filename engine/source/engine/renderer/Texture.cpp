@@ -2,6 +2,7 @@
 #include "Texture.h"
 #include "Renderer2D.h"
 #include "platform/OpenGL/OpenGLTexture.h"
+#include "platform/Vulkan/VulkanTexture.h"
 
 namespace longmarch 
 {
@@ -11,6 +12,7 @@ namespace longmarch
 		{
 		case RendererAPI::API::None:   ASSERT(false, "RendererAPI::None is currently not supported!"); return nullptr;
 		case RendererAPI::API::OpenGL: return MemoryManager::Make_shared<OpenGLTexture2D>(data);
+		case RendererAPI::API::Vulkan: return MemoryManager::Make_shared<VulkanTexture2D>(data);
 		}
 
 		ASSERT(false, "Unknown RendererAPI!");
@@ -23,6 +25,7 @@ namespace longmarch
 		{
 		case RendererAPI::API::None:   ASSERT(false, "RendererAPI::None is currently not supported!"); return nullptr;
 		case RendererAPI::API::OpenGL: return MemoryManager::Make_shared<OpenGLTexture2D>(path);
+		case RendererAPI::API::Vulkan: return MemoryManager::Make_shared<VulkanTexture2D>(path);
 		}
 
 		ASSERT(false, "Unknown RendererAPI!");

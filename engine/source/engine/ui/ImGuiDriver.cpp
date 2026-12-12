@@ -182,8 +182,24 @@ namespace longmarch
 		ImGui::NewFrame();
 	}
 
+	namespace
+	{
+		bool s_skipRender = false;
+	}
+
+	void ImGuiDriver::SetSkipRender(bool v)
+	{
+		s_skipRender = v;
+	}
+
 	void ImGuiDriver::EndFrame()
 	{
+		if (s_skipRender)
+		{
+			ImGui::EndFrame();
+			s_skipRender = false;
+			return;
+		}
 		ImGuiIO& io = ImGui::GetIO();
 		auto engine = Engine::GetInstance();
 		io.DisplaySize = ImVec2(engine->GetWindow()->GetWidth(), engine->GetWindow()->GetHeight());

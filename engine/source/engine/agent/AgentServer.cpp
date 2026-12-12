@@ -11,6 +11,7 @@
 #include "engine/core/allocator/MemoryManager.h"
 #include "engine/core/utility/RngService.h"
 #include "engine/input/InputManager.h"
+#include "engine/ui/ImGuiDriver.h"
 #include "engine/renderer/Renderer3D.h"
 #include "engine/renderer/RendererAPI.h"
 #include "engine/ecs/components/PerspectiveCameraCom.h"
@@ -2502,6 +2503,7 @@ namespace longmarch
 			m_captureId = id;
 			m_captureRestorePaused = Engine::GetPaused();
 			m_thumbnailRestore = true;
+			ImGuiDriver::SetSkipRender(true);
 			Engine::SetFrameTimeOverride(0.0);
 			Engine::SetPaused(false);
 

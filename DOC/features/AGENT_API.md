@@ -191,6 +191,8 @@ and `line` where the engine can supply them).
   ray hits on point-only entities use `point_threshold` (default 0.5).
 - `asset.inspect` loads a mesh with Assimp headlessly and reports counts; the
   `import-asset.py` CLI wraps it with JSON output and an exit code.
+- `asset.thumbnail` also suppresses ImGui rendering for the capture frame, so
+  the PNG contains the isolated scene node without editor UI.
 - `asset.thumbnail` hides other scene nodes, moves the target in front of the
   editor camera for one frame, writes a PNG and a `.manifest.json`, then
   restores the target. The editor UI is still present in the image.

@@ -10,7 +10,10 @@ namespace longmarch
 		static void Init();
 		static void ShutDown();
 		static void BeginFrame();
-		static void EndFrame();		
+		static void EndFrame();
+
+		//! Close the ImGui frame without drawing it (used for thumbnail captures).
+		static void SetSkipRender(bool v);		
 	};
 }
 

@@ -443,6 +443,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   pools, totals, fragmentation ratio and global peak. Done: metrics_pools
   scenario passes.
 
+- [x] **T-115** UI-free thumbnails (AF-043): ImGuiDriver can close a frame
+  without rendering; asset.thumbnail uses it so previews contain only the scene
+  node, plus the manifest. Done: thumbnail scenario and visual check.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

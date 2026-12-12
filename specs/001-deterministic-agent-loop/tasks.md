@@ -433,6 +433,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   in-memory doc; restore patches existing entities by id/name and deletes extras.
   Done: history scenario restores the exact hash after a patch and after a spawn.
 
+- [x] **T-113** L-system meshes (AF-040): proc-mesh.py adds a deterministic
+  Koch-like ribbon L-system; primitives, prism extrusion, and L-systems now all
+  emit OBJ with unit normals. Done: tooling test checks determinism and iteration
+  changes.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

@@ -107,6 +107,13 @@ for line in open(sys.argv[1]):
 assert norms, "no normals"
 assert all(abs(math.sqrt(sum(v*v for v in n)) - 1.0) < 1e-3 for n in norms), "non-unit normals"
 PY
+"$ROOT/scripts/proc-mesh.py" "$TMP/l1.obj" --shape lsystem --size 2 --iterations 2 >/dev/null
+"$ROOT/scripts/proc-mesh.py" "$TMP/l2.obj" --shape lsystem --size 2 --iterations 2 >/dev/null
+"$ROOT/scripts/proc-mesh.py" "$TMP/l3.obj" --shape lsystem --size 2 --iterations 3 >/dev/null
+L1=$(sha256sum "$TMP/l1.obj" | cut -d' ' -f1); L2=$(sha256sum "$TMP/l2.obj" | cut -d' ' -f1); L3=$(sha256sum "$TMP/l3.obj" | cut -d' ' -f1)
+[ "$L1" = "$L2" ] || { echo "FAIL: same L-system args differ"; exit 1; }
+[ "$L1" != "$L3" ] || { echo "FAIL: L-system iterations ignored"; exit 1; }
+echo "PASS: L-system mesh determinism"
 echo "PASS: procedural mesh determinism and normals"
 
 # --- import CLI -----------------------------------------------------------

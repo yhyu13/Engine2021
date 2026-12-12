@@ -1,16 +1,89 @@
 {
   "name": "smoke",
   "steps": [
-    {"tool": "scene.hash", "save": "boot", "expect": {"path": "entities", "op": "gt", "value": 0}},
-    {"tool": "time.step", "params": {"frames": 1, "dt": 0.0166667},
-     "expect": {"path": "frames", "op": "eq", "value": 1}},
-    {"tool": "scene.hash", "expect": {"path": "hash", "op": "eq", "ref": "boot.hash"}},
-    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "gt", "value": 10}},
-    {"tool": "frame.capture", "params": {"path": "captures/scenario_smoke.png"},
-     "expect": {"path": "width", "op": "gt", "value": 0}},
-    {"tool": "frame.compare",
-     "params": {"a": "captures/scenario_smoke.png", "b": "captures/scenario_smoke.png"},
-     "expect": {"path": "percent", "op": "eq", "value": 0}},
-    {"tool": "nope.missing", "expect_error": "not_implemented"}
+    {
+      "tool": "scene.hash",
+      "save": "boot",
+      "expect": {
+        "path": "entities",
+        "op": "gt",
+        "value": 0
+      }
+    },
+    {
+      "tool": "time.step",
+      "params": {
+        "frames": 1,
+        "dt": 0.0166667
+      },
+      "expect": {
+        "path": "frames",
+        "op": "eq",
+        "value": 1
+      }
+    },
+    {
+      "tool": "scene.hash",
+      "expect": {
+        "path": "hash",
+        "op": "eq",
+        "ref": "boot.hash"
+      }
+    },
+    {
+      "tool": "scene.snapshot",
+      "expect": {
+        "path": "entities.#",
+        "op": "gt",
+        "value": 10
+      }
+    },
+    {
+      "tool": "frame.capture",
+      "params": {
+        "path": "captures/scenario_smoke.png"
+      },
+      "expect": {
+        "path": "width",
+        "op": "gt",
+        "value": 0
+      }
+    },
+    {
+      "tool": "frame.compare",
+      "params": {
+        "a": "captures/scenario_smoke.png",
+        "b": "captures/scenario_smoke.png"
+      },
+      "expect": {
+        "path": "percent",
+        "op": "eq",
+        "value": 0
+      }
+    },
+    {
+      "tool": "nope.missing",
+      "expect_error": "not_implemented"
+    },
+    {
+      "tool": "errors.list",
+      "expect": {
+        "path": "codes.#",
+        "op": "gt",
+        "value": 0
+      }
+    },
+    {
+      "tool": "log.query",
+      "params": {
+        "since": 0,
+        "limit": 1
+      },
+      "expect": {
+        "path": "lines.#",
+        "op": "ge",
+        "value": 0
+      }
+    }
   ]
 }

@@ -451,6 +451,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   parses OBJ/MTL dependencies into GUID edges; a renamed material keeps its GUID
   and the model's dependency resolves to the new path. Done: tooling test.
 
+- [x] **T-117** Tool contract coverage (AF-062): tool-coverage.py lists the live
+  registry and counts tool names referenced by scenarios/tests. Missing tools
+  were exercised; coverage is 99/99 (100%). Done: gate requires >=90%.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

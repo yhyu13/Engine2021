@@ -1,16 +1,93 @@
 {
   "name": "proposals",
   "steps": [
-    {"tool": "scene.hash", "save": "boot"},
-    {"tool": "proposal.stage",
-     "params": {"name": "move", "ops": [{"entity": 4, "component": "Transform3DCom", "field": "position", "value": [0, -10, 0]}]},
-     "save": "p", "expect": {"path": "changes.#", "op": "eq", "value": 1}},
-    {"tool": "scene.hash", "expect": {"path": "hash", "op": "eq", "ref": "boot.hash"}},
-    {"tool": "proposal.show", "params": {"proposal": 1},
-     "expect": {"path": "changes.0.field", "op": "eq", "value": "position"}},
-    {"tool": "proposal.apply", "params": {"proposal": 1},
-     "expect": {"path": "applied", "op": "eq", "value": 1}},
-    {"tool": "scene.hash", "expect": {"path": "hash", "op": "ne", "ref": "boot.hash"}},
-    {"tool": "proposal.apply", "params": {"proposal": 1}, "expect_error": "proposal_not_found"}
+    {
+      "tool": "scene.hash",
+      "save": "boot"
+    },
+    {
+      "tool": "proposal.stage",
+      "params": {
+        "name": "move",
+        "ops": [
+          {
+            "entity": 4,
+            "component": "Transform3DCom",
+            "field": "position",
+            "value": [
+              0,
+              -10,
+              0
+            ]
+          }
+        ]
+      },
+      "save": "p",
+      "expect": {
+        "path": "changes.#",
+        "op": "eq",
+        "value": 1
+      }
+    },
+    {
+      "tool": "scene.hash",
+      "expect": {
+        "path": "hash",
+        "op": "eq",
+        "ref": "boot.hash"
+      }
+    },
+    {
+      "tool": "proposal.show",
+      "params": {
+        "proposal": 1
+      },
+      "expect": {
+        "path": "changes.0.field",
+        "op": "eq",
+        "value": "position"
+      }
+    },
+    {
+      "tool": "proposal.apply",
+      "params": {
+        "proposal": 1
+      },
+      "expect": {
+        "path": "applied",
+        "op": "eq",
+        "value": 1
+      }
+    },
+    {
+      "tool": "scene.hash",
+      "expect": {
+        "path": "hash",
+        "op": "ne",
+        "ref": "boot.hash"
+      }
+    },
+    {
+      "tool": "proposal.apply",
+      "params": {
+        "proposal": 1
+      },
+      "expect_error": "proposal_not_found"
+    },
+    {
+      "tool": "proposal.list",
+      "expect": {
+        "path": "proposals.#",
+        "op": "ge",
+        "value": 0
+      }
+    },
+    {
+      "tool": "proposal.drop",
+      "params": {
+        "proposal": 999999
+      },
+      "expect_error": "proposal_not_found"
+    }
   ]
 }

@@ -1,13 +1,85 @@
 {
   "name": "selections",
   "steps": [
-    {"tool": "selection.set", "params": {"name": "group", "entities": [5, 6]},
-     "expect": {"path": "entities.#", "op": "eq", "value": 2}},
-    {"tool": "selection.list", "expect": {"path": "selections.#", "op": "eq", "value": 1}},
-    {"tool": "session.grant", "params": {"tier": "destructive"}},
-    {"tool": "scene.delete", "params": {"selection": "group"},
-     "expect": {"path": "deleted_count", "op": "eq", "value": 2}},
-    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 55}},
-    {"tool": "scene.delete", "params": {"selection": "group"}, "expect_error": "invalid_params"}
+    {
+      "tool": "selection.set",
+      "params": {
+        "name": "group",
+        "entities": [
+          5,
+          6
+        ]
+      },
+      "expect": {
+        "path": "entities.#",
+        "op": "eq",
+        "value": 2
+      }
+    },
+    {
+      "tool": "selection.list",
+      "expect": {
+        "path": "selections.#",
+        "op": "eq",
+        "value": 1
+      }
+    },
+    {
+      "tool": "session.grant",
+      "params": {
+        "tier": "destructive"
+      }
+    },
+    {
+      "tool": "scene.delete",
+      "params": {
+        "selection": "group"
+      },
+      "expect": {
+        "path": "deleted_count",
+        "op": "eq",
+        "value": 2
+      }
+    },
+    {
+      "tool": "scene.snapshot",
+      "expect": {
+        "path": "entities.#",
+        "op": "eq",
+        "value": 55
+      }
+    },
+    {
+      "tool": "scene.delete",
+      "params": {
+        "selection": "group"
+      },
+      "expect_error": "invalid_params"
+    },
+    {
+      "tool": "selection.add",
+      "params": {
+        "name": "group2",
+        "entities": [
+          7
+        ]
+      },
+      "expect": {
+        "path": "entities.#",
+        "op": "eq",
+        "value": 1
+      }
+    },
+    {
+      "tool": "selection.clear",
+      "params": {
+        "name": "group2"
+      },
+      "expect": {
+        "path": "removed",
+        "op": "eq",
+        "value": true
+      }
+    }
   ]
 }

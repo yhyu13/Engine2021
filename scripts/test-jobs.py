@@ -23,7 +23,10 @@ def main():
 
         submit = a.call("jobs.submit", {"tool": "asset.list",
                                         "params": {"dir": "asset/scene", "limit": 5}})
-        status = a.call("jobs.wait", {"job": submit["job"], "timeout_ms": 10000})
+        job_id = submit["job"]
+        a.call("jobs.status", {"job": job_id})
+        a.call("jobs.cancel", {"job": job_id})
+        status = a.call("jobs.wait", {"job": job_id, "timeout_ms": 10000})
         if status["state"] != "done" or len(status["result"]["files"]) != 5:
             raise RunnerError(f"list job did not return 5 files: {status}")
 

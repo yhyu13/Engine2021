@@ -1,14 +1,86 @@
 {
   "name": "render",
   "steps": [
-    {"tool": "render.state", "expect": {"path": "wireframe", "op": "eq", "value": false}},
-    {"tool": "render.set", "params": {"feature": "wireframe", "enabled": true},
-     "expect": {"path": "enabled", "op": "eq", "value": true}},
-    {"tool": "time.step", "params": {"frames": 1}},
-    {"tool": "render.state", "expect": {"path": "wireframe", "op": "eq", "value": true}},
-    {"tool": "frame.capture", "params": {"path": "captures/scenario_wire.png"},
-     "expect": {"path": "width", "op": "gt", "value": 0}},
-    {"tool": "render.set", "params": {"feature": "wireframe", "enabled": false}},
-    {"tool": "render.state", "expect": {"path": "wireframe", "op": "eq", "value": false}}
+    {
+      "tool": "render.state",
+      "expect": {
+        "path": "wireframe",
+        "op": "eq",
+        "value": false
+      }
+    },
+    {
+      "tool": "render.set",
+      "params": {
+        "feature": "wireframe",
+        "enabled": true
+      },
+      "expect": {
+        "path": "enabled",
+        "op": "eq",
+        "value": true
+      }
+    },
+    {
+      "tool": "time.step",
+      "params": {
+        "frames": 1
+      }
+    },
+    {
+      "tool": "render.state",
+      "expect": {
+        "path": "wireframe",
+        "op": "eq",
+        "value": true
+      }
+    },
+    {
+      "tool": "frame.capture",
+      "params": {
+        "path": "captures/scenario_wire.png"
+      },
+      "expect": {
+        "path": "width",
+        "op": "gt",
+        "value": 0
+      }
+    },
+    {
+      "tool": "render.set",
+      "params": {
+        "feature": "wireframe",
+        "enabled": false
+      }
+    },
+    {
+      "tool": "render.state",
+      "expect": {
+        "path": "wireframe",
+        "op": "eq",
+        "value": false
+      }
+    },
+    {
+      "tool": "camera.set",
+      "params": {
+        "name": "editor_camera",
+        "position": [
+          0,
+          -21,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expect": {
+        "path": "entity",
+        "op": "gt",
+        "value": 0
+      }
+    }
   ]
 }

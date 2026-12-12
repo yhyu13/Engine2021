@@ -1,14 +1,65 @@
 {
   "name": "components",
   "steps": [
-    {"tool": "scene.count", "params": {"component": "Transform3DCom"},
-     "expect": {"path": "count", "op": "eq", "value": 57}},
-    {"tool": "scene.count", "params": {"component": "Transform3DCom"},
-     "expect": {"path": "indexed", "op": "eq", "value": true}},
-    {"tool": "scene.find", "params": {"component": "Transform3DCom", "limit": 3},
-     "expect": {"path": "entities.#", "op": "eq", "value": 3}},
-    {"tool": "scene.count", "params": {"component": "NoSuchComponent"}, "expect_error": "unknown_component"},
-    {"tool": "scene.count", "params": {"component": "LightCom"},
-     "expect": {"path": "count", "op": "gt", "value": 0}}
+    {
+      "tool": "scene.count",
+      "params": {
+        "component": "Transform3DCom"
+      },
+      "expect": {
+        "path": "count",
+        "op": "eq",
+        "value": 57
+      }
+    },
+    {
+      "tool": "scene.count",
+      "params": {
+        "component": "Transform3DCom"
+      },
+      "expect": {
+        "path": "indexed",
+        "op": "eq",
+        "value": true
+      }
+    },
+    {
+      "tool": "scene.find",
+      "params": {
+        "component": "Transform3DCom",
+        "limit": 3
+      },
+      "expect": {
+        "path": "entities.#",
+        "op": "eq",
+        "value": 3
+      }
+    },
+    {
+      "tool": "scene.count",
+      "params": {
+        "component": "NoSuchComponent"
+      },
+      "expect_error": "unknown_component"
+    },
+    {
+      "tool": "scene.count",
+      "params": {
+        "component": "LightCom"
+      },
+      "expect": {
+        "path": "count",
+        "op": "gt",
+        "value": 0
+      }
+    },
+    {
+      "tool": "engine.systems",
+      "expect": {
+        "path": "systems.#",
+        "op": "gt",
+        "value": 0
+      }
+    }
   ]
 }

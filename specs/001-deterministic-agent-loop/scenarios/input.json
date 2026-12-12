@@ -1,11 +1,71 @@
 {
   "name": "input",
   "steps": [
-    {"tool": "render.state", "expect": {"path": "wireframe", "op": "eq", "value": false}},
-    {"tool": "input.key", "params": {"key": 290, "action": "tap"},
-     "expect": {"path": "action", "op": "eq", "value": "tap"}},
-    {"tool": "render.state", "expect": {"path": "wireframe", "op": "eq", "value": true}},
-    {"tool": "render.set", "params": {"feature": "wireframe", "enabled": false}},
-    {"tool": "render.state", "expect": {"path": "wireframe", "op": "eq", "value": false}}
+    {
+      "tool": "render.state",
+      "expect": {
+        "path": "wireframe",
+        "op": "eq",
+        "value": false
+      }
+    },
+    {
+      "tool": "input.key",
+      "params": {
+        "key": 290,
+        "action": "tap"
+      },
+      "expect": {
+        "path": "action",
+        "op": "eq",
+        "value": "tap"
+      }
+    },
+    {
+      "tool": "render.state",
+      "expect": {
+        "path": "wireframe",
+        "op": "eq",
+        "value": true
+      }
+    },
+    {
+      "tool": "render.set",
+      "params": {
+        "feature": "wireframe",
+        "enabled": false
+      }
+    },
+    {
+      "tool": "render.state",
+      "expect": {
+        "path": "wireframe",
+        "op": "eq",
+        "value": false
+      }
+    },
+    {
+      "tool": "input.state",
+      "params": {
+        "key": 290
+      },
+      "expect": {
+        "path": "pressed",
+        "op": "eq",
+        "value": false
+      }
+    },
+    {
+      "tool": "input.mouse",
+      "params": {
+        "x": 100,
+        "y": 50
+      },
+      "expect": {
+        "path": "x",
+        "op": "eq",
+        "value": 100
+      }
+    }
   ]
 }

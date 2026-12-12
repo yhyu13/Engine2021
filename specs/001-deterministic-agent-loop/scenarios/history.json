@@ -1,0 +1,18 @@
+{
+  "name": "history",
+  "steps": [
+    {"tool": "history.capture", "params": {"name": "base"}, "save": "base",
+     "expect": {"path": "entities", "op": "gt", "value": 0}},
+    {"tool": "scene.patch",
+     "params": {"ops": [{"path": "/entities/5/Transform3DCom/position", "value": [1, 1, 1]}]},
+     "expect": {"path": "applied", "op": "eq", "value": 1}},
+    {"tool": "scene.hash", "expect": {"path": "hash", "op": "ne", "ref": "base.hash"}},
+    {"tool": "history.restore", "params": {"name": "base"},
+     "expect": {"path": "hash_match", "op": "eq", "value": true}},
+    {"tool": "scene.hash", "expect": {"path": "hash", "op": "eq", "ref": "base.hash"}},
+    {"tool": "entity.spawn", "params": {"name": "extra", "kind": "3d", "type": 2}},
+    {"tool": "history.restore", "params": {"name": "base"},
+     "expect": {"path": "hash_match", "op": "eq", "value": true}},
+    {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 57}}
+  ]
+}

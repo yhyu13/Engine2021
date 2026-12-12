@@ -63,6 +63,129 @@ namespace longmarch
 			}
 		}
 
+
+		Json::Value BuildHistoryDoc(GameWorld* world, std::size_t& count)
+		{
+			const auto skipType = [](EntityType t)
+			{
+				return t == static_cast<EntityType>(EngineEntityType::SCENE_ROOT)
+				    || t == static_cast<EntityType>(EngineEntityType::EDITOR_CAMERA)
+				    || t == static_cast<EntityType>(EngineEntityType::PLAYER_CAMERA)
+				    || t == static_cast<EntityType>(15);
+			};
+			Json::Value doc;
+			doc["schema_version"] = 1;
+			doc["hash"] = WorldHasher::ToHex(WorldHasher::HashCurrentWorld().hash);
+			Json::Value entities(Json::arrayValue);
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				if (skipType(e.m_type)) continue;
+				Json::Value v;
+				v["id"] = Json::Value::UInt(e.m_id);
+				v["type"] = Json::Value::UInt(e.m_type);
+				if (auto n = world->GetComponent<IDNameCom>(e); n.Valid()) v["name"] = n->GetName();
+				bool is3d = false;
+				if (auto scene = world->GetComponent<Scene3DCom>(e); scene.Valid())
+				{
+					is3d = true;
+					auto data = scene->GetSceneData(false);
+					if (data && !data->Name().empty() && data->Name() != "None") v["prefab"] = data->Name();
+				}
+				v["kind"] = is3d ? "3d" : "empty";
+				if (auto tr = world->GetComponent<Transform3DCom>(e); tr.Valid())
+				{
+					const auto pos = tr->GetGlobalPos();
+					const auto scale = tr->GetGlobalScale();
+					Json::Value pj(Json::arrayValue); pj.append(pos.x); pj.append(pos.y); pj.append(pos.z);
+					Json::Value sj(Json::arrayValue); sj.append(scale.x); sj.append(scale.y); sj.append(scale.z);
+					v["position"] = pj;
+					v["scale"] = sj;
+				}
+				entities.append(v);
+			}
+			doc["entities"] = entities;
+			count = entities.size();
+			return doc;
+		}
+
+		std::size_t RestoreHistoryDoc(GameWorld* world, const Json::Value& doc)
+		{
+			std::set<std::uint32_t> keep;
+			std::size_t restored = 0;
+			for (const auto& entry : doc["entities"])
+			{
+				const std::uint32_t savedId = entry.get("id", 0).asUInt();
+				Entity target = world->GetEntityFromID(savedId);
+				if (!target.Valid() || !world->HasEntity(target))
+				{
+					target = Entity();
+					const std::string name = entry.get("name", "").asString();
+					if (!name.empty())
+					{
+						for (const auto& e : world->CanonicalEntityView())
+						{
+							if (auto n = world->GetComponent<IDNameCom>(e); n.Valid() && n->GetName() == name)
+							{ target = e; break; }
+						}
+					}
+				}
+				if (!target.Valid() || !world->HasEntity(target))
+				{
+					const std::string kind = entry.get("kind", "empty").asString();
+					const EntityType type = static_cast<EntityType>(entry.get("type", 0).asUInt());
+					auto decorator = (kind == "3d")
+						? world->GenerateEntity3DNoCollision(type, true, true)
+						: world->GenerateEntity(type, true, true);
+					target = decorator.GetEntity();
+					const std::string prefab = entry.get("prefab", "").asString();
+					if (!prefab.empty() && ResourceManager<Scene3DNode>::GetInstance()->Has(prefab))
+						Scene3DManager::GetInstance()->LoadSceneNodeToEntity(decorator, prefab);
+				}
+				if (entry.isMember("name"))
+				{
+					if (auto n = world->GetComponent<IDNameCom>(target); n.Valid()) n->SetName(entry["name"].asString());
+				}
+				if (auto tr = world->GetComponent<Transform3DCom>(target); tr.Valid())
+				{
+					if (entry["position"].isArray())
+						tr->SetGlobalPos(Vec3f(entry["position"][0].asFloat(), entry["position"][1].asFloat(), entry["position"][2].asFloat()));
+					if (entry["scale"].isArray())
+						tr->SetGlobalScale(Vec3f(entry["scale"][0].asFloat(), entry["scale"][1].asFloat(), entry["scale"][2].asFloat()));
+				}
+				keep.insert(target.m_id);
+				++restored;
+			}
+			// Delete savable entities that did not exist in the snapshot.
+			const auto skipType = [](EntityType t)
+			{
+				return t == static_cast<EntityType>(EngineEntityType::SCENE_ROOT)
+				    || t == static_cast<EntityType>(EngineEntityType::EDITOR_CAMERA)
+				    || t == static_cast<EntityType>(EngineEntityType::PLAYER_CAMERA)
+				    || t == static_cast<EntityType>(15);
+			};
+			auto existing = world->CanonicalEntityView();
+			for (auto it = existing.rbegin(); it != existing.rend(); ++it)
+			{
+				if (skipType(it->m_type) || !world->HasEntity(*it) || keep.count(it->m_id)) continue;
+				if (auto par = world->GetComponent<ParentCom>(*it); par.Valid())
+				{
+					const Entity parent = par->GetParent();
+					if (parent.Valid() && world->HasEntity(parent))
+						if (auto pc = world->GetComponent<ChildrenCom>(parent); pc.Valid()) pc->RemoveEntity(*it);
+				}
+				world->RemoveEntity(*it);
+			}
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				auto children = world->GetComponent<ChildrenCom>(e);
+				if (!children.Valid()) continue;
+				const auto kids = children->GetChildren();
+				for (const auto& child : kids)
+					if (!world->HasEntity(child)) children->RemoveEntity(child);
+			}
+			return restored;
+		}
+
 		bool ValidateRelativePath(const std::string& path, std::string& error)
 		{
 			if (path.empty()) { error = "path is empty"; return false; }
@@ -389,6 +512,12 @@ namespace longmarch
 		                  R"({"type":"object","required":["type"],"properties":{"type":{"type":"string"},"data":{}}})"));
 		tools.append(tool("session.use", "Select the logical session id used for leases/proposals", "mutate",
 		                  R"({"type":"object","required":["id"],"properties":{"id":{"type":"string"}}})"));
+		tools.append(tool("history.capture", "Capture an in-memory world snapshot", "mutate",
+		                  R"({"type":"object","required":["name"],"properties":{"name":{"type":"string"}}})"));
+		tools.append(tool("history.restore", "Restore an in-memory snapshot by patching existing entities", "mutate",
+		                  R"({"type":"object","required":["name"],"properties":{"name":{"type":"string"}}})"));
+		tools.append(tool("history.list", "List in-memory snapshots", "read",
+		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("hook.set", "Install a frame-end Lua hook that can veto one mutation", "mutate",
 		                  R"({"type":"object","required":["code"],"properties":{"code":{"type":"string"}}})"));
 		tools.append(tool("hook.clear", "Remove the frame-end hook", "mutate",
@@ -788,6 +917,73 @@ namespace longmarch
 			Json::Value result;
 			result["session"] = m_sessionId;
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "history.capture")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string name = params.get("name", "").asString();
+			if (!world || name.empty())
+			{
+				WriteError(id, "invalid_params", "name and a loaded world are required", "Send {\"name\":\"base\"}.");
+				return;
+			}
+			std::size_t count = 0;
+			Json::Value doc = BuildHistoryDoc(world, count);
+			m_historyDocs[name] = doc;
+			m_historyHashes[name] = doc["hash"].asString();
+			m_historyFrames[name] = m_frame;
+			Json::Value result;
+			result["name"] = name;
+			result["entities"] = Json::Value::UInt64(count);
+			result["hash"] = doc["hash"];
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "history.restore")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string name = params.get("name", "").asString();
+			auto it = m_historyDocs.find(name);
+			if (!world || it == m_historyDocs.end())
+			{
+				WriteError(id, "invalid_params", "unknown snapshot '" + name + "'", "Capture it first.");
+				return;
+			}
+			const std::size_t restored = RestoreHistoryDoc(world, it->second);
+			const std::string hash = WorldHasher::ToHex(WorldHasher::HashCurrentWorld().hash);
+			Json::Value result;
+			result["name"] = name;
+			result["restored"] = Json::Value::UInt64(restored);
+			result["hash"] = hash;
+			result["expected_hash"] = m_historyHashes[name];
+			result["hash_match"] = hash == m_historyHashes[name];
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "history.list")
+		{
+			Json::Value list(Json::arrayValue);
+			for (const auto& [name, doc] : m_historyDocs)
+			{
+				Json::Value v;
+				v["name"] = name;
+				v["frame"] = Json::Value::Int64(m_historyFrames[name]);
+				v["hash"] = m_historyHashes[name];
+				v["entities"] = Json::Value::UInt64(doc["entities"].size());
+				list.append(v);
+			}
+			Json::Value result;
+			result["snapshots"] = list;
+			WriteResponse(id, result);
 			AfterCompleted();
 			return;
 		}

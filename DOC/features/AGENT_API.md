@@ -50,6 +50,9 @@ and `line` where the engine can supply them).
 | `events.poll` | read | `since`, `types?`, `limit?` | `events[]`, `next_cursor` |
 | `events.emit` | mutate | `type`, `data?` | `seq`, `type` |
 | `session.use` | mutate | `id` | `session` |
+| `history.capture` | mutate | `name` | `entities`, `hash` |
+| `history.restore` | mutate | `name` | `restored`, `hash`, `expected_hash`, `hash_match` |
+| `history.list` | read | – | in-memory snapshots |
 | `hook.set` | mutate | `code` | `installed` |
 | `hook.clear` | mutate | – | `true` |
 | `memory.check` | mutate | `frames` | `before`, `after`, `delta`, `per_frame` |
@@ -149,6 +152,9 @@ and `line` where the engine can supply them).
 - `session.use` selects the logical session id used as the default lease/
   proposal owner; two session ids cannot write a leased entity. The world is
   still shared, so this is ownership isolation, not separate worlds.
+- `history.capture/restore` keep snapshots in memory and restore by matching ids
+  (falling back to names), so a same-session restore reproduces the exact world
+  hash; savable entities created after the snapshot are removed.
 - `hook.set` runs Lua at each frame end in the sandbox; returning false vetoes
   one world mutation (`scene.patch/delete/load`, `entity.*`, `material.color`,
   `light.*`) with `vetoed`. Hook runs also emit `hook.frame_end` events.

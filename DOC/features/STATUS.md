@@ -65,7 +65,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-058 | Render graph validator | Partial |
 | AF-059 | Shader diagnostics | Done |
 | AF-060 | Smoke matrix | Partial |
-| AF-061 | Time-travel state | Partial |
+| AF-061 | Time-travel state | Done |
 | AF-062 | Tool self-tests | Partial |
 | AF-063 | Render feature toggles | Done |
 | AF-064 | Camera control | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>85 done</u>, <u>15 partial</u>, <u>0 todo</u>.
+Summary: <u>86 done</u>, <u>14 partial</u>, <u>0 todo</u>.
 
 ## Evidence map
 

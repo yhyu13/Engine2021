@@ -429,6 +429,10 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-111** Issue-to-branch closure (AF-098): task-branch validates task ids
   and creates branches; pr-body links the task and test commands. No tracker API.
 
+- [x] **T-112** Identity-preserving history (AF-061): history.capture stores an
+  in-memory doc; restore patches existing entities by id/name and deletes extras.
+  Done: history scenario restores the exact hash after a patch and after a spawn.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

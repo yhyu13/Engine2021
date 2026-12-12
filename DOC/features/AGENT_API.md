@@ -117,7 +117,7 @@ and `line` where the engine can supply them).
 | `asset.stat` | read | `path` | exists, size, extension, FNV hash |
 | `asset.list` | read | `dir`, `recursive?`, `limit?` | files with sizes |
 | `errors.list` | read | – | stable codes, descriptions, hints, doc anchors |
-| `metrics.snapshot` | read | – | `fps`, `frame_ms`, `entities`, `allocated_bytes`, `peak_allocated_bytes`, `draw_calls`, `instance_draws`, `world_updates`, `gpu_frame_ms`, `gpu_timer_ready` |
+| `metrics.snapshot` | read | – | `fps`, `frame_ms`, `entities`, `allocated_bytes`, `peak_allocated_bytes`, `pools[]`, `pool_allocations_total`, `pool_live_total`, `draw_calls`, `instance_draws`, `world_updates`, `gpu_frame_ms`, `gpu_timer_ready` |
 | `journal.export` | mutate | `path` (.json) | `path`, `entries`, `world_hash` |
 | `journal.replay` | mutate | `path` | `replayed`, `skipped`, `hash` |
 | `journal.query` | read | `since` (seq), `limit?` | `entries[]` (with `time`, `owner`), `next_cursor` |
@@ -158,6 +158,8 @@ and `line` where the engine can supply them).
 - `hook.set` runs Lua at each frame end in the sandbox; returning false vetoes
   one world mutation (`scene.patch/delete/load`, `entity.*`, `material.color`,
   `light.*`) with `vetoed`. Hook runs also emit `hook.frame_end` events.
+- `metrics.snapshot` includes per-pool block size, allocations, frees, live,
+  peak-live and a fragmentation ratio, plus global peak managed bytes.
 - `memory.check` steps frames and reports managed-memory growth; it detects
   trend-level leaks but does not capture allocation stacks.
 - `lua.eval` runs Lua in a fresh state with base/math/string/table only and an

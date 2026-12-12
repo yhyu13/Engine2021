@@ -48,6 +48,11 @@ void* longmarch::MemoryManager::Allocate(const size_t size) noexcept
     if (size <= kMaxBlockSize)
     [[likely]]
     {
+        const std::size_t pool = s_pBlockSizeLookup[size];
+        s_poolAllocations[pool] += 1;
+        const std::size_t live = s_poolAllocations[pool].load() - s_poolFrees[pool].load();
+        std::size_t peak = s_poolPeakLive[pool].load();
+        while (live > peak && !s_poolPeakLive[pool].compare_exchange_weak(peak, live)) {}
         return (s_pAllocators + s_pBlockSizeLookup[size])->Allocate();
     }
     else
@@ -70,6 +75,8 @@ void longmarch::MemoryManager::Free(void* p, const size_t size) noexcept
         /*
         Find the block size that was used to allocate pointer p by querying the block header.
         */
+        const std::size_t pool = s_pBlockSizeLookup[size];
+        s_poolFrees[pool] += 1;
         (s_pAllocators + s_pBlockSizeLookup[size])->Free(p);
     }
     else
@@ -80,4 +87,21 @@ void longmarch::MemoryManager::Free(void* p, const size_t size) noexcept
 #else
 	free(p);
 #endif // CUSTOM_ALLOCATOR
+}
+
+std::vector<longmarch::MemoryManager::PoolStat> longmarch::MemoryManager::GetPoolStats()
+{
+    std::vector<PoolStat> stats;
+    stats.reserve(kNumBlockSizes);
+    for (std::size_t i = 0; i < kNumBlockSizes; ++i)
+    {
+        PoolStat s;
+        s.blockSize = kBlockSizes[i];
+        s.allocations = s_poolAllocations[i].load();
+        s.frees = s_poolFrees[i].load();
+        s.live = s.allocations >= s.frees ? s.allocations - s.frees : 0;
+        s.peakLive = s_poolPeakLive[i].load();
+        stats.push_back(s);
+    }
+    return stats;
 }

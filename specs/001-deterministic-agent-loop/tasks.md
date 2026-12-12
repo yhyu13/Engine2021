@@ -438,6 +438,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   emit OBJ with unit normals. Done: tooling test checks determinism and iteration
   changes.
 
+- [x] **T-114** Per-pool allocator telemetry (AF-088): MemoryManager counts
+  allocations/frees per pool with a peak-live high-water mark; metrics exposes
+  pools, totals, fragmentation ratio and global peak. Done: metrics_pools
+  scenario passes.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

@@ -1,0 +1,10 @@
+{
+  "name": "metrics_pools",
+  "steps": [
+    {"tool": "metrics.snapshot", "expect": {"path": "pools.#", "op": "gt", "value": 0}},
+    {"tool": "metrics.snapshot", "expect": {"path": "pool_allocations_total", "op": "gt", "value": 0}},
+    {"tool": "metrics.snapshot", "expect": {"path": "pool_live_total", "op": "ge", "value": 0}},
+    {"tool": "memory.check", "params": {"frames": 5}},
+    {"tool": "metrics.snapshot", "expect": {"path": "peak_allocated_bytes", "op": "gt", "value": 0}}
+  ]
+}

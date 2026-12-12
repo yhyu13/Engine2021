@@ -92,7 +92,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-085 | Deterministic iteration | Done |
 | AF-086 | Fixed timestep | Done |
 | AF-087 | Deterministic scheduling | Done |
-| AF-088 | Allocator telemetry | Partial |
+| AF-088 | Allocator telemetry | Done |
 | AF-089 | Debug bounds checks | Partial |
 | AF-090 | Lua sandbox | Done |
 | AF-091 | Resource limits | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>87 done</u>, <u>13 partial</u>, <u>0 todo</u>.
+Summary: <u>88 done</u>, <u>12 partial</u>, <u>0 todo</u>.
 
 ## Evidence map
 

@@ -2880,6 +2880,28 @@ namespace longmarch
 				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->CanonicalEntityView().size() : 0);
 			result["allocated_bytes"] = Json::Value::UInt64(MemoryManager::GetCurrentManagedMemory());
 			result["peak_allocated_bytes"] = Json::Value::UInt64(MemoryManager::GetPeakManagedMemory());
+			Json::Value pools(Json::arrayValue);
+			for (const auto& pool : MemoryManager::GetPoolStats())
+			{
+				Json::Value p;
+				p["block_size"] = Json::Value::UInt64(pool.blockSize);
+				p["allocations"] = Json::Value::UInt64(pool.allocations);
+				p["frees"] = Json::Value::UInt64(pool.frees);
+				p["live"] = Json::Value::UInt64(pool.live);
+				p["peak_live"] = Json::Value::UInt64(pool.peakLive);
+				p["fragmentation_ratio"] = pool.peakLive > 0
+					? static_cast<double>(pool.peakLive - std::min(pool.peakLive, pool.live)) / pool.peakLive : 0.0;
+				pools.append(p);
+			}
+			result["pools"] = pools;
+			std::uint64_t totalAllocs = 0, totalLive = 0;
+			for (const auto& pool : MemoryManager::GetPoolStats())
+			{
+				totalAllocs += pool.allocations;
+				totalLive += pool.live;
+			}
+			result["pool_allocations_total"] = Json::Value::UInt64(totalAllocs);
+			result["pool_live_total"] = Json::Value::UInt64(totalLive);
 			result["world_updates"] = Json::Value::UInt64(
 				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->GetUpdateCount() : 0);
 			result["draw_calls"] = Json::Value::UInt64(RendererAPI::s_drawCalls.load());

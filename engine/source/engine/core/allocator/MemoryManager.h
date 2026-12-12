@@ -37,6 +37,17 @@ namespace longmarch
             while (current > peak && !s_PeakAllocatedSize.compare_exchange_weak(peak, current)) {}
         }
 
+        struct PoolStat
+        {
+            std::size_t blockSize{ 0 };
+            std::size_t allocations{ 0 };
+            std::size_t frees{ 0 };
+            std::size_t live{ 0 };
+            std::size_t peakLive{ 0 };
+        };
+
+        static std::vector<PoolStat> GetPoolStats();
+
         static void Init();
         static void Shutdown();
 
@@ -144,6 +155,9 @@ namespace longmarch
 
         inline static size_t s_pBlockSizeLookup[kMaxBlockSize + 1] = {0};
         inline static Allocator s_pAllocators[kNumBlockSizes];
+        inline static std::atomic_size_t s_poolAllocations[kNumBlockSizes] = {};
+        inline static std::atomic_size_t s_poolFrees[kNumBlockSizes] = {};
+        inline static std::atomic_size_t s_poolPeakLive[kNumBlockSizes] = {};
         inline static std::once_flag s_flag_init;
 
         template <typename T>

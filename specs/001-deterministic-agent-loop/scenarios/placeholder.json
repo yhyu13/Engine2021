@@ -1,9 +1,9 @@
 {
   "name": "placeholder",
   "steps": [
-    {"tool": "entity.instantiate", "params": {"name": "does_not_exist", "placeholder": true},
+    {"tool": "entity.instantiate", "params": {"prefab": "does_not_exist", "name": "ph1", "placeholder": true},
      "expect": {"path": "placeholder", "op": "eq", "value": true}},
-    {"tool": "entity.instantiate", "params": {"name": "does_not_exist", "placeholder": true},
+    {"tool": "entity.instantiate", "params": {"prefab": "does_not_exist", "name": "ph2", "placeholder": true},
      "expect": {"path": "prefab", "op": "eq", "value": "sphere"}},
     {"tool": "scene.snapshot", "expect": {"path": "entities.#", "op": "eq", "value": 59}},
     {"tool": "scene.validate", "expect": {"path": "ok", "op": "eq", "value": true}},

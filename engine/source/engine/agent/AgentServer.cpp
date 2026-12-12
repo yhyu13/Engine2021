@@ -398,6 +398,10 @@ namespace longmarch
 		                  R"({"type":"object","required":["name"],"properties":{"name":{"type":"string","enum":["day","dusk","night"]}}})"));
 		tools.append(tool("light.intensity", "Set a light's intensity multiplier", "mutate",
 		                  R"({"type":"object","required":["entity","value"],"properties":{"entity":{"type":"integer"},"value":{"type":"number","minimum":0,"maximum":100}}})"));
+		tools.append(tool("render.validate", "Check render feature combinations", "read",
+		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("material.graph", "Apply a JSON material parameter graph", "mutate",
+		                  R"({"type":"object","required":["entity","graph"],"properties":{"entity":{"type":"integer"},"graph":{"type":"object"}}})"));
 		tools.append(tool("material.color", "Set the diffuse color of an entity's materials", "mutate",
 		                  R"({"type":"object","required":["entity","color"],"properties":{"entity":{"type":"integer"},"color":{"type":"array","items":{"type":"number","minimum":0,"maximum":1}}}})"));
 		tools.append(tool("render.state", "Renderer feature flags", "read",
@@ -943,6 +947,81 @@ namespace longmarch
 			Json::Value result;
 			result["entity"] = Json::Value::UInt(e.m_id);
 			result["intensity"] = value;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "render.validate")
+		{
+			Json::Value issues(Json::arrayValue);
+			auto add = [&](const char* pass, const char* resource, const std::string& message)
+			{
+				Json::Value issue;
+				issue["pass"] = pass;
+				issue["resource"] = resource;
+				issue["message"] = message;
+				issues.append(issue);
+			};
+			if (Renderer3D::s_Data.enable_taa && Renderer3D::s_Data.enable_fxaa)
+				add("post", "aa", "TAA and FXAA are mutually exclusive");
+			if (Renderer3D::s_Data.enable_wireframe && Renderer3D::s_Data.enable_taa)
+				add("post", "taa", "TAA history is undefined for wireframe rendering");
+			if (Renderer3D::s_Data.enable_shadow)
+			{
+				GameWorld* world = GameWorld::GetCurrent();
+				std::size_t lights = 0;
+				if (world)
+				{
+					for (const auto& e : world->CanonicalEntityView())
+						if (world->GetComponent<LightCom>(e).Valid()) ++lights;
+				}
+				if (lights == 0) add("shadow", "LightCom", "shadows enabled but no light exists");
+			}
+			Json::Value result;
+			result["ok"] = issues.empty();
+			result["issues"] = issues;
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "material.graph")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Entity e = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+			if (!world || !e.Valid() || !world->HasEntity(e) || !params["graph"].isObject())
+			{
+				WriteError(id, "invalid_params", "entity and a graph object are required",
+				           "Send {\"entity\":5,\"graph\":{\"kd\":[0,1,0]}}.");
+				return;
+			}
+			auto scene = world->GetComponent<Scene3DCom>(e);
+			auto data = scene.Valid() ? scene->GetSceneData(false) : nullptr;
+			if (!data)
+			{
+				WriteError(id, "invalid_patch", "entity has no loaded scene node",
+				           "Pick a prefab entity.");
+				return;
+			}
+			const Json::Value graph = params["graph"];
+			std::size_t applied = 0;
+			if (graph["kd"].isArray() && graph["kd"].size() == 3)
+			{
+				const Vec3f color(graph["kd"][0].asFloat(), graph["kd"][1].asFloat(), graph["kd"][2].asFloat());
+				data->ModifyAllMaterial([color](Material* m) { m->Kd = color; });
+				++applied;
+			}
+			if (applied == 0)
+			{
+				WriteError(id, "invalid_params", "graph has no supported parameters",
+				           "Supported: kd [r,g,b].");
+				return;
+			}
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(e.m_id);
+			result["applied"] = Json::Value::UInt64(applied);
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;

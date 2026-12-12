@@ -393,6 +393,12 @@ Each task ends with a runnable check; "Done" means the check passed.
   builds byte-identical (`ccd8788d…`). `scripts/test-reproducible.sh` codifies
   the check (about two full release builds).
 
+- [x] **T-102** Render config validation (AF-058 partial): render.validate
+  rejects TAA+FXAA, wireframe+TAA, and shadows without lights, reporting
+  pass/resource/message.
+- [x] **T-103** Material graph (AF-041 partial): material.graph applies `kd`;
+  unsupported graphs are rejected. Done: render_validate scenario covers both.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

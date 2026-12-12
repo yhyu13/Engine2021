@@ -72,7 +72,7 @@ Each task ends with a runnable check; "Done" means the check passed.
   inline-SVG pipeline, editor/runtime toggle, top-10 bars, and the spec-kit
   trace; capture a headless screenshot of both states. Done: page opens from
   `file://`, toggle changes both panels, screenshots are non-blank.
-- [ ] **T-219 → T-211, T-217, T-218** Commit the profiling and refactor work on
+- [x] **T-219 → T-211, T-217, T-218** Commit the profiling and refactor work on
   `feature/linux-port` and push. Done: `git status` clean, commit contains the
   nine source/config files plus the new docs, specs and script.
 
@@ -93,4 +93,4 @@ T-211 → T-219
 
 - **T-215** is the only unverified claim: the sleep-based limiter's effect on
   interactive CPU use. The code path is not exercised by stepped captures.
-- **T-219** (commit and push) is the remaining deliverable.
+- **T-219** is complete (commit `3988287`, pushed to `origin/feature/linux-port`).

@@ -130,9 +130,12 @@ namespace longmarch
 		Json::Value m_replayParams;
 		std::string m_replayKey;
 		void ProcessReplay();
+		std::map<std::string, Json::Value> m_sessionWorlds;
 		std::map<std::string, Json::Value> m_historyDocs;
 		std::map<std::string, std::string> m_historyHashes;
 		std::map<std::string, long long> m_historyFrames;
+		Json::Value m_isolationBaseline;
+		bool m_hasIsolationBaseline{ false };
 		std::string m_hookCode;
 		bool m_vetoOnce{ false };
 		bool m_memoryCheck{ false };

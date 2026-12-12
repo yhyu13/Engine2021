@@ -941,6 +941,7 @@ namespace longmarch
 
 		if (method == "session.use")
 		{
+			GameWorld* world = GameWorld::GetCurrent();
 			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
 			const std::string newSession = params.get("id", "").asString();
 			if (newSession.empty())
@@ -948,9 +949,28 @@ namespace longmarch
 				WriteError(id, "invalid_params", "id is required", "Send {\"id\":\"A\"}.");
 				return;
 			}
+			if (params.get("isolate_world", false).asBool() && world)
+			{
+				std::size_t ignored = 0;
+				const Json::Value current = BuildHistoryDoc(world, ignored);
+				if (!m_hasIsolationBaseline)
+				{
+					m_isolationBaseline = current;
+					m_hasIsolationBaseline = true;
+				}
+				m_sessionWorlds[m_sessionId] = current;
+				auto it = m_sessionWorlds.find(newSession);
+				if (it == m_sessionWorlds.end())
+				{
+					m_sessionWorlds[newSession] = m_isolationBaseline;
+					it = m_sessionWorlds.find(newSession);
+				}
+				RestoreHistoryDoc(world, it->second);
+			}
 			m_sessionId = newSession;
 			Json::Value result;
 			result["session"] = m_sessionId;
+			result["isolated_world"] = params.get("isolate_world", false).asBool();
 			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;

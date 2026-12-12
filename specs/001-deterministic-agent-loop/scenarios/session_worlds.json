@@ -1,0 +1,23 @@
+{
+  "name": "session_worlds",
+  "steps": [
+    {"tool": "session.use", "params": {"id": "A", "isolate_world": true},
+     "expect": {"path": "isolated_world", "op": "eq", "value": true}},
+    {"tool": "entity.info", "params": {"entity": 5}, "save": "base"},
+    {"tool": "scene.patch", "params": {"ops": [{"entity": 5, "component": "Transform3DCom", "field": "position", "value": [1, 1, 1]}]}},
+    {"tool": "entity.info", "params": {"entity": 5},
+     "expect": {"path": "position.0", "op": "eq", "value": 1}},
+    {"tool": "session.use", "params": {"id": "B", "isolate_world": true}},
+    {"tool": "entity.info", "params": {"entity": 5},
+     "expect": {"path": "position", "op": "eq", "ref": "base.position"}},
+    {"tool": "scene.patch", "params": {"ops": [{"entity": 5, "component": "Transform3DCom", "field": "position", "value": [2, 2, 2]}]}},
+    {"tool": "entity.info", "params": {"entity": 5},
+     "expect": {"path": "position.0", "op": "eq", "value": 2}},
+    {"tool": "session.use", "params": {"id": "A", "isolate_world": true}},
+    {"tool": "entity.info", "params": {"entity": 5},
+     "expect": {"path": "position.0", "op": "eq", "value": 1}},
+    {"tool": "session.use", "params": {"id": "B", "isolate_world": true}},
+    {"tool": "entity.info", "params": {"entity": 5},
+     "expect": {"path": "position.0", "op": "eq", "value": 2}}
+  ]
+}

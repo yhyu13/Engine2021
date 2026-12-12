@@ -485,6 +485,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   entity.spawn gained a `physics` kind with velocity/mass. Done:
   test-physics-dynamic.py reproduces the moving-body hash across two processes.
 
+- [x] **T-125** Isolated session worlds (AF-016): session.use {isolate_world:true}
+  snapshots the outgoing session and restores the incoming session's snapshot
+  from a shared baseline. Done: session_worlds scenario keeps positions 1 and 2
+  separate across A/B switches.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

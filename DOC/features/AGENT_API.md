@@ -49,7 +49,7 @@ and `line` where the engine can supply them).
 | `events.subscribe` | mutate | `types[]` | filter list |
 | `events.poll` | read | `since`, `types?`, `limit?` | `events[]`, `next_cursor` |
 | `events.emit` | mutate | `type`, `data?` | `seq`, `type` |
-| `session.use` | mutate | `id` | `session` |
+| `session.use` | mutate | `id`, `isolate_world?` | `session`, `isolated_world` |
 | `history.capture` | mutate | `name` | `entities`, `hash` |
 | `history.restore` | mutate | `name` | `restored`, `hash`, `expected_hash`, `hash_match` |
 | `history.list` | read | – | in-memory snapshots |
@@ -152,8 +152,9 @@ and `line` where the engine can supply them).
   watchdog and error events share one sequence. `events.subscribe` sets the
   default type filter when `types` is omitted.
 - `session.use` selects the logical session id used as the default lease/
-  proposal owner; two session ids cannot write a leased entity. The world is
-  still shared, so this is ownership isolation, not separate worlds.
+  proposal owner. With `isolate_world:true`, the current world is snapshotted for
+  the outgoing session and the incoming session's snapshot (or a shared
+  baseline) is restored, so sessions keep separate world state across switches.
 - `history.capture/restore` keep snapshots in memory and restore by matching ids
   (falling back to names), so a same-session restore reproduces the exact world
   hash; savable entities created after the snapshot are removed.

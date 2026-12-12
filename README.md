@@ -8,7 +8,7 @@ Linux x64 (premake5/gmake2; see DOC/linux/PORTING.md) <br/>
 
 ##Current status (2026-12-12)
 
-- 100/100 catalog features implemented: 97 fully done, 3 partial.
+- 100/100 catalog features implemented: 98 fully done, 2 partial.
   See `DOC/features/STATUS.md` and `DOC/features/BLOCKERS.md`.
 - Linux + OpenGL is the verified runtime; release builds are byte-reproducible.
 - Agent surface: 99 tools over JSON-RPC/MCP, with 49 scenarios, replay,

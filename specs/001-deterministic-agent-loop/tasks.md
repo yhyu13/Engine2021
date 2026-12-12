@@ -447,6 +447,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   without rendering; asset.thumbnail uses it so previews contain only the scene
   node, plus the manifest. Done: thumbnail scenario and visual check.
 
+- [x] **T-116** Asset database (AF-036): asset-db.py assigns content GUIDs and
+  parses OBJ/MTL dependencies into GUID edges; a renamed material keeps its GUID
+  and the model's dependency resolves to the new path. Done: tooling test.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

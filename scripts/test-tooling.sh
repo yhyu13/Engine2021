@@ -116,6 +116,28 @@ L1=$(sha256sum "$TMP/l1.obj" | cut -d' ' -f1); L2=$(sha256sum "$TMP/l2.obj" | cu
 echo "PASS: L-system mesh determinism"
 echo "PASS: procedural mesh determinism and normals"
 
+# --- asset database -------------------------------------------------------
+mkdir -p "$TMP/db"
+printf 'mtllib mat.mtl\nv 0 0 0\n' >"$TMP/db/model.obj"
+printf 'newmtl m\nmap_Kd tex.png\n' >"$TMP/db/mat.mtl"
+printf 'png' >"$TMP/db/tex.png"
+"$ROOT/scripts/asset-db.py" build "$TMP/db" --manifest "$TMP/db/db.json" >/dev/null
+python3 - "$TMP/db/db.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+by_path = {a["path"]: a for a in d["assets"]}
+assert len(d["assets"]) == 3 and not d["unresolved"], d
+assert by_path["model.obj"]["deps"] == [by_path["mat.mtl"]["guid"]]
+assert by_path["mat.mtl"]["deps"] == [by_path["tex.png"]["guid"]]
+PY
+MTL_GUID=$(python3 -c "import json;d=json.load(open('$TMP/db/db.json'));print(next(a['guid'] for a in d['assets'] if a['path']=='mat.mtl'))")
+mv "$TMP/db/mat.mtl" "$TMP/db/material.mtl"
+printf 'mtllib material.mtl\nv 0 0 0\n' >"$TMP/db/model.obj"
+"$ROOT/scripts/asset-db.py" build "$TMP/db" --manifest "$TMP/db/db2.json" >/dev/null
+"$ROOT/scripts/asset-db.py" find "$MTL_GUID" --manifest "$TMP/db/db2.json" | grep -q 'material.mtl' \
+  || { echo "FAIL: renamed asset lost its GUID"; exit 1; }
+echo "PASS: asset database GUID/deps survive rename"
+
 # --- import CLI -----------------------------------------------------------
 "$ROOT/scripts/import-asset.py" asset/scene/MaleHuman.obj >"$TMP/import.json"
 python3 - "$TMP/import.json" <<'PY'

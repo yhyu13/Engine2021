@@ -60,6 +60,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Incremental build: `./scripts/test-incremental.sh` (no-op <=10s).
 - Import/inspect: `./scripts/import-asset.py asset/scene/File.obj`.
 - History: `./scripts/history.py capture|list|restore <name>` (20-snapshot ring).
+- CI matrix: `./scripts/ci-matrix.sh` (debug/release cells, JSON summary).
 - Reproducible release: `./scripts/test-reproducible.sh` (two clean builds).
 - Release smoke: `./scripts/test-release.sh` (release build + agent handshake).
 - Perf gate: `./scripts/perf-check.py [--update]` (baseline is machine-local).

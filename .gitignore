@@ -57,3 +57,6 @@ dist/
 
 # machine-specific perf baseline
 perf_baseline.json
+
+# CI matrix artifact
+ci-matrix.json

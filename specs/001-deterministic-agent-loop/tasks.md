@@ -399,6 +399,14 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-103** Material graph (AF-041 partial): material.graph applies `kd`;
   unsupported graphs are rejected. Done: render_validate scenario covers both.
 
+- [x] **T-104** Bounds checks (AF-089 partial): scene.bounds reports finite/
+  zero-scale transforms and AABB min<=max issues. Done: bounds scenario flags a
+  zero-scale entity and recovers.
+- [x] **T-105** History ring (AF-061 partial): scripts/history.py captures,
+  lists and restores scene.save snapshots (max 20) through scene.load. Done:
+  test-history.py deletes a subtree, restores 57 entities and a valid graph.
+  Entity ids change, so hashes are not reproduced.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

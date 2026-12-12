@@ -428,6 +428,8 @@ namespace longmarch
 		                  R"({"type":"object","required":["lines"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":600},"lines":{"type":"array"}}})"));
 		tools.append(tool("debug.clear", "Clear pending debug lines", "mutate",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("scene.bounds", "Report transform/AABB bounds and validity", "read",
+		                  R"({"type":"object","required":["entity"],"properties":{"entity":{"type":"integer"}}})"));
 		tools.append(tool("scene.check_refs", "Validate parent/child references", "read",
 		                  R"({"type":"object","properties":{}})"));
 		tools.append(tool("debug.orphan", "Remove an entity without detaching its parent (validation)", "destructive",
@@ -1383,6 +1385,59 @@ namespace longmarch
 			m_debugFrames = 0;
 			WriteMutatingResult(id, Json::Value(true), method,
 			                    request.get("params", Json::Value(Json::objectValue)), "");
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "scene.bounds")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Entity e = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+			if (!world || !e.Valid() || !world->HasEntity(e))
+			{
+				WriteError(id, "unknown_entity", "entity not found", "Use scene.snapshot.");
+				return;
+			}
+			auto transform = world->GetComponent<Transform3DCom>(e);
+			if (!transform.Valid())
+			{
+				WriteError(id, "invalid_patch", "entity has no Transform3DCom",
+				           "Pick a 3D entity.");
+				return;
+			}
+			Json::Value issues(Json::arrayValue);
+			const Vec3f pos = transform->GetGlobalPos();
+			const Vec3f scale = transform->GetGlobalScale();
+			for (float v : {pos.x, pos.y, pos.z})
+				if (!std::isfinite(v)) issues.append("position not finite");
+			for (float v : {scale.x, scale.y, scale.z})
+			{
+				if (!std::isfinite(v)) issues.append("scale not finite");
+				else if (v == 0.0f) issues.append("scale component is zero");
+			}
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(e.m_id);
+			Json::Value pj(Json::arrayValue); pj.append(pos.x); pj.append(pos.y); pj.append(pos.z);
+			result["position"] = pj;
+			if (auto body = world->GetComponent<Body3DCom>(e); body.Valid())
+			{
+				if (auto aabb = std::dynamic_pointer_cast<AABB>(body->GetBoundingVolume()); aabb)
+				{
+					const Vec3f mn = aabb->GetMin(), mx = aabb->GetMax();
+					if (mn.x > mx.x || mn.y > mx.y || mn.z > mx.z) issues.append("AABB min exceeds max");
+					if (!std::isfinite(mn.x) || !std::isfinite(mx.x)) issues.append("AABB not finite");
+					Json::Value a(Json::arrayValue), b(Json::arrayValue);
+					a.append(mn.x); a.append(mn.y); a.append(mn.z);
+					b.append(mx.x); b.append(mx.y); b.append(mx.z);
+					result["min"] = a;
+					result["max"] = b;
+					result["radius"] = aabb->GetRadius();
+				}
+			}
+			result["valid"] = issues.empty();
+			result["issues"] = issues;
+			WriteResponse(id, result);
 			AfterCompleted();
 			return;
 		}

@@ -65,7 +65,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-058 | Render graph validator | Partial |
 | AF-059 | Shader diagnostics | Partial |
 | AF-060 | Smoke matrix | Partial |
-| AF-061 | Time-travel state | Todo |
+| AF-061 | Time-travel state | Partial |
 | AF-062 | Tool self-tests | Partial |
 | AF-063 | Render feature toggles | Done |
 | AF-064 | Camera control | Done |
@@ -93,7 +93,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-086 | Fixed timestep | Done |
 | AF-087 | Deterministic scheduling | Done |
 | AF-088 | Allocator telemetry | Partial |
-| AF-089 | Debug bounds checks | Todo |
+| AF-089 | Debug bounds checks | Partial |
 | AF-090 | Lua sandbox | Done |
 | AF-091 | Resource limits | Done |
 | AF-092 | Watchdog | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>81 done</u>, <u>17 partial</u>, <u>2 todo</u>.
+Summary: <u>81 done</u>, <u>19 partial</u>, <u>0 todo</u>.
 
 ## Evidence map
 

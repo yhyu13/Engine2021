@@ -71,6 +71,7 @@ and `line` where the engine can supply them).
 | `overlay.clear` | mutate | – | `true` |
 | `debug.lines` | mutate | `lines[]` (`from`,`to`,`color`), `frames?` | `lines`, `frames` |
 | `debug.clear` | mutate | – | `true` |
+| `scene.bounds` | read | `entity` | position, AABB min/max/radius, `valid`, `issues[]` |
 | `scene.check_refs` | read | – | `ok`, `checked`, `issues[]` (parent/child missing, duplicates) |
 | `debug.orphan` | destructive | `entity` | `orphaned` (test helper that leaves a dangling child ref) |
 | `scene.count` | read | `component` | `count`, `indexed`, `query_ms` |
@@ -165,6 +166,8 @@ and `line` where the engine can supply them).
   camera. Face culling is disabled for the text draw.
 - `debug.lines` draws screen-space lines (pixel coordinates) before the window
   swap for N frames; ideal for picking/region annotations.
+- `scene.bounds` reports finite/zero-scale and AABB consistency; invalid bounds
+  are returned as issues, not a debug trap.
 - `scene.check_refs` validates parent/child references; `scene.load` now purges
   dangling child entries so a reload restores a consistent graph.
 - `scene.count`/`scene.find` resolve core component masks and use the archetype

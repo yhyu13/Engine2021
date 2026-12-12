@@ -1,0 +1,10 @@
+{
+  "name": "memory_sites",
+  "steps": [
+    {"tool": "memory.track", "params": {"enabled": true}, "expect": {"path": "enabled", "op": "eq", "value": true}},
+    {"tool": "memory.check", "params": {"frames": 5}},
+    {"tool": "memory.sites", "expect": {"path": "sites.#", "op": "gt", "value": 0}},
+    {"tool": "memory.sites", "expect": {"path": "sites.0.frames.#", "op": "gt", "value": 0}},
+    {"tool": "memory.track", "params": {"enabled": false}, "expect": {"path": "enabled", "op": "eq", "value": false}}
+  ]
+}

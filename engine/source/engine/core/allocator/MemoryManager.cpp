@@ -1,6 +1,12 @@
 #include "engine-precompiled-header.h"
 #include "MemoryManager.h"
 
+#if !defined(_WIN32)
+#include <execinfo.h>
+#endif
+#include <mutex>
+#include <map>
+
 #ifndef ALIGN
 #define ALIGN(x, a)         (((x) + ((a) - 1)) & ~((a) - 1))
 #endif
@@ -104,4 +110,61 @@ std::vector<longmarch::MemoryManager::PoolStat> longmarch::MemoryManager::GetPoo
         stats.push_back(s);
     }
     return stats;
+}
+
+namespace
+{
+	struct TrackedSite
+	{
+		std::vector<void*> frames;
+		std::size_t allocations{ 0 };
+		std::size_t bytes{ 0 };
+	};
+	std::mutex g_siteMutex;
+	std::map<std::vector<void*>, TrackedSite> g_sites;
+}
+
+void longmarch::MemoryManager::EnableSiteTracking(bool enabled)
+{
+	std::lock_guard<std::mutex> lock(g_siteMutex);
+	s_trackSites.store(enabled);
+	if (enabled) g_sites.clear();
+}
+
+bool longmarch::MemoryManager::SiteTrackingEnabled()
+{
+	return s_trackSites.load();
+}
+
+void longmarch::MemoryManager::RecordAllocationSite(std::size_t size)
+{
+#if !defined(_WIN32)
+	void* frames[8] = {};
+	const int count = ::backtrace(frames, 8);
+	std::vector<void*> key(frames + 2, frames + (count > 2 ? count : 2));
+	std::lock_guard<std::mutex> lock(g_siteMutex);
+	auto& site = g_sites[key];
+	if (site.frames.empty()) site.frames = key;
+	site.allocations += 1;
+	site.bytes += size;
+#else
+	(void)size;
+#endif
+}
+
+std::vector<longmarch::MemoryManager::SiteInfo> longmarch::MemoryManager::GetAllocationSites()
+{
+	std::lock_guard<std::mutex> lock(g_siteMutex);
+	std::vector<SiteInfo> out;
+	out.reserve(g_sites.size());
+	for (const auto& [key, site] : g_sites)
+	{
+		SiteInfo info;
+		info.frames = site.frames;
+		info.allocations = site.allocations;
+		info.bytes = site.bytes;
+		out.push_back(info);
+	}
+	std::sort(out.begin(), out.end(), [](const SiteInfo& a, const SiteInfo& b) { return a.bytes > b.bytes; });
+	return out;
 }

@@ -55,6 +55,8 @@ and `line` where the engine can supply them).
 | `history.list` | read | – | in-memory snapshots |
 | `hook.set` | mutate | `code` | `installed` |
 | `hook.clear` | mutate | – | `true` |
+| `memory.track` | mutate | `enabled` | `enabled` |
+| `memory.sites` | read | `limit?` | allocation sites with stack frames, counts, bytes |
 | `memory.check` | mutate | `frames` | `before`, `after`, `delta`, `per_frame` |
 | `lua.eval` | mutate | `code`, `limit?` | `result` (number/string/bool/null/stringified) |
 | `light.profile` | mutate | `name` (day/dusk/night) | `profile`, `intensity`, `lights` |
@@ -158,6 +160,8 @@ and `line` where the engine can supply them).
 - `hook.set` runs Lua at each frame end in the sandbox; returning false vetoes
   one world mutation (`scene.patch/delete/load`, `entity.*`, `material.color`,
   `light.*`) with `vetoed`. Hook runs also emit `hook.frame_end` events.
+- `memory.track` records allocation call stacks (addresses) per site; `memory.sites`
+  returns the top sites by bytes. `memory.check` reports growth.
 - `metrics.snapshot` includes per-pool block size, allocations, frees, live,
   peak-live and a fragmentation ratio, plus global peak managed bytes.
 - `memory.check` steps frames and reports managed-memory growth; it detects

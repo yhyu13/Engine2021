@@ -523,6 +523,10 @@ namespace longmarch
 		                  R"({"type":"object","required":["code"],"properties":{"code":{"type":"string"}}})"));
 		tools.append(tool("hook.clear", "Remove the frame-end hook", "mutate",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("memory.track", "Enable/disable allocation site tracking", "mutate",
+		                  R"({"type":"object","required":["enabled"],"properties":{"enabled":{"type":"boolean"}}})"));
+		tools.append(tool("memory.sites", "Report tracked allocation sites", "read",
+		                  R"({"type":"object","properties":{"limit":{"type":"integer","minimum":1,"maximum":200}}})"));
 		tools.append(tool("memory.check", "Step frames and report managed-memory growth", "mutate",
 		                  R"({"type":"object","required":["frames"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":10000}}})"));
 		tools.append(tool("lua.eval", "Run Lua in a sandboxed state with an instruction limit", "mutate",
@@ -1011,6 +1015,47 @@ namespace longmarch
 			m_vetoOnce = false;
 			WriteMutatingResult(id, Json::Value(true), method,
 			                    request.get("params", Json::Value(Json::objectValue)), "");
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "memory.track")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const bool enabled = params.get("enabled", true).asBool();
+			MemoryManager::EnableSiteTracking(enabled);
+			Json::Value result;
+			result["enabled"] = enabled;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "memory.sites")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::size_t limit = std::min<std::uint64_t>(params.get("limit", 20).asUInt64(), 200);
+			Json::Value sites(Json::arrayValue);
+			for (const auto& site : MemoryManager::GetAllocationSites())
+			{
+				if (sites.size() >= limit) break;
+				Json::Value v;
+				Json::Value frames(Json::arrayValue);
+				for (void* frame : site.frames)
+				{
+					char buf[32];
+					std::snprintf(buf, sizeof(buf), "%p", frame);
+					frames.append(buf);
+				}
+				v["frames"] = frames;
+				v["allocations"] = Json::Value::UInt64(site.allocations);
+				v["bytes"] = Json::Value::UInt64(site.bytes);
+				sites.append(v);
+			}
+			Json::Value result;
+			result["tracking"] = MemoryManager::SiteTrackingEnabled();
+			result["sites"] = sites;
+			WriteResponse(id, result);
 			AfterCompleted();
 			return;
 		}

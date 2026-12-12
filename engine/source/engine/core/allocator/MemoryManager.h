@@ -46,7 +46,17 @@ namespace longmarch
             std::size_t peakLive{ 0 };
         };
 
+        struct SiteInfo
+        {
+            std::vector<void*> frames;
+            std::size_t allocations{ 0 };
+            std::size_t bytes{ 0 };
+        };
         static std::vector<PoolStat> GetPoolStats();
+        static void EnableSiteTracking(bool enabled);
+        static bool SiteTrackingEnabled();
+        static std::vector<SiteInfo> GetAllocationSites();
+        static void RecordAllocationSite(std::size_t size);
 
         static void Init();
         static void Shutdown();
@@ -96,6 +106,7 @@ namespace longmarch
         {
             s_AllocatedSize += sizeof(T);
             UpdatePeak();
+            if (s_trackSites.load()) RecordAllocationSite(sizeof(T));
             //DEBUG_PRINT("New : " + Str(typeid(T).name()) + " " + Str(sizeof(T)) + " " + Str(s_AllocatedSize));
 #if CUSTOM_ALLOCATOR == 1
             return new(Allocate(sizeof(T))) T(std::forward<Arguments>(args)...);
@@ -158,6 +169,7 @@ namespace longmarch
         inline static std::atomic_size_t s_poolAllocations[kNumBlockSizes] = {};
         inline static std::atomic_size_t s_poolFrees[kNumBlockSizes] = {};
         inline static std::atomic_size_t s_poolPeakLive[kNumBlockSizes] = {};
+        inline static std::atomic_bool s_trackSites{ false };
         inline static std::once_flag s_flag_init;
 
         template <typename T>

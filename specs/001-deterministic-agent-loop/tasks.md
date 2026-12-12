@@ -470,6 +470,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   through the engine loop and applies input.key events, so patch+input+steps
   reproduce the recorded hash. Done: test-replay-full.py matches `0x4a318954…`.
 
+- [x] **T-122** Allocation site stacks (AF-057): memory.track records backtrace
+  sites for allocations; memory.sites lists frames, counts and bytes. Done:
+  memory_sites scenario shows sites with frames after a memory check.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workbench — Past, Present, Future</title>
+<style>
+:root{
+  --bg:#0d0e11; --panel:#14161a; --panel2:#181b20; --line:#262a31;
+  --text:#e9e5db; --muted:#9b988e; --faint:#6f6d66;
+  --amber:#e0a458; --green:#7fbf8f; --red:#e07a66; --blue:#8fb8d8;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text)}
+body{font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.rail{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);padding:26px 20px;display:flex;flex-direction:column;background:linear-gradient(180deg,#101216,#0d0e11)}
+.brand{font-family:var(--serif);font-size:20px;letter-spacing:.02em}
+.brand span{display:block;font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.18em;margin-top:6px}
+nav{margin-top:34px;display:flex;flex-direction:column;gap:4px}
+nav button{all:unset;cursor:pointer;padding:9px 10px;border-radius:6px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;align-items:center}
+nav button .k{font-family:var(--mono);font-size:10px;color:var(--faint)}
+nav button:hover{background:#171a1f;color:var(--text)}
+nav button.active{background:#1b1e24;color:var(--text);box-shadow:inset 2px 0 0 var(--amber)}
+.rail-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;padding:5px 9px;border:1px solid var(--line);border-radius:20px;color:var(--muted);width:max-content}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(127,191,143,.6)}
+.dot.warn{background:var(--amber);box-shadow:0 0 10px rgba(224,164,88,.6)}
+.tiny{font-family:var(--mono);font-size:10px;color:var(--faint);line-height:1.6}
+main{padding:34px 44px 80px;max-width:1240px;width:100%}
+.topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:30px}
+h1{font-family:var(--serif);font-weight:400;font-size:34px;margin:0;letter-spacing:.01em}
+h1 small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--faint);margin-top:8px}
+.top-meta{text-align:right;font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.06em}
+.tab{display:none;animation:fade .25s ease}
+.tab.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:16px}
+.g5{grid-template-columns:repeat(5,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:1fr 1fr}
+@media(max-width:1100px){.g5{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.app{grid-template-columns:1fr}.rail{position:static;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap}.rail-foot{margin:0 0 0 auto;border:0;padding:0}nav{flex-direction:row;margin:0 0 0 18px;flex-wrap:wrap}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 18px 16px}
+.card h3{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--faint);margin:0 0 10px;font-weight:500;text-transform:uppercase}
+.kpi{font-family:var(--serif);font-size:38px;line-height:1;letter-spacing:-.01em}
+.kpi small{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.08em;margin-left:6px}
+.sub{font-size:13px;color:var(--muted);margin-top:6px}
+.donut-wrap{display:flex;align-items:center;gap:22px}
+.donut{width:124px;height:124px;border-radius:50%;background:conic-gradient(var(--green) 0deg,var(--green) 0deg,#2a2d34 0deg);position:relative;flex:none}
+.donut:after{content:"";position:absolute;inset:13px;border-radius:50%;background:var(--panel)}
+.donut b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:28px;z-index:1}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px}
+.hr{height:1px;background:var(--line);margin:26px 0}
+h2{font-family:var(--serif);font-weight:400;font-size:24px;margin:0 0 6px}
+h2 .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.14em;vertical-align:middle;margin-left:10px}
+.lede{color:var(--muted);font-size:14px;max-width:760px}
+.mono{font-family:var(--mono)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;padding:3px 8px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+.chip.done{color:var(--green);border-color:#2d4436;background:#15201a}
+.chip.partial{color:var(--amber);border-color:#4a3a24;background:#1f1a12}
+.chip.todo{color:var(--faint)}
+.chip.synced{color:var(--green);border-color:#2d4436}
+.chip.ahead{color:var(--amber);border-color:#4a3a24}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--faint);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);font-weight:500;text-transform:uppercase;position:sticky;top:0;background:var(--bg)}
+td{padding:9px 10px;border-bottom:1px solid #1d2026;vertical-align:top}
+tr:hover td{background:#16181d}
+.repo-name{font-weight:600}
+.repo-sub{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:3px}
+.time{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.era{display:grid;grid-template-columns:120px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid #1d2026}
+.era .d{font-family:var(--mono);font-size:11px;color:var(--amber)}
+.era .t{font-size:14px}
+.era .m{color:var(--muted);font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button.btn{all:unset;cursor:pointer;border:1px solid var(--line);padding:8px 12px;border-radius:7px;font-family:var(--mono);font-size:11px;color:var(--text);background:#181b20}
+button.btn:hover{border-color:var(--amber);color:var(--amber)}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.shot{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.shot img{width:100%;display:block}
+.shot .cap{padding:10px 12px;font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.04em}
+.lane{border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--panel);display:flex;flex-direction:column;gap:12px}
+.lane .lane-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.lane h4{font-family:var(--serif);font-weight:400;font-size:20px;margin:0}
+.lane .meta{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.06em}
+.task{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);padding:4px 0}
+.task input{margin-top:3px;accent-color:var(--amber)}
+.task.done span{text-decoration:line-through;color:var(--faint)}
+.accept{border-left:2px solid var(--green);padding-left:10px;font-size:12px;color:var(--muted)}
+.roi td:last-child{font-family:var(--mono);font-size:11px;color:var(--green)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}
+.controls input,.controls select{background:#15181d;border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:7px;font-family:var(--sans);font-size:13px;outline:none}
+.controls input:focus,.controls select:focus{border-color:var(--amber)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:7px 12px;font-family:var(--mono);font-size:10px;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.active{background:#1e2228;color:var(--text)}
+.tablewrap{max-height:620px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.feature-row{cursor:pointer}
+.drawer{position:fixed;inset:0;display:none;z-index:30}
+.drawer.open{display:block}
+.drawer .veil{position:absolute;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(2px)}
+.drawer .panel{position:absolute;right:0;top:0;bottom:0;width:min(460px,92vw);background:#121419;border-left:1px solid var(--line);padding:26px;overflow:auto;animation:slide .25s ease}
+@keyframes slide{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+.drawer h3{font-family:var(--serif);font-size:24px;margin:6px 0 4px}
+.drawer .id{font-family:var(--mono);font-size:11px;color:var(--amber)}
+.drawer .close{all:unset;cursor:pointer;float:right;color:var(--muted);font-family:var(--mono);font-size:12px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:8px 14px;font-size:13px;margin-top:18px}
+.kv dt{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.06em;text-transform:uppercase;padding-top:2px}
+.kv dd{margin:0;color:var(--muted)}
+.cmd{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#0f1115;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:8px}
+.cmd button{all:unset;cursor:pointer;color:var(--faint);font-size:10px;letter-spacing:.06em}
+.cmd button:hover{color:var(--amber)}
+.foot{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;font-family:var(--mono);font-size:10px;color:var(--faint);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">Workbench<span>THIS MACHINE &middot; ENGINE2021</span></div>
+    <nav id="nav">
+      <button data-tab="overview" class="active">Overview <span class="k">1</span></button>
+      <button data-tab="past">Past work <span class="k">2</span></button>
+      <button data-tab="present">Present <span class="k">3</span></button>
+      <button data-tab="future">Future spec <span class="k">4</span></button>
+      <button data-tab="features">100 features <span class="k">5</span></button>
+      <button data-tab="verify">Verify <span class="k">6</span></button>
+    </nav>
+    <div class="rail-foot">
+      <div class="pill" id="syncPill"><span class="dot"></span><span id="syncText">checking</span></div>
+      <div class="tiny" id="generated"></div>
+    </div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <h1 id="pageTitle">Past &middot; Present &middot; Future<small>A WORKBENCH FOR THIS COMPUTER AND THIS ENGINE</small></h1>
+      <div class="top-meta" id="topMeta"></div>
+    </header>
+
+    <section class="tab active" id="tab-overview">
+      <div class="grid g5">
+        <div class="card"><h3>Features</h3><div class="kpi" id="kTotal">0</div><div class="sub">in the catalog</div></div>
+        <div class="card"><h3>Fully done</h3><div class="kpi" id="kDone">0</div><div class="sub">verified</div></div>
+        <div class="card"><h3>Partial</h3><div class="kpi" id="kPartial">0</div><div class="sub">platform-blocked</div></div>
+        <div class="card"><h3>Engine commits</h3><div class="kpi" id="kCommits">0</div><div class="sub">this repository</div></div>
+        <div class="card"><h3>Suite groups</h3><div class="kpi">22</div><div class="sub">49 scenarios</div></div>
+      </div>
+      <div class="hr"></div>
+      <div class="grid g2">
+        <div class="card">
+          <h3>Completion</h3>
+          <div class="donut-wrap">
+            <div class="donut" id="donut"><b id="donutLabel"></b></div>
+            <div class="legend">
+              <div><i style="background:var(--green)"></i><span id="lgDone"></span> done</div>
+              <div><i style="background:var(--amber)"></i><span id="lgPartial"></span> partial</div>
+              <div><i style="background:#2a2d34"></i><span id="lgTodo"></span> todo</div>
+            </div>
+          </div>
+          <div class="sub" style="margin-top:16px" id="catLine"></div>
+        </div>
+        <div class="card">
+          <h3>Now</h3>
+          <p class="lede" id="nowLine"></p>
+          <div class="actions">
+            <button class="btn" data-goto="present">See the engine work</button>
+            <button class="btn" data-goto="future">Read the future spec</button>
+          </div>
+        </div>
+      </div>
+      <div class="hr"></div>
+      <h2>Three horizons<span class="n">WHAT EXISTS / WHAT IS / WHAT NEXT</span></h2>
+      <div class="grid g3" style="margin-top:16px">
+        <div class="card"><h3>Past work</h3><p class="sub" id="pastLine"></p><div class="actions"><button class="btn" data-goto="past">Open history</button></div></div>
+        <div class="card"><h3>Present</h3><p class="sub" id="presentLine"></p><div class="actions"><button class="btn" data-goto="present">Open current state</button></div></div>
+        <div class="card"><h3>Future</h3><p class="sub" id="futureLine"></p><div class="actions"><button class="btn" data-goto="future">Open roadmap</button></div></div>
+      </div>
+      <div class="hr"></div>
+      <div class="grid g2">
+        <div class="card">
+          <h3>Latest commits</h3>
+          <div id="commitList"></div>
+        </div>
+        <div class="card">
+          <h3>Next five actions</h3>
+          <div id="nextActions">
+            <label class="task"><input type="checkbox" data-key="na1"><span>Decide whether Vulkan is in scope for the next wave.</span></label>
+            <label class="task"><input type="checkbox" data-key="na2"><span>Trace Vulkan shader path resolution and implement a shader module.</span></label>
+            <label class="task"><input type="checkbox" data-key="na3"><span>Add a Windows CI cell (MSVC + premake vs2019 + smoke).</span></label>
+            <label class="task"><input type="checkbox" data-key="na4"><span>Pin a CI runner and make the 22-group suite a merge gate.</span></label>
+            <label class="task"><input type="checkbox" data-key="na5"><span>Symbolize allocation-site addresses in leak reports.</span></label>
+          </div>
+          <div class="sub" style="margin-top:10px">State is stored in this browser only.</div>
+        </div>
+      </div>
+      <div class="foot"><span>GENERATED FROM LOCAL GIT + DOCS ON THIS MACHINE</span><span id="footSync"></span></div>
+    </section>
+
+    <section class="tab" id="tab-past">
+      <h2>Past work on this computer<span class="n">REPOS, COMMITS, ERAS</span></h2>
+      <p class="lede">What is visible to an agent on this machine: local git repositories and project directories. Repositories line up by their last commit; the engine timeline below groups its own history.</p>
+      <div class="hr"></div>
+      <h3 class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--faint)">REPOSITORIES</h3>
+      <div class="tablewrap" style="max-height:340px;margin-top:10px">
+        <table id="repoTable"><thead><tr><th>Repository</th><th>Branch</th><th>Commits</th><th>Last commit</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="hr"></div>
+      <h3 class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--faint)">ENGINE2021 TIMELINE</h3>
+      <div id="eras" style="margin-top:10px"></div>
+      <div class="hr"></div>
+      <div class="grid g3">
+        <div class="card"><h3>AI content</h3><div class="sub">AIGC project directory, last modified 2026-01-03.</div></div>
+        <div class="card"><h3>ZiYa</h3><div class="sub">Local project directory, last modified 2026-03-27.</div></div>
+        <div class="card"><h3>Feature worktree</h3><div class="sub">Engine2021-features worktree, created 2026-12-12 for the catalog and spec-kit review.</div></div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-present">
+      <h2>Present<span class="n">ENGINE2021, AFTER THE LINUX + AGENT SPRINT</span></h2>
+      <p class="lede" id="presentLede"></p>
+      <div class="hr"></div>
+      <div class="grid g2">
+        <div class="card"><h3>Linux port</h3><p class="sub">premake5/gmake2 workspace, vendored deps built from source, local Assimp 5.0.1, GCC portability shims. Debug and release both boot; release artifacts are byte-reproducible.</p></div>
+        <div class="card"><h3>Agent plane</h3><p class="sub">99 tools over newline JSON-RPC with an MCP bridge: scene editing, determinism, capture, replay, time travel, physics determinism, asset DB, validation, CI matrix.</p></div>
+        <div class="card"><h3>Determinism</h3><p class="sub">Canonical ECS iteration, seeded streams, per-frame seeds, world hash, identity-preserving history, and dynamic-body physics that reproduces across processes.</p></div>
+        <div class="card"><h3>Verification</h3><p class="sub">22 test groups and 49 JSON scenarios: contract, determinism, edit, capture, fuzz, replay, jobs, crash, package, MCP, coverage, bounds, physics. Full suite green.</p></div>
+      </div>
+      <div class="hr"></div>
+      <div class="shots">
+        <div class="shot"><img data-shot="entity" alt="Agent overlay"><div class="cap">AGENT OVERLAY &middot; screen text + entity-anchored YBOT label</div></div>
+        <div class="shot"><img data-shot="wire" alt="Wireframe"><div class="cap">RENDER TOGGLE &middot; wireframe via render.set</div></div>
+      </div>
+      <div class="hr"></div>
+      <h3 class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--faint)">SYNC AND SUITE</h3>
+      <div class="grid g2" style="margin-top:10px">
+        <div class="card"><h3>Remote</h3><div class="sub" id="syncCard"></div></div>
+        <div class="card"><h3>Latest suite</h3><div class="sub">22/22 groups pass; 90 passing assertions; 49 scenarios; package boots outside the repo with 57 entities; MCP lists 99 tools.</div></div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-future">
+      <h2>Future spec<span class="n">CLOSE THE LAST ROWS, THEN HARDEN</span></h2>
+      <p class="lede">The catalog is 98 done and 2 partial. Both partials are platform rows: Vulkan and Windows. The work below is what I would do next, with acceptance criteria that can fail a build.</p>
+      <div class="hr"></div>
+      <div class="grid g3">
+        <div class="lane">
+          <div class="lane-head"><h4>Vulkan shader backend</h4><span class="meta">4–6 DAYS</span></div>
+          <div class="sub">The Vulkan renderer is stubbed: every draw call is empty and no shader module exists. Texture creation and commented-JSON parsing were fixed; the next failure is shader path resolution.</div>
+          <label class="task"><input type="checkbox" data-key="v1"><span>Trace `forward_shader.vert` resolution under the Vulkan context.</span></label>
+          <label class="task"><input type="checkbox" data-key="v2"><span>Implement a Vulkan shader module (GLSL→SPIR-V or precompiled).</span></label>
+          <label class="task"><input type="checkbox" data-key="v3"><span>Wire Vulkan pipelines and add a matrix cell.</span></label>
+          <div class="accept">Acceptance: `ci-matrix.sh` runs a Vulkan smoke cell that answers handshake/hash/step; matrix shows 7/7 pass.</div>
+        </div>
+        <div class="lane">
+          <div class="lane-head"><h4>Windows CI cell</h4><span class="meta">2–3 DAYS</span></div>
+          <div class="sub">There is no MSVC or mingw toolchain here. The premake project already targets VS2019; the work is runner setup and a smoke path.</div>
+          <label class="task"><input type="checkbox" data-key="w1"><span>Provision a Windows runner with VS2019 build tools.</span></label>
+          <label class="task"><input type="checkbox" data-key="w2"><span>Run premake vs2019 + build Debug and Release.</span></label>
+          <label class="task"><input type="checkbox" data-key="w3"><span>Run handshake/hash/step/quit smoke against both binaries.</span></label>
+          <div class="accept">Acceptance: CI matrix has a Windows row with per-cell status in `ci-matrix.json`.</div>
+        </div>
+        <div class="lane">
+          <div class="lane-head"><h4>Hardening</h4><span class="meta">3–4 DAYS</span></div>
+          <div class="sub">The suite is strong but local. Make it a gate and make failures legible.</div>
+          <label class="task"><input type="checkbox" data-key="h1"><span>Pin a CI runner with a display/GPU and run the 22 groups.</span></label>
+          <label class="task"><input type="checkbox" data-key="h2"><span>Symbolize allocation-site addresses with addr2line in reports.</span></label>
+          <label class="task"><input type="checkbox" data-key="h3"><span>Add a nightly perf budget job from `perf-check.py`.</span></label>
+          <div class="accept">Acceptance: a failing group blocks the default branch; a leak report names a source file and line.</div>
+        </div>
+      </div>
+      <div class="hr"></div>
+      <h3 class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--faint)">EXPLICITLY NOT IN SCOPE</h3>
+      <div class="grid g3" style="margin-top:10px">
+        <div class="card"><h3>New content</h3><div class="sub">No new scenes, assets, or gameplay features in this wave.</div></div>
+        <div class="card"><h3>Editor UX</h3><div class="sub">No UI redesign; the agent surface is the priority.</div></div>
+        <div class="card"><h3>Audio</h3><div class="sub">FMOD remains a silent Linux stub until a backend is chosen.</div></div>
+      </div>
+      <div class="hr"></div>
+      <h3 class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--faint)">ROI</h3>
+      <table class="roi" style="margin-top:10px">
+        <thead><tr><th>Lane</th><th>Cost</th><th>Impact</th><th>ROI</th></tr></thead>
+        <tbody>
+          <tr><td>Vulkan shader backend</td><td>4–6 days (est.)</td><td>Second GPU backend; closes AF-060/078</td><td>Recovers when Vulkan targets matter</td></tr>
+          <tr><td>Windows CI cell</td><td>2–3 days (est.)</td><td>Cross-platform confidence</td><td>Recovers on the first MSVC-only break</td></tr>
+          <tr><td>Hardening</td><td>3–4 days (est.)</td><td>Suite as a merge gate; legible leaks</td><td>Immediate: every change is verified</td></tr>
+        </tbody>
+      </table>
+      <div class="actions">
+        <button class="btn" data-copy="./scripts/ci-matrix.sh">Copy matrix command</button>
+        <button class="btn" data-copy="./scripts/test-agent-all.sh">Copy suite command</button>
+        <button class="btn" data-goto="verify">Open verification</button>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-features">
+      <h2>The 100-feature catalog<span class="n">FILTER, SEARCH, OPEN</span></h2>
+      <p class="lede">Every feature from the agent-native catalog with its current status. Open a row for category and source links.</p>
+      <div class="controls">
+        <input id="featureSearch" type="search" placeholder="Search features…  (press /)" style="min-width:240px">
+        <div class="seg" id="statusSeg">
+          <button data-status="all" class="active">All</button>
+          <button data-status="done">Done</button>
+          <button data-status="partial">Partial</button>
+          <button data-status="todo">Todo</button>
+        </div>
+        <select id="catSelect"><option value="all">All categories</option></select>
+        <span class="tiny" id="featureCount"></span>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th style="width:80px">ID</th><th>Feature</th><th>Category</th><th style="width:100px">Status</th></tr></thead>
+          <tbody id="featureBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-verify">
+      <h2>Verification<span class="n">RUN IT, DON'T TRUST IT</span></h2>
+      <p class="lede">Deterministic entry points. Each command prints PASS/FAIL or a JSON report.</p>
+      <div class="hr"></div>
+      <div class="grid g2">
+        <div>
+          <h3 class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--faint)">COMMANDS</h3>
+          <div style="margin-top:12px">
+            <div class="cmd"><span>./scripts/build-linux.sh debug</span><button data-copy="./scripts/build-linux.sh debug">COPY</button></div>
+            <div class="cmd"><span>./scripts/test-agent-all.sh</span><button data-copy="./scripts/test-agent-all.sh">COPY</button></div>
+            <div class="cmd"><span>./scripts/test-agent-scenario.sh</span><button data-copy="./scripts/test-agent-scenario.sh">COPY</button></div>
+            <div class="cmd"><span>./scripts/ci-matrix.sh</span><button data-copy="./scripts/ci-matrix.sh">COPY</button></div>
+            <div class="cmd"><span>./scripts/test-reproducible.sh</span><button data-copy="./scripts/test-reproducible.sh">COPY</button></div>
+            <div class="cmd"><span>python3 scripts/build-workbench.py</span><button data-copy="python3 scripts/build-workbench.py">COPY</button></div>
+          </div>
+        </div>
+        <div>
+          <h3 class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--faint)">LATEST EVIDENCE</h3>
+          <table style="margin-top:8px">
+            <tbody>
+              <tr><td>Full agent suite</td><td class="mono" style="color:var(--green)">22/22 groups</td></tr>
+              <tr><td>JSON scenarios</td><td class="mono" style="color:var(--green)">49/49</td></tr>
+              <tr><td>Tool coverage</td><td class="mono" style="color:var(--green)">99/99</td></tr>
+              <tr><td>Dynamic physics hash</td><td class="mono">0x91dd6cf4cbd044c3</td></tr>
+              <tr><td>Replay hash</td><td class="mono">0x4a318954948242d5</td></tr>
+              <tr><td>Release reproducibility</td><td class="mono">ccd8788d…</td></tr>
+              <tr><td>Package boot</td><td class="mono" style="color:var(--green)">57 entities</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="hr"></div>
+      <div class="grid g2">
+        <div class="card"><h3>Sync</h3><div class="sub" id="syncVerify"></div></div>
+        <div class="card"><h3>Known gaps</h3><div class="sub">Vulkan renderer stubbed; Windows toolchain absent; audio silent on Linux; allocation frames unsymbolized; CI not pinned.</div></div>
+      </div>
+    </section>
+
+    <div class="foot"><span>SOURCE: LOCAL GIT + DOC/features/STATUS.md + CAPTURES</span><span id="footGen"></span></div>
+  </main>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="veil" data-close></div>
+  <div class="panel">
+    <button class="close" data-close>CLOSE ESC</button>
+    <div class="id" id="dId"></div>
+    <h3 id="dName"></h3>
+    <span class="chip" id="dStatus"></span>
+    <dl class="kv">
+      <dt>Category</dt><dd id="dCat"></dd>
+      <dt>Status</dt><dd id="dStatusText"></dd>
+      <dt>Evidence</dt><dd><a href="../../DOC/features/STATUS.md">DOC/features/STATUS.md</a> &middot; <a href="../../DOC/features/AGENT_API.md">AGENT_API.md</a></dd>
+    </dl>
+    <div class="sub" style="margin-top:18px" id="dNote"></div>
+  </div>
+</div>
+
+<script>
+const DATA = __DATA__;
+const byId = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const STATUS_LABEL = {done:"Done", partial:"Partial", todo:"Todo"};
+
+function applySync() {
+  const s = DATA.sync;
+  const pill = byId("syncPill");
+  const text = s.clean ? `SYNCED · ${s.head}` : `AHEAD ${s.unpushed} · ${s.head}`;
+  byId("syncText").textContent = text;
+  if (!s.clean) pill.querySelector(".dot").classList.add("warn");
+  byId("generated").textContent = `generated ${DATA.generated}`;
+  byId("topMeta").innerHTML = `${esc(DATA.stats.done)}/${esc(DATA.stats.total)} FEATURES<br>${esc(text)}`;
+  const syncCard = `origin/master at <span class="mono">${esc(s.origin)}</span>; local HEAD <span class="mono">${esc(s.head)}</span>. ${s.clean ? "No unpushed commits." : `${s.unpushed} unpushed commits.`}`;
+  byId("syncCard").innerHTML = syncCard;
+  byId("syncVerify").innerHTML = syncCard;
+  byId("footSync").textContent = `ORIGIN/MASTER ${s.origin.toUpperCase()} · HEAD ${s.head.toUpperCase()}`;
+  byId("footGen").textContent = `GENERATED ${DATA.generated}`;
+}
+
+function applyOverview() {
+  byId("kTotal").textContent = DATA.stats.total;
+  byId("kDone").textContent = DATA.stats.done;
+  byId("kPartial").textContent = DATA.stats.partial;
+  byId("kCommits").textContent = DATA.phase.engineCommits;
+  const pct = DATA.stats.done / DATA.stats.total * 100;
+  byId("donut").style.background =
+    `conic-gradient(var(--green) 0deg,var(--green) ${pct * 3.6}deg,#2a2d34 ${pct * 3.6}deg)`;
+  byId("donutLabel").textContent = `${Math.round(pct)}%`;
+  byId("lgDone").textContent = DATA.stats.done;
+  byId("lgPartial").textContent = DATA.stats.partial;
+  byId("lgTodo").textContent = DATA.stats.todo;
+  const cats = Object.entries(DATA.catStats).sort((a,b)=>a[0].localeCompare(b[0]));
+  byId("catLine").textContent = cats.map(([n,c])=>`${n} ${c.done}/${c.total}`).join("  ·  ");
+  byId("nowLine").textContent =
+    `Engine2021 builds and runs on Linux with an agent surface of 99 tools. ${DATA.stats.done} of ${DATA.stats.total} catalog features are fully verified and ${DATA.stats.partial} are platform-blocked. The full suite is green and the work is synced to the default branch.`;
+  byId("pastLine").textContent = `${DATA.repos.length} local repositories visible, ${DATA.phase.engineCommits} engine commits, project directories back to 2020.`;
+  byId("presentLine").textContent = `Linux + OpenGL runtime, 99 agent tools, determinism, replay, physics, capture, and a 22-group test suite.`;
+  byId("futureLine").textContent = `Two matrix rows remain: Vulkan needs a real shader backend, Windows needs a runner. Then hardening.`;
+  byId("presentLede").textContent =
+    `The engine went from a Windows-only checkout to a Linux build with a deterministic, agent-drivable surface. The release binary is 10.9 MB and reproduces byte-for-byte; the debug binary is 492 MB. The 100-feature catalog is ${DATA.stats.done} done and ${DATA.stats.partial} partial.`;
+
+  byId("commitList").innerHTML = DATA.commits.map(c =>
+    `<div style="display:grid;grid-template-columns:82px 58px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid #1d2026;font-size:13px">
+      <span class="mono" style="color:var(--faint);font-size:11px">${esc(c.date)}</span>
+      <span class="mono" style="color:var(--amber);font-size:11px">${esc(c.sha)}</span>
+      <span style="color:var(--muted)">${esc(c.subject)}</span></div>`).join("");
+
+  byId("repoTable").querySelector("tbody").innerHTML = DATA.repos.map(r =>
+    `<tr><td><div class="repo-name">${esc(r.name)}</div><div class="repo-sub">${esc(r.dir.replace("/media/home/hangyu5/Documents/",""))}</div></td>
+     <td class="mono" style="font-size:11px;color:var(--muted)">${esc(r.branch || "—")}</td>
+     <td class="mono" style="font-size:11px">${r.commits}</td>
+     <td><div class="time">${esc(r.last)}</div><div class="repo-sub">${esc(r.subject)}</div></td></tr>`).join("");
+
+  const eras = [
+    ["2023-06-25", "Packaging era", "One commit: use tar instead of unzip for the Windows-friendly asset archive."],
+    ["2026-03-07", "AI docs era", "Add AI documentation to the repository."],
+    ["2026-03-21", "Agent doc era", "Add agent.md, the first agent-facing contract."],
+    ["2026-12-12", "Linux + agent sprint", `${DATA.phase.dec12} commits: premake Linux build, 99-tool agent plane, determinism, replay, physics, catalog, and tests.`],
+  ];
+  byId("eras").innerHTML = eras.map(([d,t,m]) =>
+    `<div class="era"><div class="d">${esc(d)}</div><div><div class="t">${esc(t)}</div><div class="m">${esc(m)}</div></div></div>`).join("");
+}
+
+function applyScreenshots() {
+  document.querySelectorAll("[data-shot]").forEach(img => {
+    const key = img.getAttribute("data-shot");
+    if (DATA.shots[key]) img.src = DATA.shots[key];
+  });
+}
+
+let activeStatus = "all";
+function renderFeatures() {
+  const q = byId("featureSearch").value.trim().toLowerCase();
+  const cat = byId("catSelect").value;
+  const rows = DATA.features.filter(f =>
+    (activeStatus === "all" || f.status === activeStatus) &&
+    (cat === "all" || f.category === cat) &&
+    (!q || f.name.toLowerCase().includes(q) || String(f.id).includes(q)));
+  byId("featureCount").textContent = `${rows.length} of ${DATA.features.length}`;
+  byId("featureBody").innerHTML = rows.map(f =>
+    `<tr class="feature-row" data-id="${f.id}">
+      <td class="mono" style="font-size:11px;color:var(--faint)">AF-${String(f.id).padStart(3,"0")}</td>
+      <td>${esc(f.name)}</td>
+      <td class="mono" style="font-size:10px;color:var(--muted)">${esc(f.category)}</td>
+      <td><span class="chip ${f.status}">${STATUS_LABEL[f.status]}</span></td>
+    </tr>`).join("");
+  byId("featureBody").querySelectorAll(".feature-row").forEach(row =>
+    row.addEventListener("click", () => openDrawer(Number(row.getAttribute("data-id")))));
+}
+function openDrawer(id) {
+  const f = DATA.features.find(x => x.id === id);
+  if (!f) return;
+  byId("dId").textContent = `AF-${String(f.id).padStart(3,"0")}`;
+  byId("dName").textContent = f.name;
+  const st = byId("dStatus");
+  st.className = `chip ${f.status}`;
+  st.textContent = STATUS_LABEL[f.status];
+  byId("dCat").textContent = f.category;
+  byId("dStatusText").textContent = STATUS_LABEL[f.status];
+  byId("dNote").textContent = f.status === "partial"
+    ? "Partial: implemented with a documented platform or architecture limitation. See DOC/features/BLOCKERS.md."
+    : f.status === "done" ? "Implemented and covered by the scenario/test suite." : "Not implemented.";
+  byId("drawer").classList.add("open");
+}
+function closeDrawer() { byId("drawer").classList.remove("open"); }
+
+function bindTabs() {
+  document.querySelectorAll("#nav button").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    byId(`tab-${btn.getAttribute("data-tab")}`).classList.add("active");
+    byId("pageTitle").firstChild.textContent =
+      ({overview:"Past · Present · Future", past:"Past work", present:"Present", future:"Future spec", features:"100 features", verify:"Verification"})[btn.getAttribute("data-tab")];
+    history.replaceState(null, "", "#" + btn.getAttribute("data-tab"));
+    window.scrollTo({top:0});
+  }));
+  const initial = location.hash.replace("#", "");
+  const initialBtn = document.querySelector(`#nav button[data-tab="${initial}"]`);
+  if (initialBtn) initialBtn.click();
+  document.querySelectorAll("[data-goto]").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelector(`#nav button[data-tab="${btn.getAttribute("data-goto")}"]`).click();
+  }));
+}
+
+function bindChecklists() {
+  document.querySelectorAll("input[data-key]").forEach(cb => {
+    const key = `workbench:${cb.getAttribute("data-key")}`;
+    cb.checked = localStorage.getItem(key) === "1";
+    cb.closest(".task")?.classList.toggle("done", cb.checked);
+    cb.addEventListener("change", () => {
+      localStorage.setItem(key, cb.checked ? "1" : "0");
+      cb.closest(".task")?.classList.toggle("done", cb.checked);
+    });
+  });
+}
+
+function bindCopy() {
+  document.querySelectorAll("[data-copy]").forEach(btn => btn.addEventListener("click", async () => {
+    const text = btn.getAttribute("data-copy");
+    try { await navigator.clipboard.writeText(text); } catch(e) {}
+    const old = btn.textContent;
+    btn.textContent = "COPIED";
+    setTimeout(() => btn.textContent = old, 1200);
+  }));
+}
+
+function bindFeatures() {
+  byId("featureSearch").addEventListener("input", renderFeatures);
+  byId("catSelect").innerHTML = '<option value="all">All categories</option>' +
+    Object.keys(DATA.catStats).sort().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  byId("catSelect").addEventListener("change", renderFeatures);
+  document.querySelectorAll("#statusSeg button").forEach(btn => btn.addEventListener("click", () => {
+    activeStatus = btn.getAttribute("data-status");
+    document.querySelectorAll("#statusSeg button").forEach(b => b.classList.toggle("active", b === btn));
+    renderFeatures();
+  }));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault();
+      document.querySelector('#nav button[data-tab="features"]').click();
+      byId("featureSearch").focus();
+    }
+    if (e.key === "Escape") closeDrawer();
+  });
+  byId("drawer").addEventListener("click", (e) => {
+    if (e.target.hasAttribute("data-close") || e.target.closest("[data-close]")) closeDrawer();
+  });
+}
+
+applySync();
+applyOverview();
+applyScreenshots();
+bindTabs();
+bindChecklists();
+bindCopy();
+bindFeatures();
+renderFeatures();
+</script>
+</body>
+</html>

@@ -247,7 +247,56 @@ Json::Value& longmarch::FileSystem::GetCachedJsonCPP(const fs::path& _file)
 	{
 		Json::Value doc;
 		auto& stream = OpenIfstream(file, longmarch::FileSystem::FileType::OPEN_BINARY);
-		ENGINE_TRY_CATCH({ stream >> doc; });
+		// Engine JSON files allow // and /* */ comments and trailing commas;
+		// jsoncpp does not. Normalise before parsing.
+		std::stringstream buffer;
+		buffer << stream.rdbuf();
+		std::string clean;
+		const std::string text = buffer.str();
+		bool inString = false, inLineComment = false, inBlockComment = false;
+		for (std::size_t i = 0; i < text.size(); ++i)
+		{
+			const char c = text[i];
+			const char next = i + 1 < text.size() ? text[i + 1] : '\0';
+			if (inLineComment)
+			{
+				if (c == '\n') { inLineComment = false; clean += '\n'; }
+				continue;
+			}
+			if (inBlockComment)
+			{
+				if (c == '*' && next == '/') { inBlockComment = false; ++i; }
+				continue;
+			}
+			if (inString)
+			{
+				clean += c;
+				if (c == '\\' && i + 1 < text.size()) { clean += next; ++i; }
+				else if (c == '"') inString = false;
+				continue;
+			}
+			if (c == '"') { inString = true; clean += c; continue; }
+			if (c == '/' && next == '/') { inLineComment = true; ++i; continue; }
+			if (c == '/' && next == '*') { inBlockComment = true; ++i; continue; }
+			clean += c;
+		}
+		std::string normalised;
+		for (std::size_t i = 0; i < clean.size(); ++i)
+		{
+			if (clean[i] == ',')
+			{
+				std::size_t j = i + 1;
+				while (j < clean.size() && std::isspace(static_cast<unsigned char>(clean[j]))) ++j;
+				if (j < clean.size() && (clean[j] == '}' || clean[j] == ']')) continue;
+			}
+			normalised += clean[i];
+		}
+		{
+			Json::CharReaderBuilder builder;
+			std::string errs;
+			std::unique_ptr<Json::CharReader> reader(builder.newCharReader());
+			reader->parse(normalised.data(), normalised.data() + normalised.size(), &doc, &errs);
+		}
 		CloseIfstream(file);
 		s_jsonCPPParserMap[file] = std::move(doc);
 	}

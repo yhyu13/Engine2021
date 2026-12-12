@@ -12,7 +12,7 @@ workspace "Demo"
 	startproject "application"
 	location "."
 
-	configurations { "Debug", "Release" }
+	configurations { "Debug", "Release", "Profile" }
 
 outputdir = "%{cfg.buildcfg}"
 
@@ -185,6 +185,13 @@ project "engine"
 		flags { "MultiProcessorCompile" }
 		vectorextensions "AVX2"
 		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations", "-frandom-seed=longmarch2026" }
+	filter "configurations:Profile"
+		optimize "Speed"
+		symbols "On"
+		flags { "MultiProcessorCompile" }
+		vectorextensions "AVX2"
+		buildoptions { "-pg", "-Wno-changes-meaning", "-Wno-deprecated-declarations", "-frandom-seed=longmarch2026" }
+		linkoptions { "-pg" }
 
 -- ---------------------------------------------------------------------------
 -- sample application
@@ -257,3 +264,10 @@ project "application"
 		flags { "MultiProcessorCompile" }
 		vectorextensions "AVX2"
 		buildoptions { "-Wno-changes-meaning", "-Wno-deprecated-declarations", "-frandom-seed=longmarch2026" }
+	filter "configurations:Profile"
+		optimize "Speed"
+		symbols "On"
+		flags { "MultiProcessorCompile" }
+		vectorextensions "AVX2"
+		buildoptions { "-pg", "-Wno-changes-meaning", "-Wno-deprecated-declarations", "-frandom-seed=longmarch2026" }
+		linkoptions { "-pg" }

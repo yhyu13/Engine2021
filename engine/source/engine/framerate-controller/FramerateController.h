@@ -18,6 +18,10 @@ namespace longmarch
         void SetMaxFrameRate(unsigned int newMax);
         //! Enable high precision mode to obtain more stable framerate at the cost of higher CPU usage
         void SetHighPrecisionMode(bool enable);
+
+        //! Disable pacing entirely (agent stepped execution / CPU profiling).
+        void SetFrameLimiterEnabled(bool enable) { m_limitFramerate = enable; }
+        bool GetFrameLimiterEnabled() const { return m_limitFramerate; }
         bool GetHighPrecisionMode() const;
     private:
         FramerateController();
@@ -32,5 +36,6 @@ namespace longmarch
 
         // High precision mode would disable the attempt to thread sleep
         bool m_highPrecisionMode;
+        bool m_limitFramerate{ true };
     };
 }

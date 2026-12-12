@@ -28,6 +28,8 @@ namespace longmarch
 	{
 	public:
 		static AgentServer* GetInstance();
+		inline static bool s_profileExit{ false };
+		inline static void SetProfileExit(bool v) { s_profileExit = v; }
 
 		// Start listening on stdin. Call after Engine::Init().
 		// exitAfter > 0 exits once that many main-thread requests completed.
@@ -54,6 +56,7 @@ namespace longmarch
 		void Dispatch(const Json::Value& request);
 
 		void WriteResponse(const Json::Value& id, const Json::Value& result);
+		static void ExitNow();
 		void AfterCompleted();
 		void RequestQuit();
 		void WriteMutatingResult(const Json::Value& id, const Json::Value& result,

@@ -24,6 +24,11 @@ namespace longmarch
 
 	void Window::Render()
 	{
+		if (s_skipPresent)
+		{
+			glFlush();
+			return;
+		}
 		m_windowProperties.m_context->SwapBuffers();
 		if (m_windowProperties.IsCPUGPUSync)
 		{

@@ -74,6 +74,10 @@ namespace longmarch
 
 		void EvetQueueUpdate();
 		void Render();
+
+		//! Skip swap/sync for stepped frames (profiling and fast agent steps).
+		inline static bool s_skipPresent{ false };
+		inline static void SetSkipPresent(bool v) { s_skipPresent = v; }
 		void Shutdown();
 		bool ShouldExit();
 		void UpdateTitle(const std::string& title);

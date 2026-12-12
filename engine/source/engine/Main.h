@@ -3,6 +3,10 @@
 #include "engine/core/exception/EngineException.h"
 #include "engine/core/EngineCore.h"
 #include "engine/agent/AgentServer.h"
+
+#if !defined(_WIN32)
+extern "C" void moncontrol(int);
+#endif
 #include "engine/core/utility/RngService.h"
 
 #ifndef _SHIPPING
@@ -16,10 +20,12 @@ extern longmarch::Engine* longmarch::CreateEngineApplication();
 int main(int argc, char** argv)
 {
 	bool agentMode = false;
+	bool profileMode = false;
 	int agentExitAfter = 0;
 	for (int i = 1; i < argc; ++i)
 	{
 		if (std::string(argv[i]) == "--agent") agentMode = true;
+		if (std::string(argv[i]) == "--profile") profileMode = true;
 		if (std::string(argv[i]) == "--agent-exit-after" && i + 1 < argc)
 		{
 			agentExitAfter = std::atoi(argv[++i]);
@@ -27,11 +33,21 @@ int main(int argc, char** argv)
 	}
 	// Keep stdout clean for JSON-RPC in agent mode.
 	longmarch::Logger::SetUseStderrSink(agentMode);
+#if !defined(_WIN32)
+	if (profileMode) moncontrol(0); // exclude asset loading from the profile
+#endif
 
 	Engine* engine = longmarch::CreateEngineApplication();
 	try
 	{
 		engine->Init();
+		if (profileMode)
+		{
+#if !defined(_WIN32)
+			moncontrol(1); // start sampling after assets are loaded
+#endif
+			longmarch::AgentServer::SetProfileExit(true);
+		}
 		if (agentMode)
 		{
 			// Deterministic RNG for reproducible captures/tests unless reseeded.

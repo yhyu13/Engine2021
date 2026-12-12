@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine2021 CPU Profile — Editor vs Runtime</title>
+<style>
+  :root {
+    --bg: #0b0e13;
+    --panel: #11151c;
+    --panel-2: #161b24;
+    --line: #242b36;
+    --ink: #eae6de;
+    --muted: #98a1ae;
+    --dim: #6b7583;
+    --hot: #e2603f;
+    --hot-2: #f0936f;
+    --cool: #6f9bd1;
+    --cold: #2a3341;
+    --ok: #7fb98a;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1100px 500px at 15% -10%, #16202c 0%, transparent 60%),
+      radial-gradient(900px 450px at 95% 0%, #1b1620 0%, transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 40px 28px 72px; }
+
+  header { border-bottom: 1px solid var(--line); padding-bottom: 22px; margin-bottom: 30px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--hot-2); margin-bottom: 12px;
+  }
+  h1 { font-size: 34px; line-height: 1.12; margin: 0 0 10px; font-weight: 560; letter-spacing: -.02em; }
+  h1 span { color: var(--muted); font-weight: 300; }
+  .lede { color: var(--muted); max-width: 820px; margin: 0; font-size: 15px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .pill {
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
+    background: var(--panel);
+  }
+  .pill b { color: var(--ink); font-weight: 500; }
+
+  h2 { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+  .sub { color: var(--dim); font-size: 13px; margin: 0 0 16px; }
+  section { margin-top: 38px; }
+
+  .toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 0 0 16px; }
+  .toggle button {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .04em;
+    background: transparent; color: var(--muted); border: 0; padding: 8px 16px; cursor: pointer;
+  }
+  .toggle button + button { border-left: 1px solid var(--line); }
+  .toggle button[aria-pressed="true"] { background: var(--panel-2); color: var(--ink); }
+  .toggle button:focus-visible { outline: 2px solid var(--cool); outline-offset: -2px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .stat .k { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  .stat .v { font-family: var(--mono); font-size: 24px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .stat .u { font-size: 11px; color: var(--muted); margin-left: 4px; font-family: var(--sans); }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+
+  /* pipeline */
+  .flow { display: grid; gap: 10px; }
+  .lane { display: flex; align-items: stretch; gap: 8px; }
+  .node {
+    position: relative; flex: 1 1 0; min-width: 0;
+    border: 1px solid var(--line); border-radius: 9px;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    padding: 12px 12px 11px; overflow: hidden;
+  }
+  .node::before {
+    content: ""; position: absolute; inset: 0 auto 0 0; width: 3px;
+    background: var(--cool); opacity: .35;
+  }
+  .node[data-heat="1"]::before { background: var(--cool); opacity: .55; }
+  .node[data-heat="2"]::before { background: var(--hot-2); opacity: .8; }
+  .node[data-heat="3"]::before { background: var(--hot); opacity: 1; }
+  .node.hot { border-color: #3a2b26; background: linear-gradient(180deg, #1d1715, #151215); }
+  .node .t { font-size: 12.5px; font-weight: 560; }
+  .node .m { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 5px; font-variant-numeric: tabular-nums; }
+  .node .m b { color: var(--hot-2); font-weight: 500; }
+  .arrow { align-self: center; color: var(--dim); font-size: 15px; flex: 0 0 14px; text-align: center; }
+  .lane-label {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--dim); margin: 4px 0 2px;
+  }
+  .loop-note {
+    margin-top: 12px; border-left: 2px solid var(--hot); padding: 8px 12px;
+    background: #17120f; color: var(--muted); font-size: 12.5px; border-radius: 0 8px 8px 0;
+  }
+  .loop-note b { color: var(--hot-2); font-weight: 500; }
+
+  /* table */
+  .cols { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--dim); font-weight: 500; white-space: nowrap;
+    border-bottom: 1px solid var(--line); padding: 0 0 8px;
+  }
+  th:nth-child(1), td:nth-child(1) { width: 24px; }
+  th:nth-child(3), td:nth-child(3) { width: 56px; }
+  th:nth-child(4), td:nth-child(4) { width: 74px; }
+  th:nth-child(5), td:nth-child(5) { width: 88px; }
+  td { padding: 9px 0; border-bottom: 1px solid #1a202a; vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  .rank { font-family: var(--mono); color: var(--dim); }
+  .fn { font-family: var(--mono); font-size: 11.5px; color: #dcd7ce; word-break: break-all; padding-right: 8px; }
+  .num { font-family: var(--mono); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 4px; }
+  .pct { color: var(--hot-2); }
+  .meter { width: auto; }
+  .bar { height: 5px; border-radius: 3px; background: #1d2430; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--hot), var(--hot-2)); }
+  .tag { font-size: 10px; color: var(--dim); }
+
+  /* bucket bars */
+  .budget { margin-top: 4px; }
+  .budget-row {
+    display: grid; grid-template-columns: 116px 1fr 50px; gap: 9px; align-items: center;
+    margin-bottom: 7px; font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+  }
+  .budget-row .bl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .budget-row .bv { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+  .stack { height: 10px; border-radius: 3px; background: #1a212c; overflow: hidden; border: 1px solid #202733; }
+  .seg { height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 14px; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 1px; }
+  .legend span { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  /* targets */
+  .targets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .target { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 15px; }
+  .target .r { font-family: var(--mono); font-size: 10px; color: var(--hot-2); letter-spacing: .1em; }
+  .target .n { font-size: 13.5px; font-weight: 560; margin: 4px 0 6px; }
+  .target .b { font-size: 11.5px; color: var(--muted); }
+  .target .s { font-family: var(--mono); font-size: 11px; color: var(--ok); margin-top: 8px; }
+
+  /* trace */
+  .trace { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 13px 14px; position: relative; }
+  .step:not(:last-child)::after {
+    content: "→"; position: absolute; right: -11px; top: 50%; transform: translateY(-50%);
+    color: var(--dim); font-size: 13px; z-index: 2;
+  }
+  .step .k { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  .step .h { font-size: 13px; font-weight: 560; margin: 5px 0 6px; }
+  .step .d { font-size: 11.5px; color: var(--muted); }
+  .step .task { font-family: var(--mono); font-size: 10px; color: var(--cool); margin-top: 8px; }
+
+  code, pre { font-family: var(--mono); }
+  pre {
+    margin: 0; padding: 14px 16px; background: #0a0d12; border: 1px solid var(--line);
+    border-radius: 9px; color: #c9d2de; font-size: 11.5px; overflow-x: auto; line-height: 1.6;
+  }
+  .note { font-size: 12px; color: var(--dim); margin-top: 10px; }
+  .note b { color: var(--muted); font-weight: 500; }
+  footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--dim); font-size: 11.5px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  @media (max-width: 980px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .cols, .targets, .trace { grid-template-columns: 1fr; }
+    .step:not(:last-child)::after { content: "↓"; right: 50%; top: auto; bottom: -12px; transform: translateX(50%); }
+    .lane { flex-wrap: wrap; }
+    .arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Engine2021 · CPU profile · 2026-12-12</div>
+    <h1>Where the frame goes <span>/ editor vs runtime</span></h1>
+    <p class="lede">
+      1,500 agent-stepped frames per mode, sampled with gprof on an optimize-for-speed build.
+      Asset loading is excluded. Six of the ten hot functions are shared across both modes;
+      the shadow pass re-walks the scene once per shadow-casting light.
+    </p>
+    <div class="meta">
+      <span class="pill">branch <b>feature/linux-port</b></span>
+      <span class="pill">config <b>Profile · -pg · AVX2</b></span>
+      <span class="pill">frames <b>1,500</b></span>
+      <span class="pill">sampling <b>10 ms</b></span>
+      <span class="pill">host <b>48 cores · GCC 13.1</b></span>
+      <span class="pill">suite <b>22/22 PASS</b></span>
+    </div>
+  </header>
+
+  <div class="toggle" role="group" aria-label="Mode">
+    <button id="btn-editor" aria-pressed="true">Editor</button>
+    <button id="btn-game" aria-pressed="false">Runtime</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="k">CPU per frame</div><div class="v" id="s-frame">1.45<span class="u">ms</span></div></div>
+    <div class="stat"><div class="k">Sampled / 1,500</div><div class="v" id="s-total">2.17<span class="u">s</span></div></div>
+    <div class="stat"><div class="k">Shadow callback</div><div class="v" id="s-shadow">607<span class="u">µs</span></div></div>
+    <div class="stat"><div class="k">Opaque list walks</div><div class="v">17<span class="u">/frame</span></div></div>
+  </div>
+
+  <section>
+    <h2>Frame pipeline</h2>
+    <p class="sub">Measured cost per stage. The render stages run inside the layer update, not after it.</p>
+    <div class="panel">
+      <div class="lane-label">Engine loop</div>
+      <div class="lane">
+        <div class="node" data-heat="0"><div class="t">FrameStart</div><div class="m">timer reset</div></div>
+        <div class="arrow">→</div>
+        <div class="node" data-heat="0"><div class="t">PreUpdate · events</div><div class="m">asset + queue</div></div>
+        <div class="arrow">→</div>
+        <div class="node hot" data-heat="3"><div class="t">Layer::OnUpdate</div><div class="m">sim + render</div></div>
+        <div class="arrow">→</div>
+        <div class="node" data-heat="1"><div class="t">LateUpdate + ImGui</div><div class="m"><span id="p-ui">60</span> µs UI</div></div>
+        <div class="arrow">→</div>
+        <div class="node" data-heat="0"><div class="t">Window swap</div><div class="m">skipped while stepping</div></div>
+        <div class="arrow">→</div>
+        <div class="node" data-heat="0"><div class="t">FrameEnd</div><div class="m">pacing · 0 sampled</div></div>
+      </div>
+
+      <div class="lane-label" style="margin-top:16px">Inside Layer::OnUpdate</div>
+      <div class="lane">
+        <div class="node" data-heat="1"><div class="t">Sim systems</div><div class="m"><span id="p-sim">40</span> µs physics + update</div></div>
+        <div class="arrow">→</div>
+        <div class="node" data-heat="1"><div class="t">Transforms</div><div class="m"><span id="p-tr">187</span> µs · 1,350 rebuilds</div></div>
+        <div class="arrow">→</div>
+        <div class="node hot" data-heat="3"><div class="t">Shadow ×N</div><div class="m"><span id="p-sh">607</span> µs · per light</div></div>
+        <div class="arrow">→</div>
+        <div class="node" data-heat="2"><div class="t">Opaque + lighting</div><div class="m">cull + draw again</div></div>
+        <div class="arrow">→</div>
+        <div class="node" data-heat="1"><div class="t">Transparent + post</div><div class="m"><span id="p-part">100</span> µs particles</div></div>
+        <div class="arrow">→</div>
+        <div class="node" data-heat="2"><div class="t">Batch + submit</div><div class="m"><span id="p-batch">113</span> µs · 1,255 calls</div></div>
+      </div>
+
+      <div class="loop-note">
+        <b>Why the same work repeats.</b> The shadow pass, opaque pass, and transparent pass each walk
+        the scene. gprof counts <b>25,499</b> <code>RenderOpaqueObj</code> calls over 1,500 frames
+        (~17 per frame), with <b>803</b> frustum tests and <b>24.6k</b> component/guard calls per frame.
+        The shadow pass alone is <b id="p-share">42%</b> of sampled CPU and contains the culling and
+        batching shown below.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Hot functions</h2>
+    <p class="sub">Top 10 by gprof self time. Percent is share of sampled CPU; calls are per frame.</p>
+    <div class="cols">
+      <div class="panel">
+        <table>
+          <thead><tr><th></th><th>Function</th><th class="num">self %</th><th class="num" style="padding-left:10px">calls/f</th><th style="padding-left:10px">weight</th></tr></thead>
+          <tbody id="top-body"></tbody>
+        </table>
+        <div class="note">Ties at 1.38% (editor) and 1.33% (runtime) are not shown. <code>__tcf_0</code> is a TLS artifact, not a target.</div>
+      </div>
+      <div class="panel">
+        <h2 style="font-size:11px">Self time by bucket</h2>
+        <p class="sub" style="margin-bottom:14px">Normalized to 100% of sampled CPU. Buckets overlap the shadow scope.</p>
+        <div class="budget" id="budget"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Next targets</h2>
+    <p class="sub">Estimates, not measurements. Each one cites the observed cost that motivates it.</p>
+    <div class="targets" id="targets"></div>
+  </section>
+
+  <section>
+    <h2>Spec-kit trace</h2>
+    <p class="sub">How the profile becomes a contract: the spec names the loop, the plan fixes the method, tasks carry the checks, evidence is the raw capture.</p>
+    <div class="trace">
+      <div class="step">
+        <div class="k">Spec</div>
+        <div class="h">CPU profile &amp; targets</div>
+        <div class="d">Two modes, 1,500 frames, gprof only, asset load excluded.</div>
+        <div class="task">specs/002-cpu-perf/spec.md</div>
+      </div>
+      <div class="step">
+        <div class="k">Plan</div>
+        <div class="h">Build, window, unpaced step</div>
+        <div class="d">Profile config, <code>--profile</code>, skip-present, mode switch.</div>
+        <div class="task">plan.md · T-201…T-206</div>
+      </div>
+      <div class="step">
+        <div class="k">Tasks</div>
+        <div class="h">Two refactors, one reject</div>
+        <div class="d">In-place sort, sleep limiter, capacity experiment reverted.</div>
+        <div class="task">tasks.md · T-207…T-211</div>
+      </div>
+      <div class="step">
+        <div class="k">Evidence</div>
+        <div class="h">Raw gprof captures</div>
+        <div class="d">Flat profiles parsed by a script, not by hand.</div>
+        <div class="task">scripts/profile-summary.py</div>
+      </div>
+      <div class="step">
+        <div class="k">Verify</div>
+        <div class="h">22/22 groups pass</div>
+        <div class="d">Behavior unchanged after the refactors.</div>
+        <div class="task">T-211 · exit 0</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Reproduce</h2>
+    <pre>make -j12 config=profile
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"session.handshake"}' \
+  '{"jsonrpc":"2.0","id":2,"method":"time.step","params":{"frames":1500}}' \
+  '{"jsonrpc":"2.0","id":3,"method":"engine.quit"}' \
+  | samples/demo/bin/Profile/Demo --agent --profile
+gprof -b -p samples/demo/bin/Profile/Demo samples/demo/bin/Profile/gmon.out &gt; /tmp/gprof.txt
+scripts/profile-summary.py --frames 1500 --top 10 /tmp/gprof.txt</pre>
+    <p class="note"><b>Mode:</b> <code>bin/Profile/engine-config.json</code> → <code>"Startup-mode": 0</code> editor, <code>1</code> runtime. Copy <code>gmon.out</code> aside after each run.</p>
+  </section>
+
+  <footer>
+    <span>Source: <code>DOC/performance/cpu-profile.md</code> · spec <code>specs/002-cpu-perf/</code></span>
+    <span>gprof samples CPU, not wall time or GPU. Differences under ~1 point are noise.</span>
+  </footer>
+</div>
+
+<script>
+const DATA = {
+  editor: {
+    frame: "1.45", total: "2.17", shadow: "607", share: "42%",
+    sim: "27", transforms: "187", culling: "140", batch: "113", part: "100", ui: "40",
+    top: [
+      ["AABB::VFCTest", 5.07, 803, "Culling"],
+      ["Geommath::Plane::Distance", 3.69, 3519, "Culling"],
+      ["Renderer3D::BeginShadowing", 3.23, 1, "Shadow scope · 607 µs"],
+      ["Geommath::SetRotation", 3.23, 1350, "Transforms"],
+      ["atomic_flag_guard_cond", 1.84, 8640, "ECS guard"],
+      ["atomic_flag_guard", 1.84, 2262, "ECS guard"],
+      ["__tcf_0", 1.84, 1035, "TLS artifact"],
+      ["MemoryManager::Allocate", 1.84, 711, "Allocation"],
+      ["Particle3D::UpdateTextureCoordinateInfo", 1.84, 334, "Particles"],
+      ["Geommath::FromAxisRot", 1.38, 1350, "Transforms"]
+    ],
+    buckets: [
+      ["Other", 41.86, "hatch"], ["Transforms", 12.89], ["ECS + guards", 10.12],
+      ["Culling", 9.68], ["Batching", 7.82], ["Particles", 6.90],
+      ["Shadow (self)", 3.23], ["Allocation", 2.76], ["ImGui", 2.76],
+      ["Physics", 1.84]
+    ]
+  },
+  game: {
+    frame: "1.51", total: "2.26", shadow: "598", share: "40%",
+    sim: "53", transforms: "206", culling: "153", batch: "80", part: "133", ui: "66",
+    top: [
+      ["Geommath::Plane::Distance", 4.42, 3519, "Culling"],
+      ["atomic_flag_guard_cond", 3.98, 8638, "ECS guard"],
+      ["AABB::VFCTest", 3.98, 803, "Culling"],
+      ["Geommath::ToTransformMatrix", 3.10, 963, "Transforms"],
+      ["Allocator::Allocate", 3.10, 689, "Allocation"],
+      ["Geommath::SetRotation", 2.21, 1350, "Transforms"],
+      ["Renderer3D::Draw(MeshData)", 2.21, 656, "Batching"],
+      ["Particle3D::UpdateTextureCoordinateInfo", 2.21, 339, "Particles"],
+      ["atomic_flag_guard", 1.77, 2262, "ECS guard"],
+      ["std::__introsort_loop", 1.77, 2, "Particles"]
+    ],
+    buckets: [
+      ["Other", 37.87, "hatch"], ["Transforms", 13.69], ["Culling", 10.16],
+      ["ECS + guards", 10.15], ["Particles", 8.83], ["Allocation", 5.31],
+      ["Batching", 5.30], ["ImGui", 4.41], ["Physics", 3.53], ["Shadow (self)", 0.44]
+    ]
+  }
+};
+
+const COLOR = {
+  "Other": "#2b3340", "Transforms": "#e2603f", "ECS + guards": "#d98a4f",
+  "Culling": "#c9b458", "Batching": "#8fae6b", "Particles": "#6f9bd1",
+  "Shadow (self)": "#a97bbd", "Allocation": "#5aa8a0", "ImGui": "#8a93a3",
+  "Physics": "#6d7f99"
+};
+
+const TARGETS = [
+  ["01", "Shadow re-traversal", "607 µs scope · 17 walks/frame", "Cull once per camera; reuse for every light; skip clean static shadow maps.", "150–300 µs"],
+  ["02", "Frustum culling", "140–153 µs · 4,322 calls/frame", "Sphere reject before AABB, cache static results, SIMD the plane tests.", "60–90 µs"],
+  ["03", "Transform rebuild", "187–206 µs · 1,350/frame", "Dirty flag for static objects; one TRS pass; skip unchanged quaternion→matrix.", "90–130 µs"],
+  ["04", "ECS lookups + guards", "147–153 µs · 24.6k/frame", "View iteration instead of per-entity lookup; drop the global atomic where single-threaded.", "60–90 µs"],
+  ["05", "Batching", "80–113 µs · 1,255/frame", "Cache batch keys; avoid per-draw string lookup; reserve once per frame.", "16–35 µs"],
+  ["06", "Particles", "100–133 µs/frame", "UV info only when the frame index changes; sort only visible particles.", "30–70 µs"]
+];
+
+let mode = new URLSearchParams(location.search).get("mode") === "game" ? "game" : "editor";
+
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+function renderTop(d) {
+  const max = d.top[0][1] || 1;
+  document.getElementById("top-body").innerHTML = d.top.map((r, i) => `
+    <tr>
+      <td class="rank">${String(i + 1).padStart(2, "0")}</td>
+      <td><div class="fn">${esc(r[0])}</div><div class="tag">${esc(r[3])}</div></td>
+      <td class="num pct">${r[1].toFixed(2)}</td>
+      <td class="num">${r[2].toLocaleString("en-US")}</td>
+      <td class="meter"><div class="bar"><i style="width:${(r[1] / max) * 100}%"></i></div></td>
+    </tr>`).join("");
+}
+
+function renderBudget(d) {
+  const total = d.buckets.reduce((a, b) => a + b[1], 0);
+  document.getElementById("budget").innerHTML = d.buckets.map(b => {
+    const w = (b[1] / total) * 100;
+    const c = COLOR[b[0]] || "#39424f";
+    return `<div class="budget-row" title="${esc(b[0])} · ${b[1]}% of sampled CPU">
+      <span class="bl">${esc(b[0])}</span>
+      <div class="stack"><div class="seg" style="width:${w}%;background:${c}"></div></div>
+      <span class="bv">${b[1].toFixed(2)}%</span>
+    </div>`;
+  }).join("");
+  const seen = [];
+  document.getElementById("legend").innerHTML = d.buckets
+    .filter(b => !seen.includes(b[0]) && seen.push(b[0]))
+    .map(b => `<span><i style="background:${COLOR[b[0]] || "#39424f"}"></i>${esc(b[0])}</span>`).join("");
+}
+
+function renderTargets() {
+  document.getElementById("targets").innerHTML = TARGETS.map(t => `
+    <div class="target">
+      <div class="r">TARGET ${t[0]}</div>
+      <div class="n">${esc(t[1])}</div>
+      <div class="b">${esc(t[2])}</div>
+      <div class="b" style="margin-top:6px">${esc(t[3])}</div>
+      <div class="s">est. ${esc(t[4])}/frame</div>
+    </div>`).join("");
+}
+
+function apply(m) {
+  mode = m;
+  const d = DATA[m];
+  document.getElementById("btn-editor").setAttribute("aria-pressed", m === "editor");
+  document.getElementById("btn-game").setAttribute("aria-pressed", m === "game");
+  document.getElementById("s-frame").innerHTML = `${d.frame}<span class="u">ms</span>`;
+  document.getElementById("s-total").innerHTML = `${d.total}<span class="u">s</span>`;
+  document.getElementById("s-shadow").innerHTML = `${d.shadow}<span class="u">µs</span>`;
+  document.getElementById("p-ui").textContent = d.ui;
+  document.getElementById("p-sim").textContent = d.sim;
+  document.getElementById("p-tr").textContent = d.transforms;
+  document.getElementById("p-sh").textContent = d.shadow;
+  document.getElementById("p-part").textContent = d.part;
+  document.getElementById("p-batch").textContent = d.batch;
+  document.getElementById("p-share").textContent = d.share;
+  renderTop(d);
+  renderBudget(d);
+}
+
+document.getElementById("btn-editor").addEventListener("click", () => apply("editor"));
+document.getElementById("btn-game").addEventListener("click", () => apply("game"));
+renderTargets();
+apply(mode);
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 #include "AgentServer.h"
 
 #include "engine/Engine.h"
+#include "engine/window/Window.h"
 #include "WorldHasher.h"
 #include "engine/ecs/GameWorld.h"
 #include "ComponentRegistry.h"
@@ -54,6 +55,10 @@ extern "C"
 
 namespace longmarch
 {
+#if !defined(_WIN32)
+	extern "C" void _mcleanup(void);
+#endif
+
 	namespace
 	{
 		int g_luaSteps = 0;
@@ -2658,6 +2663,8 @@ namespace longmarch
 			m_captureRestorePaused = Engine::GetPaused();
 			m_thumbnailRestore = true;
 			ImGuiDriver::SetSkipRender(true);
+			FramerateController::GetInstance()->SetFrameLimiterEnabled(false);
+			Window::SetSkipPresent(true);
 			Engine::SetFrameTimeOverride(0.0);
 			Engine::SetPaused(false);
 
@@ -2708,6 +2715,8 @@ namespace longmarch
 			m_readPending = true;
 			m_readId = id;
 			m_readRestorePaused = Engine::GetPaused();
+			FramerateController::GetInstance()->SetFrameLimiterEnabled(false);
+			Window::SetSkipPresent(true);
 			Engine::SetFrameTimeOverride(0.0);
 			Engine::SetPaused(false);
 			return;
@@ -2734,6 +2743,8 @@ namespace longmarch
 			m_captureError.clear();
 			m_captureId = id;
 			m_captureRestorePaused = Engine::GetPaused();
+			FramerateController::GetInstance()->SetFrameLimiterEnabled(false);
+			Window::SetSkipPresent(true);
 			Engine::SetFrameTimeOverride(0.0);
 			Engine::SetPaused(false);
 			return; // replied from OnFrameEnd after the frame is presented
@@ -4020,6 +4031,8 @@ namespace longmarch
 			m_stepId = id;
 			m_stepParams = params;
 			m_pendingStepKey = key;
+			FramerateController::GetInstance()->SetFrameLimiterEnabled(false);
+			Window::SetSkipPresent(true);
 			Engine::SetFrameTimeOverride(m_stepDt);
 			Engine::SetPaused(false);
 			return; // replied from OnFrameEnd
@@ -4031,9 +4044,7 @@ namespace longmarch
 			WriteMutatingResult(id, Json::Value(true), method, params, "");
 			// Agent sessions exit without engine teardown: destructors can race
 			// async asset work and crash after the client already has its reply.
-			std::cout.flush();
-			std::fflush(nullptr);
-			std::_Exit(0);
+			ExitNow();
 		}
 
 		WriteError(id, "not_implemented", "Method is not implemented yet: " + method,
@@ -4107,6 +4118,8 @@ namespace longmarch
 				m_stepId = Json::Value(); // no per-step reply
 				m_stepParams = Json::Value();
 				m_pendingStepKey.clear();
+				FramerateController::GetInstance()->SetFrameLimiterEnabled(false);
+				Window::SetSkipPresent(true);
 				Engine::SetFrameTimeOverride(dt);
 				Engine::SetPaused(false);
 				return; // resume in OnFrameEnd
@@ -4426,6 +4439,8 @@ namespace longmarch
 				           "Keep the region inside the window size.");
 			}
 			m_readId = Json::Value();
+			FramerateController::GetInstance()->SetFrameLimiterEnabled(true);
+			Window::SetSkipPresent(false);
 			if (m_readRestorePaused) Engine::SetPaused(true);
 		}
 
@@ -4467,6 +4482,8 @@ namespace longmarch
 			}
 			m_captureId = Json::Value();
 			m_captureHasImage = false;
+			FramerateController::GetInstance()->SetFrameLimiterEnabled(true);
+			Window::SetSkipPresent(false);
 			if (m_captureRestorePaused) Engine::SetPaused(true);
 		}
 
@@ -4483,6 +4500,8 @@ namespace longmarch
 		{
 			m_stepActive = false;
 			Engine::SetPaused(true);
+			FramerateController::GetInstance()->SetFrameLimiterEnabled(true);
+			Window::SetSkipPresent(false);
 			InputManager::GetInstance()->ClearInjectedTriggers();
 			if (m_replayActive)
 			{
@@ -4616,12 +4635,20 @@ namespace longmarch
 		}
 	}
 
+	void AgentServer::ExitNow()
+	{
+		std::cout.flush();
+		std::fflush(nullptr);
+#if !defined(_WIN32)
+		if (s_profileExit) _mcleanup();
+#endif
+		std::_Exit(0);
+	}
+
 	void AgentServer::RequestQuit()
 	{
 		ENGINE_DEBUG("agent: quit requested after {0} requests", m_completed);
-		std::cout.flush();
-		std::fflush(nullptr);
-		std::_Exit(0);
+		ExitNow();
 	}
 
 	void AgentServer::WriteMutatingResult(const Json::Value& id, const Json::Value& result,

@@ -39,6 +39,11 @@ namespace longmarch
     void FramerateController::FrameEnd()
     {
         m_tickEnd = m_timer.Mark<std::milli, double>();
+        if (!m_limitFramerate)
+        {
+            m_frameTimeSec = m_tickEnd * 1e-3;
+            return;
+        }
 
         // Doing all 3 stages of waiting would safe total CPU usage from 30% to less than 10% for on a 8 cores PC
         // 1. thread sleep has roughly +/- 1 millisecond accuracy
@@ -62,7 +67,15 @@ namespace longmarch
             }
         }
 
-        // 2. thread yield has roughly +/- 30 microsecond accuracy, it could work as a more accurate sleep function at fine grain.
+        // 2. Sleep for the bulk of the remaining frame, then yield/busy-wait for
+        // the last fraction of a millisecond. A pure yield/busy loop burns a core
+        // for the whole frame budget (measured as FrameEnd at ~9.5% self time).
+        const double remaining = m_targetFrameTimeMilli - m_tickEnd;
+        if (std::isfinite(remaining) && remaining > 0.3)
+        {
+            std::this_thread::sleep_for(std::chrono::duration<double, std::milli>(remaining - 0.3));
+            m_tickEnd = m_timer.Mark<std::milli, double>();
+        }
         while (m_tickEnd < m_targetFrameTimeMilli * .995)
         {
             std::this_thread::yield();

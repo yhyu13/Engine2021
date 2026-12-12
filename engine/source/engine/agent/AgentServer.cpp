@@ -2622,6 +2622,7 @@ namespace longmarch
 			result["entities"] = Json::Value::UInt64(
 				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->CanonicalEntityView().size() : 0);
 			result["allocated_bytes"] = Json::Value::UInt64(MemoryManager::GetCurrentManagedMemory());
+			result["peak_allocated_bytes"] = Json::Value::UInt64(MemoryManager::GetPeakManagedMemory());
 			result["world_updates"] = Json::Value::UInt64(
 				GameWorld::GetCurrent() ? GameWorld::GetCurrent()->GetUpdateCount() : 0);
 			result["draw_calls"] = Json::Value::UInt64(RendererAPI::s_drawCalls.load());

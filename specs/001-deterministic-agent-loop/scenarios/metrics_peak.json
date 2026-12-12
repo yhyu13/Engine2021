@@ -1,0 +1,9 @@
+{
+  "name": "metrics_peak",
+  "steps": [
+    {"tool": "metrics.snapshot", "save": "m0"},
+    {"tool": "memory.check", "params": {"frames": 10}},
+    {"tool": "metrics.snapshot", "expect": {"path": "peak_allocated_bytes", "op": "gt", "value": 0}},
+    {"tool": "metrics.snapshot", "expect": {"path": "peak_allocated_bytes", "op": "ge", "ref": "m0.peak_allocated_bytes"}}
+  ]
+}

@@ -29,8 +29,21 @@ namespace longmarch
     public:
         NONINSTANTIABLE(MemoryManager);
 
+        inline static CACHE_ALIGN std::atomic_size_t s_PeakAllocatedSize = {0u};
+        inline static void UpdatePeak()
+        {
+            std::size_t peak = s_PeakAllocatedSize.load();
+            const std::size_t current = s_AllocatedSize.load();
+            while (current > peak && !s_PeakAllocatedSize.compare_exchange_weak(peak, current)) {}
+        }
+
         static void Init();
         static void Shutdown();
+
+        inline static size_t GetPeakManagedMemory() noexcept
+        {
+            return s_PeakAllocatedSize;
+        }
 
         inline static size_t GetCurrentManagedMemory() noexcept
         {
@@ -71,6 +84,7 @@ namespace longmarch
         [[nodiscard]] inline static T* New(Arguments&&... args) noexcept
         {
             s_AllocatedSize += sizeof(T);
+            UpdatePeak();
             //DEBUG_PRINT("New : " + Str(typeid(T).name()) + " " + Str(sizeof(T)) + " " + Str(s_AllocatedSize));
 #if CUSTOM_ALLOCATOR == 1
             return new(Allocate(sizeof(T))) T(std::forward<Arguments>(args)...);
@@ -127,6 +141,7 @@ namespace longmarch
     private:
         inline static CACHE_ALIGN std::atomic_size_t s_AllocatedSize = {0u};
 
+
         inline static size_t s_pBlockSizeLookup[kMaxBlockSize + 1] = {0};
         inline static Allocator s_pAllocators[kNumBlockSizes];
         inline static std::once_flag s_flag_init;
@@ -163,6 +178,7 @@ namespace longmarch
             [[likely]]
             {
                 MemoryManager::s_AllocatedSize += n * sizeof(T);
+                MemoryManager::UpdatePeak();
                 //DEBUG_PRINT("Allocate vector : " + Str(typeid(T).name()) + " " + Str(n) + " " + Str(sizeof(T)) + " " + Str(n * sizeof(T)) + " " + Str(MemoryManager::s_AllocatedSize));
                 return p;
             }

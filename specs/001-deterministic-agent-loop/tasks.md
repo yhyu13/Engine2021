@@ -417,6 +417,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   Assimp; import-asset.py prints JSON and exits non-zero on failure. Done:
   MaleHuman.obj reports 1 mesh/2 materials; tooling test covers success/failure.
 
+- [x] **T-109** Peak allocator telemetry (AF-088 partial): MemoryManager
+  tracks a peak managed-memory high-water mark and metrics exposes
+  peak_allocated_bytes. Done: metrics_peak scenario checks it is positive and
+  monotonic across a memory check.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

@@ -112,7 +112,7 @@ and `line` where the engine can supply them).
 | `asset.stat` | read | `path` | exists, size, extension, FNV hash |
 | `asset.list` | read | `dir`, `recursive?`, `limit?` | files with sizes |
 | `errors.list` | read | – | stable codes, descriptions, hints, doc anchors |
-| `metrics.snapshot` | read | – | `fps`, `frame_ms`, `entities`, `allocated_bytes`, `draw_calls`, `instance_draws`, `world_updates`, `gpu_frame_ms`, `gpu_timer_ready` |
+| `metrics.snapshot` | read | – | `fps`, `frame_ms`, `entities`, `allocated_bytes`, `peak_allocated_bytes`, `draw_calls`, `instance_draws`, `world_updates`, `gpu_frame_ms`, `gpu_timer_ready` |
 | `journal.export` | mutate | `path` (.json) | `path`, `entries`, `world_hash` |
 | `journal.replay` | mutate | `path` | `replayed`, `skipped`, `hash` |
 | `journal.query` | read | `since` (seq), `limit?` | `entries[]` (with `time`, `owner`), `next_cursor` |

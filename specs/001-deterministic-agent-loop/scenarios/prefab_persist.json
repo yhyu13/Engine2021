@@ -1,0 +1,15 @@
+{
+  "name": "prefab_persist",
+  "steps": [
+    {"tool": "entity.instantiate", "params": {"prefab": "cube", "name": "cube_inst", "position": [1, 2, 3]},
+     "save": "inst", "expect": {"path": "prefab", "op": "eq", "value": "cube"}},
+    {"tool": "scene.patch", "params": {"ops": [{"entity": 58, "component": "IDNameCom", "field": "name", "value": "cube_renamed"}]},
+     "expect": {"path": "applied", "op": "eq", "value": 1}},
+    {"tool": "scene.save", "params": {"path": "captures/prefab_world.json"}},
+    {"tool": "session.grant", "params": {"tier": "destructive"}},
+    {"tool": "scene.load", "params": {"path": "captures/prefab_world.json"},
+     "expect": {"path": "missing_prefabs", "op": "eq", "value": 0}},
+    {"tool": "entity.find_name", "params": {"name": "cube_renamed"}, "save": "found",
+     "expect": {"path": "name", "op": "eq", "value": "cube_renamed"}}
+  ]
+}

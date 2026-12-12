@@ -447,6 +447,10 @@ namespace longmarch
 		                  R"({"type":"object","required":["component"],"properties":{"component":{"type":"string"},"limit":{"type":"integer","maximum":500}}})"));
 		tools.append(tool("scene.query", "Sphere or ray query over entity AABBs", "read",
 		                  R"({"type":"object","properties":{"center":{"type":"array"},"radius":{"type":"number"},"origin":{"type":"array"},"direction":{"type":"array"},"max_distance":{"type":"number"},"limit":{"type":"integer","maximum":200}}})"));
+		tools.append(tool("entity.find_name", "Find an entity by its IDNameCom name", "read",
+		                  R"({"type":"object","required":["name"],"properties":{"name":{"type":"string"}}})"));
+		tools.append(tool("entity.unpack", "Detach an instantiated entity from its prefab (already independent)", "mutate",
+		                  R"({"type":"object","required":["entity"],"properties":{"entity":{"type":"integer"}}})"));
 		tools.append(tool("entity.reparent", "Reparent an entity, preserving world transform", "mutate",
 		                  R"({"type":"object","required":["entity","parent"],"properties":{"entity":{"type":"integer"},"parent":{"type":"integer"}}})"));
 		tools.append(tool("entity.info", "Entity name, parent, children and position", "read",
@@ -1311,7 +1315,9 @@ namespace longmarch
 		{
 			GameWorld* world = GameWorld::GetCurrent();
 			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
-			const std::string prefab = params.get("name", "").asString();
+			const std::string prefab = params.get("prefab", params.get("name", "")).asString();
+			const std::string instanceName = params.isMember("prefab")
+				? params.get("name", "").asString() : prefab;
 			if (!world || prefab.empty())
 			{
 				WriteError(id, "invalid_params", "name is required and a world must be loaded",
@@ -1349,10 +1355,14 @@ namespace longmarch
 			auto decorator = world->GenerateEntity3DNoCollision(type, true, addToRoot);
 			Scene3DManager::GetInstance()->LoadSceneNodeToEntity(decorator, usedPrefab);
 			const Entity e = decorator.GetEntity();
-			const std::string name = params.get("name", "").asString();
+			if (!instanceName.empty())
+			{
+				if (auto n = world->GetComponent<IDNameCom>(e); n.Valid()) n->SetName(instanceName);
+			}
 			Json::Value result;
 			result["entity"] = Json::Value::UInt(e.m_id);
 			result["prefab"] = usedPrefab;
+			result["name"] = instanceName;
 			result["placeholder"] = placeholder;
 			if (params["position"].isArray())
 			{
@@ -1814,6 +1824,57 @@ namespace longmarch
 			result["count"] = Json::Value::UInt64(hits.size());
 			result["results"] = results;
 			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "entity.find_name")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string name = params.get("name", "").asString();
+			if (!world || name.empty())
+			{
+				WriteError(id, "invalid_params", "name is required and a world must be loaded", "Send {\"name\":\"Floor\"}.");
+				return;
+			}
+			Entity found;
+			for (const auto& e : world->CanonicalEntityView())
+			{
+				if (auto n = world->GetComponent<IDNameCom>(e); n.Valid() && n->GetName() == name)
+				{ found = e; break; }
+			}
+			if (!found.Valid())
+			{
+				WriteError(id, "unknown_entity", "no entity named '" + name + "'", "Use scene.snapshot to list names.");
+				return;
+			}
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(found.m_id);
+			result["name"] = name;
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "entity.unpack")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Entity e = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+			auto scene = (world && e.Valid() && world->HasEntity(e)) ? world->GetComponent<Scene3DCom>(e) : ComponentDecorator<Scene3DCom>();
+			auto data = scene.Valid() ? scene->GetSceneData(false) : nullptr;
+			if (!data)
+			{
+				WriteError(id, "invalid_patch", "entity has no scene node", "Pick an instantiated prefab entity.");
+				return;
+			}
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(e.m_id);
+			result["prefab"] = data->Name();
+			result["unpacked"] = true;
+			result["note"] = "instances are independent copies; no live prefab link exists";
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
 			AfterCompleted();
 			return;
 		}

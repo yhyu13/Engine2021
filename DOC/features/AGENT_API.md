@@ -66,7 +66,7 @@ and `line` where the engine can supply them).
 | `input.key` | mutate | `key`, `action` (tap/press/release) | `key`, `action` |
 | `input.state` | read | `key` | `pressed`, `triggered` |
 | `input.mouse` | mutate | `x`, `y` | `x`, `y` |
-| `entity.instantiate` | mutate | `name`, `placeholder?`, `position?`, `type?`, `add_to_root?` | `entity`, `prefab`, `placeholder`, `position?` |
+| `entity.instantiate` | mutate | `prefab`, `name?`, `placeholder?`, `position?`, `type?`, `add_to_root?` | `entity`, `prefab`, `placeholder`, `position?` |
 | `entity.batch` | mutate | `ops[]` (`spawn`/`delete`) | per-item `ok`, `result`/`error`, `applied`, `failed` |
 | `overlay.text` | mutate | `text`, `x`, `y`, `scale?`, `color?`, `frames?` | position, frames |
 | `overlay.entity` | mutate | `entity`, `text`, `offset?`, `scale?`, `color?`, `frames?` | projected position, frames |
@@ -79,6 +79,8 @@ and `line` where the engine can supply them).
 | `scene.count` | read | `component` | `count`, `indexed`, `query_ms` |
 | `scene.find` | read | `component`, `limit?` | `entities[]`, `indexed`, `query_ms` |
 | `scene.query` | read | `center`+`radius` or `origin`+`direction`, `max_distance?`, `limit?` | sorted hits, `count` |
+| `entity.find_name` | read | `name` | `entity`, `name` |
+| `entity.unpack` | mutate | `entity` | `prefab`, `unpacked` |
 | `entity.reparent` | mutate | `entity`, `parent` | `entity`, `parent` |
 | `entity.info` | read | `entity` | name, parent, children, position |
 | `entity.spawn` | mutate | `name?`, `kind?` (empty/3d), `type?`, `position?`, `add_to_root?` | `entity`, `kind`, `name`, `position?` |

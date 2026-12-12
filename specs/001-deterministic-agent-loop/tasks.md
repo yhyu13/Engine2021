@@ -422,6 +422,13 @@ Each task ends with a runnable check; "Done" means the check passed.
   peak_allocated_bytes. Done: metrics_peak scenario checks it is positive and
   monotonic across a memory check.
 
+- [x] **T-110** Prefab persistence (AF-024): instantiate takes prefab+name;
+  entity.find_name locates instances; name/position overrides survive
+  scene.save/load; entity.unpack confirms independent copies. Done:
+  prefab_persist scenario + test-prefab-persist.py pass.
+- [x] **T-111** Issue-to-branch closure (AF-098): task-branch validates task ids
+  and creates branches; pr-body links the task and test commands. No tracker API.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

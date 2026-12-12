@@ -1324,6 +1324,59 @@ namespace longmarch
 			}
 			const Json::Value graph = params["graph"];
 			std::size_t applied = 0;
+			if (graph["nodes"].isArray())
+			{
+				struct Param { std::string name; Json::Value value; };
+				std::vector<Param> paramsToApply;
+				for (const auto& node : graph["nodes"])
+				{
+					const int nodeId = node.get("id", -1).asInt();
+					const std::string param = node.get("param", "").asString();
+					const Json::Value value = node["value"];
+					const bool validParam = param == "kd" || param == "alpha" || param == "metallic"
+					                     || param == "roughness" || param == "emissive";
+					const bool validValue = (param == "kd" && value.isArray() && value.size() == 3)
+					                     || ((param == "alpha" || param == "metallic" || param == "roughness") && value.isNumeric())
+					                     || (param == "emissive" && value.isBool());
+					if (nodeId < 0 || !validParam || !validValue)
+					{
+						WriteError(id, "invalid_params",
+						           "node " + std::to_string(nodeId) + " port '" + param + "' is invalid",
+						           "Use params kd[3], alpha/metallic/roughness(number), emissive(bool).");
+						return;
+					}
+					paramsToApply.push_back({param, value});
+				}
+				if (graph["edges"].isArray())
+				{
+					for (const auto& edge : graph["edges"])
+					{
+						const int from = edge.get("from", -1).asInt();
+						const int to = edge.get("to", -1).asInt();
+						if (from < 0 || to < 0 || from >= static_cast<int>(paramsToApply.size())
+						    || to >= static_cast<int>(paramsToApply.size()))
+						{
+							WriteError(id, "invalid_params",
+							           "edge references a missing node (" + std::to_string(from)
+							           + " -> " + std::to_string(to) + ")",
+							           "Edges must connect existing node indices.");
+							return;
+						}
+					}
+				}
+				data->ModifyAllMaterial([&](Material* m)
+				{
+					for (const auto& p : paramsToApply)
+					{
+						if (p.name == "kd") m->Kd = Vec3f(p.value[0].asFloat(), p.value[1].asFloat(), p.value[2].asFloat());
+						else if (p.name == "alpha") m->alpha = p.value.asFloat();
+						else if (p.name == "metallic") m->metallic = p.value.asFloat();
+						else if (p.name == "roughness") m->roughness = p.value.asFloat();
+						else if (p.name == "emissive") m->emissive = p.value.asBool();
+					}
+				});
+				applied = paramsToApply.size();
+			}
 			const bool hasKd = graph["kd"].isArray() && graph["kd"].size() == 3;
 			const bool hasAlpha = graph["alpha"].isNumeric();
 			const bool hasMetallic = graph["metallic"].isNumeric();
@@ -1775,6 +1828,12 @@ namespace longmarch
 			}
 			result["valid"] = issues.empty();
 			result["issues"] = issues;
+			if (params.get("strict", false).asBool() && !issues.empty())
+			{
+				ENGINE_EXCEPT(L"Bounds check failed for entity "
+				              + std::to_wstring(e.m_id)
+				              + L": invalid transform/AABB bounds");
+			}
 			WriteResponse(id, result);
 			AfterCompleted();
 			return;

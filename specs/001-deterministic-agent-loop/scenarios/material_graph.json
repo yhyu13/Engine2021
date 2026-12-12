@@ -1,0 +1,23 @@
+{
+  "name": "material_graph",
+  "steps": [
+    {"tool": "material.graph",
+     "params": {"entity": 5, "graph": {"nodes": [{"id": 0, "param": "kd", "value": [0, 1, 0]},
+                                                    {"id": 1, "param": "metallic", "value": 0.2}]}},
+     "expect": {"path": "applied", "op": "eq", "value": 2}},
+    {"tool": "material.get", "params": {"entity": 5},
+     "expect": {"path": "materials.0.kd.1", "op": "eq", "value": 1}},
+    {"tool": "material.get", "params": {"entity": 5},
+     "expect": {"path": "materials.0.metallic", "op": "ge", "value": 0.19}},
+    {"tool": "material.graph",
+     "params": {"entity": 5, "graph": {"nodes": [{"id": 7, "param": "nope", "value": 1}]}},
+     "expect_error": "invalid_params"},
+    {"tool": "material.graph",
+     "params": {"entity": 5, "graph": {"nodes": [{"id": 0, "param": "metallic", "value": 0.5}],
+                                       "edges": [{"from": 0, "to": 9, "port": "out"}]}},
+     "expect_error": "invalid_params"},
+    {"tool": "material.graph",
+     "params": {"entity": 5, "graph": {"nodes": [{"id": 0, "param": "kd", "value": [0.65, 0.65, 0.65]},
+                                                    {"id": 1, "param": "metallic", "value": 0.5}]}}}
+  ]
+}

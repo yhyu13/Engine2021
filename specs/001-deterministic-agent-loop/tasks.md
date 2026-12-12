@@ -455,6 +455,13 @@ Each task ends with a runnable check; "Done" means the check passed.
   registry and counts tool names referenced by scenarios/tests. Missing tools
   were exercised; coverage is 99/99 (100%). Done: gate requires >=90%.
 
+- [x] **T-118** Material node graph (AF-041): material.graph accepts nodes with
+  id/param/value and edges; invalid nodes/edges report node and port. Done:
+  material_graph scenario applies kd/metallic and rejects bad nodes/edges.
+- [x] **T-119** Strict bounds (AF-089): scene.bounds {strict:true} raises an
+  engine exception on invalid bounds, delivered as engine.error. Done:
+  test-bounds-strict.sh.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

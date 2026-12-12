@@ -76,7 +76,7 @@ and `line` where the engine can supply them).
 | `overlay.clear` | mutate | – | `true` |
 | `debug.lines` | mutate | `lines[]` (`from`,`to`,`color`), `frames?` | `lines`, `frames` |
 | `debug.clear` | mutate | – | `true` |
-| `scene.bounds` | read | `entity` | position, AABB min/max/radius, `valid`, `issues[]` |
+| `scene.bounds` | read | `entity`, `strict?` | position, AABB min/max/radius, `valid`, `issues[]`; strict raises `engine.error` |
 | `scene.check_refs` | read | – | `ok`, `checked`, `issues[]` (parent/child missing, duplicates) |
 | `debug.orphan` | destructive | `entity` | `orphaned` (test helper that leaves a dangling child ref) |
 | `scene.count` | read | `component` | `count`, `indexed`, `query_ms` |
@@ -171,7 +171,9 @@ and `line` where the engine can supply them).
   into line/message entries.
 - `render.validate` checks mutually exclusive AA modes, wireframe+TAA, and
   shadows without lights; it validates configuration, not a pass graph.
-- `material.graph` supports several flat parameters but no node graph.
+- `material.graph` accepts a node list (`id`, `param`, `value`) with validated
+  edges; invalid nodes/edges report the node id and port. It compiles to material
+  parameters, not shader source.
 - `material.color` sets Material::Kd on every material of an entity's scene
   node; the change is visible on the next rendered frame.
 - `capture.gpu` reports `capture_unsupported` unless the process is launched
@@ -181,6 +183,8 @@ and `line` where the engine can supply them).
   camera. Face culling is disabled for the text draw.
 - `debug.lines` draws screen-space lines (pixel coordinates) before the window
   swap for N frames; ideal for picking/region annotations.
+- `scene.bounds {strict:true}` raises an engine exception on invalid bounds,
+  surfacing as an actionable `engine.error`.
 - `scene.bounds` reports finite/zero-scale and AABB consistency; invalid bounds
   are returned as issues, not a debug trap.
 - `scene.check_refs` validates parent/child references; `scene.load` now purges

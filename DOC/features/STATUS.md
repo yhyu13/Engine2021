@@ -45,7 +45,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-038 | Asset validation | Done |
 | AF-039 | Procedural textures | Done |
 | AF-040 | Procedural meshes | Done |
-| AF-041 | Material graph JSON | Partial |
+| AF-041 | Material graph JSON | Done |
 | AF-042 | Shader include validation | Done |
 | AF-043 | Asset thumbnails | Done |
 | AF-044 | Asset diff | Done |
@@ -93,7 +93,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-086 | Fixed timestep | Done |
 | AF-087 | Deterministic scheduling | Done |
 | AF-088 | Allocator telemetry | Done |
-| AF-089 | Debug bounds checks | Partial |
+| AF-089 | Debug bounds checks | Done |
 | AF-090 | Lua sandbox | Done |
 | AF-091 | Resource limits | Done |
 | AF-092 | Watchdog | Done |
@@ -106,7 +106,7 @@ implementation. Evidence lives in `specs/001-deterministic-agent-loop/`,
 | AF-099 | Convention checker | Done |
 | AF-100 | Actionable errors | Done |
 
-Summary: <u>91 done</u>, <u>9 partial</u>, <u>0 todo</u>.
+Summary: <u>93 done</u>, <u>7 partial</u>, <u>0 todo</u>.
 
 ## Evidence map
 

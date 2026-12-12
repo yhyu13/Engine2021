@@ -462,6 +462,10 @@ Each task ends with a runnable check; "Done" means the check passed.
   engine exception on invalid bounds, delivered as engine.error. Done:
   test-bounds-strict.sh.
 
+- [x] **T-120** Render graph validator (AF-058): validate-render-graph.py checks
+  missing producers, duplicate writers and cycles, naming pass and resource.
+  Done: tooling test covers a valid chain and an invalid graph.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

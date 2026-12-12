@@ -51,6 +51,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Conventions: `./scripts/convention-check.sh` (docs, script hygiene, counts).
 - Assets: `./scripts/asset-diff.py <a> <b> [--fail-on-diff]`.
 - Config: `./scripts/validate-config.py engine-config.json`.
+- Render graph: `./scripts/validate-render-graph.py graph.json`.
 - Asset DB: `./scripts/asset-db.py build <dir> | list | find <guid>`.
 - Asset cache: `./scripts/asset-cache.py <dir> [--verify]`.
 - Procedural texture: `./scripts/proc-texture.py out.png --size 256 --seed 1`.

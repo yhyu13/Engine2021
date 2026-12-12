@@ -116,6 +116,19 @@ L1=$(sha256sum "$TMP/l1.obj" | cut -d' ' -f1); L2=$(sha256sum "$TMP/l2.obj" | cu
 echo "PASS: L-system mesh determinism"
 echo "PASS: procedural mesh determinism and normals"
 
+# --- render graph ----------------------------------------------------------
+cat >"$TMP/rg_ok.json" <<'JSON'
+{"passes":[{"name":"shadow","reads":[],"writes":["shadowMap"]},{"name":"shading","reads":["shadowMap"],"writes":["color"]}]}
+JSON
+"$ROOT/scripts/validate-render-graph.py" "$TMP/rg_ok.json" >/dev/null || { echo "FAIL: valid render graph rejected"; exit 1; }
+cat >"$TMP/rg_bad.json" <<'JSON'
+{"passes":[{"name":"shading","reads":["shadowMap"],"writes":["color"]},{"name":"post","reads":["color"],"writes":["color"]}]}
+JSON
+if "$ROOT/scripts/validate-render-graph.py" "$TMP/rg_bad.json" >/dev/null 2>&1; then
+  echo "FAIL: invalid render graph accepted"; exit 1
+fi
+echo "PASS: render graph validation"
+
 # --- asset database -------------------------------------------------------
 mkdir -p "$TMP/db"
 printf 'mtllib mat.mtl\nv 0 0 0\n' >"$TMP/db/model.obj"

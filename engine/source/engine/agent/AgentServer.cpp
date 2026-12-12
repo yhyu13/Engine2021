@@ -3785,7 +3785,9 @@ namespace longmarch
 		glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(m_debugLines.size() * 2));
 		glEnable(GL_DEPTH_TEST);
 		glBindVertexArray(0);
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
 		glUseProgram(0);
+		while (glGetError() != GL_NO_ERROR) {}
 	}
 
 	void AgentServer::OnPreSwap()

@@ -212,7 +212,7 @@ namespace longmarch
                 {
                     // resolve each contact in the list
                     ResolveCollision(elem, dt, m_enableFriction);
-                    m_contactPairs.emplace(elem);
+                    m_contactPairs.push_back(elem);
                 }
             }
         }
@@ -231,7 +231,7 @@ namespace longmarch
                 {
                     // resolve each contact in the list
                     ResolveCollision(elem, dt, m_enableFriction);
-                    m_contactPairs.emplace(elem);
+                    m_contactPairs.push_back(elem);
                 }
             }
         }

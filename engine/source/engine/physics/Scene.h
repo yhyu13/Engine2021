@@ -39,7 +39,7 @@ namespace longmarch
 
     private:
         LongMarch_Vector<std::shared_ptr<RigidBody>> m_rbList;
-        LongMarch_UnorderedSet<Manifold> m_contactPairs;
+        LongMarch_Vector<Manifold> m_contactPairs;
         //DynamicAABBTree m_aabbTree;
 
         GameWorld* m_parentWorld{ nullptr };

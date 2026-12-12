@@ -22,6 +22,8 @@
 #include "engine/ecs/components/LightCom.h"
 #include "engine/scene-graph/Scene3DManager.h"
 #include "engine/ecs/components/3d/Body3DCom.h"
+#include "engine/physics/dynamics/RigidBody.h"
+#include "engine/ecs/components/3d/Body3DCom.h"
 #include "engine/physics/AABB.h"
 #include <glad/glad.h>
 #include <imgui/imgui.h>
@@ -236,8 +238,25 @@ namespace longmarch
 			const std::string name = params.get("name", "").asString();
 			auto decorator = (kind == "3d")
 				? world->GenerateEntity3DNoCollision(type, true, addToRoot)
-				: world->GenerateEntity(type, true, addToRoot);
+				: ((kind == "physics")
+					? world->GenerateEntity3D(type, true, addToRoot)
+					: world->GenerateEntity(type, true, addToRoot));
 			const Entity e = decorator.GetEntity();
+			if (kind == "physics")
+			{
+				const std::string prefab = params.get("prefab", "sphere").asString();
+				auto resources = ResourceManager<Scene3DNode>::GetInstance();
+				if (resources->Has(prefab))
+				{
+					Scene3DManager::GetInstance()->LoadSceneNodeToEntity(decorator, prefab);
+				}
+				if (auto body = world->GetComponent<Body3DCom>(e); body.Valid())
+				{
+					body->m_rigidBodyInfo.type = RBType::dynamicBody;
+					body->m_rigidBodyInfo.mass = params.get("mass", 1.0f).asFloat();
+					body->m_rigidBodyInfo.linearDamping = params.get("linear_damping", 0.0f).asFloat();
+				}
+			}
 			if (!name.empty())
 			{
 				if (auto n = world->GetComponent<IDNameCom>(e); n.Valid()) n->SetName(name);
@@ -245,11 +264,22 @@ namespace longmarch
 			out["entity"] = Json::Value::UInt(e.m_id);
 			out["kind"] = kind;
 			out["name"] = name;
-			if (kind == "3d" && params["position"].isArray())
+			if ((kind == "3d" || kind == "physics") && params["position"].isArray())
 			{
 				const auto pos = Vec3f(params["position"][0].asFloat(), params["position"][1].asFloat(),
 				                       params["position"][2].asFloat());
-				if (auto t = world->GetComponent<Transform3DCom>(e); t.Valid()) t->SetGlobalPos(pos);
+				if (auto t = world->GetComponent<Transform3DCom>(e); t.Valid())
+				{
+					t->SetGlobalPos(pos);
+					if (kind == "physics" && params["velocity"].isArray())
+					{
+						const Vec3f vel(params["velocity"][0].asFloat(), params["velocity"][1].asFloat(),
+						                params["velocity"][2].asFloat());
+						t->SetGlobalVel(vel);
+						Json::Value vj(Json::arrayValue); vj.append(vel.x); vj.append(vel.y); vj.append(vel.z);
+						out["velocity"] = vj;
+					}
+				}
 				Json::Value pj(Json::arrayValue); pj.append(pos.x); pj.append(pos.y); pj.append(pos.z);
 				out["position"] = pj;
 			}

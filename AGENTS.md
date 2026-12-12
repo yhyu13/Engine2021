@@ -63,6 +63,7 @@ cd samples/demo && ./run-linux.sh   # stage assets, launch Demo
 - Import/inspect: `./scripts/import-asset.py asset/scene/File.obj`.
 - History (engine): `history.capture|restore|list` tools reproduce the exact
   hash; `./scripts/history.py` is the file-based ring variant.
+- Dynamic physics: `./scripts/test-agent-physics-dynamic.sh`.
 - Strict bounds: `./scripts/test-bounds-strict.sh` (engine.error path).
 - Tool coverage: `./scripts/test-agent-coverage.sh` (requires >=90%).
 - CI matrix: `./scripts/ci-matrix.sh` (debug/release cells, JSON summary).

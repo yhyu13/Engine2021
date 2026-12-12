@@ -480,6 +480,11 @@ Each task ends with a runnable check; "Done" means the check passed.
   commented config) before agent mode enables graceful errors. GL remains the
   verified backend; AF-060/AF-078 stay partial (no Windows/Vulkan rows).
 
+- [x] **T-124** Dynamic physics determinism (AF-052): the contact-pair set was
+  replaced with a vector (phmap's Manifold set asserted on emplace), and
+  entity.spawn gained a `physics` kind with velocity/mass. Done:
+  test-physics-dynamic.py reproduces the moving-body hash across two processes.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

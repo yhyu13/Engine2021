@@ -1,0 +1,19 @@
+{
+  "name": "shader_material",
+  "steps": [
+    {"tool": "shader.compile",
+     "params": {"stage": "vertex", "source": "#version 450\nvoid main(){ gl_Position=vec4(0.0); }\n"},
+     "expect": {"path": "ok", "op": "eq", "value": true}},
+    {"tool": "shader.compile",
+     "params": {"stage": "fragment", "source": "#version 450\nvoid main(){ nope(); }\n"},
+     "expect": {"path": "ok", "op": "eq", "value": false}},
+    {"tool": "shader.compile",
+     "params": {"stage": "fragment", "source": "#version 450\nvoid main(){ nope(); }\n"},
+     "expect": {"path": "errors.#", "op": "gt", "value": 0}},
+    {"tool": "material.get", "params": {"entity": 5}, "expect": {"path": "materials.#", "op": "gt", "value": 0}},
+    {"tool": "material.graph", "params": {"entity": 5, "graph": {"metallic": 0.9, "roughness": 0.1}},
+     "expect": {"path": "applied", "op": "eq", "value": 2}},
+    {"tool": "material.get", "params": {"entity": 5}, "expect": {"path": "materials.0.metallic", "op": "ge", "value": 0.89}},
+    {"tool": "material.graph", "params": {"entity": 5, "graph": {"metallic": 0.5, "roughness": 0.5}}}
+  ]
+}

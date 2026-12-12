@@ -400,6 +400,10 @@ namespace longmarch
 		                  R"({"type":"object","required":["entity","value"],"properties":{"entity":{"type":"integer"},"value":{"type":"number","minimum":0,"maximum":100}}})"));
 		tools.append(tool("render.validate", "Check render feature combinations", "read",
 		                  R"({"type":"object","properties":{}})"));
+		tools.append(tool("shader.compile", "Compile GLSL and return structured diagnostics", "mutate",
+		                  R"({"type":"object","required":["stage","source"],"properties":{"stage":{"type":"string","enum":["vertex","fragment","compute"]},"source":{"type":"string"}}})"));
+		tools.append(tool("material.get", "Read material parameters of an entity", "read",
+		                  R"({"type":"object","required":["entity"],"properties":{"entity":{"type":"integer"}}})"));
 		tools.append(tool("material.graph", "Apply a JSON material parameter graph", "mutate",
 		                  R"({"type":"object","required":["entity","graph"],"properties":{"entity":{"type":"integer"},"graph":{"type":"object"}}})"));
 		tools.append(tool("material.color", "Set the diffuse color of an entity's materials", "mutate",
@@ -988,6 +992,111 @@ namespace longmarch
 			return;
 		}
 
+		if (method == "shader.compile")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string stage = params.get("stage", "").asString();
+			const std::string source = params.get("source", "").asString();
+			GLenum type = 0;
+			if (stage == "vertex") type = GL_VERTEX_SHADER;
+			else if (stage == "fragment") type = GL_FRAGMENT_SHADER;
+			else if (stage == "compute") type = GL_COMPUTE_SHADER;
+			if (type == 0 || source.empty())
+			{
+				WriteError(id, "invalid_params", "stage and source are required",
+				           "stage is vertex, fragment or compute.");
+				return;
+			}
+			GLuint shader = glCreateShader(type);
+			const char* src = source.c_str();
+			glShaderSource(shader, 1, &src, nullptr);
+			glCompileShader(shader);
+			GLint ok = 0;
+			glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+			GLint logLen = 0;
+			glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &logLen);
+			std::string log;
+			if (logLen > 1)
+			{
+				std::vector<char> buf(static_cast<std::size_t>(logLen));
+				glGetShaderInfoLog(shader, logLen, nullptr, buf.data());
+				log.assign(buf.data());
+			}
+			glDeleteShader(shader);
+			Json::Value errors(Json::arrayValue);
+			std::stringstream lines(log);
+			std::string line;
+			while (std::getline(lines, line))
+			{
+				// GLSL logs vary: "0:12(3): error ..." or "0(2) : error ..."
+				std::size_t lp = line.find('(');
+				std::size_t rp = lp == std::string::npos ? std::string::npos : line.find(')', lp);
+				std::size_t firstColon = line.find(':');
+				try
+				{
+					Json::Value err;
+					if (lp != std::string::npos && rp != std::string::npos)
+					{
+						err["line"] = std::stoi(line.substr(lp + 1, rp - lp - 1));
+						std::string message = line.substr(rp + 1);
+						const auto colon = message.find(':');
+						if (colon != std::string::npos) message = message.substr(colon + 1);
+						err["message"] = message;
+						errors.append(err);
+					}
+					else if (firstColon != std::string::npos)
+					{
+						const auto second = line.find(':', firstColon + 1);
+						if (second == std::string::npos) continue;
+						err["line"] = std::stoi(line.substr(firstColon + 1, second - firstColon - 1));
+						err["message"] = line.substr(second + 1);
+						errors.append(err);
+					}
+				}
+				catch (...) {}
+			}
+			Json::Value result;
+			result["ok"] = ok != 0;
+			result["stage"] = stage;
+			result["log"] = log;
+			result["errors"] = errors;
+			WriteMutatingResult(id, result, method, params, params.get("idempotency_key", "").asString());
+			AfterCompleted();
+			return;
+		}
+
+		if (method == "material.get")
+		{
+			GameWorld* world = GameWorld::GetCurrent();
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const Entity e = world ? world->GetEntityFromID(params.get("entity", 0).asUInt()) : Entity();
+			auto scene = (world && e.Valid() && world->HasEntity(e)) ? world->GetComponent<Scene3DCom>(e) : ComponentDecorator<Scene3DCom>();
+			auto data = scene.Valid() ? scene->GetSceneData(false) : nullptr;
+			if (!data)
+			{
+				WriteError(id, "invalid_patch", "entity has no loaded scene node", "Pick a prefab entity.");
+				return;
+			}
+			Json::Value materials(Json::arrayValue);
+			data->ModifyAllMaterial([&](Material* m)
+			{
+				Json::Value v;
+				v["kd"] = Json::Value(Json::arrayValue);
+				v["kd"].append(m->Kd.x); v["kd"].append(m->Kd.y); v["kd"].append(m->Kd.z);
+				v["alpha"] = m->alpha;
+				v["metallic"] = m->metallic;
+				v["roughness"] = m->roughness;
+				v["emissive"] = m->emissive;
+				materials.append(v);
+			});
+			Json::Value result;
+			result["entity"] = Json::Value::UInt(e.m_id);
+			result["materials"] = materials;
+			WriteResponse(id, result);
+			AfterCompleted();
+			return;
+		}
+
 		if (method == "material.graph")
 		{
 			GameWorld* world = GameWorld::GetCurrent();
@@ -1009,16 +1118,33 @@ namespace longmarch
 			}
 			const Json::Value graph = params["graph"];
 			std::size_t applied = 0;
-			if (graph["kd"].isArray() && graph["kd"].size() == 3)
+			const bool hasKd = graph["kd"].isArray() && graph["kd"].size() == 3;
+			const bool hasAlpha = graph["alpha"].isNumeric();
+			const bool hasMetallic = graph["metallic"].isNumeric();
+			const bool hasRoughness = graph["roughness"].isNumeric();
+			const bool hasEmissive = graph["emissive"].isBool();
+			if (hasKd || hasAlpha || hasMetallic || hasRoughness || hasEmissive)
 			{
-				const Vec3f color(graph["kd"][0].asFloat(), graph["kd"][1].asFloat(), graph["kd"][2].asFloat());
-				data->ModifyAllMaterial([color](Material* m) { m->Kd = color; });
-				++applied;
+				Vec3f color(.65f);
+				if (hasKd) color = Vec3f(graph["kd"][0].asFloat(), graph["kd"][1].asFloat(), graph["kd"][2].asFloat());
+				const float alpha = hasAlpha ? graph["alpha"].asFloat() : 1.0f;
+				const float metallic = hasMetallic ? graph["metallic"].asFloat() : 0.5f;
+				const float roughness = hasRoughness ? graph["roughness"].asFloat() : 0.5f;
+				const bool emissive = hasEmissive && graph["emissive"].asBool();
+				data->ModifyAllMaterial([=](Material* m)
+				{
+					if (hasKd) m->Kd = color;
+					if (hasAlpha) m->alpha = alpha;
+					if (hasMetallic) m->metallic = metallic;
+					if (hasRoughness) m->roughness = roughness;
+					if (hasEmissive) m->emissive = emissive;
+				});
+				applied = static_cast<std::size_t>(hasKd) + hasAlpha + hasMetallic + hasRoughness + hasEmissive;
 			}
 			if (applied == 0)
 			{
 				WriteError(id, "invalid_params", "graph has no supported parameters",
-				           "Supported: kd [r,g,b].");
+				           "Supported: kd [r,g,b], alpha, metallic, roughness, emissive.");
 				return;
 			}
 			Json::Value result;

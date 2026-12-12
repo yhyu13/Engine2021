@@ -407,6 +407,12 @@ Each task ends with a runnable check; "Done" means the check passed.
   test-history.py deletes a subtree, restores 57 entities and a valid graph.
   Entity ids change, so hashes are not reproduced.
 
+- [x] **T-106** Shader diagnostics (AF-059): shader.compile compiles GLSL and
+  parses driver logs (both "0:12:" and "0(2):" formats) into line/message
+  entries. Done: shader_material scenario compiles valid/invalid stages.
+- [x] **T-107** Material parameters (AF-041 partial): material.get and
+  material.graph now cover kd/alpha/metallic/roughness/emissive.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

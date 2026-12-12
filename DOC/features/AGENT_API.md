@@ -57,7 +57,9 @@ and `line` where the engine can supply them).
 | `light.profile` | mutate | `name` (day/dusk/night) | `profile`, `intensity`, `lights` |
 | `light.intensity` | mutate | `entity`, `value` | `entity`, `intensity` |
 | `render.validate` | read | – | `ok`, `issues[]` (pass/resource/message) |
-| `material.graph` | mutate | `entity`, `graph` (`kd` supported) | `applied` |
+| `shader.compile` | mutate | `stage`, `source` | `ok`, `log`, `errors[]` (line/message) |
+| `material.get` | read | `entity` | per-material kd/alpha/metallic/roughness/emissive |
+| `material.graph` | mutate | `entity`, `graph` (`kd`, `alpha`, `metallic`, `roughness`, `emissive`) | `applied` |
 | `material.color` | mutate | `entity`, `color` [r,g,b] | `entity`, `color` |
 | `render.state` | read | – | feature flags |
 | `render.set` | mutate | `feature`, `enabled` | `feature`, `enabled` |
@@ -154,9 +156,11 @@ and `line` where the engine can supply them).
 - `light.profile` scales every LightCom attenuation.w (day 1.0, dusk 0.5,
   night 0.15); `light.intensity` sets one light. The change is visible on the
   next rendered frame.
+- `shader.compile` compiles GLSL in the live context and parses driver logs
+  into line/message entries.
 - `render.validate` checks mutually exclusive AA modes, wireframe+TAA, and
   shadows without lights; it validates configuration, not a pass graph.
-- `material.graph` currently supports a single node parameter, `kd` [r,g,b].
+- `material.graph` supports several flat parameters but no node graph.
 - `material.color` sets Material::Kd on every material of an entity's scene
   node; the change is visible on the next rendered frame.
 - `capture.gpu` reports `capture_unsupported` unless the process is launched

@@ -33,6 +33,9 @@ extern "C"
 }
 #include "engine/scene-graph/Scene3DNode.h"
 #include "engine/renderer/material/Material.h"
+#include <assimp/Importer.hpp>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
 #include <functional>
 
 #include <cmath>
@@ -537,6 +540,8 @@ namespace longmarch
 		tools.append(tool("time.step", "Advance exactly N frames", "mutate",
 		                  R"({"type":"object","required":["frames"],"properties":{"frames":{"type":"integer","minimum":1,"maximum":10000},"dt":{"type":"number","minimum":0.0001,"maximum":0.25}}})"));
 		tools.append(tool("frame.capture", "Capture the presented frame to PNG", "mutate",
+		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
+		tools.append(tool("asset.inspect", "Headlessly load a mesh file and report its contents", "read",
 		                  R"({"type":"object","required":["path"],"properties":{"path":{"type":"string"}}})"));
 		tools.append(tool("asset.thumbnail", "Capture a preview PNG and manifest for an entity", "mutate",
 		                  R"({"type":"object","required":["entity","path"],"properties":{"entity":{"type":"integer"},"path":{"type":"string"}}})"));
@@ -2129,6 +2134,49 @@ namespace longmarch
 			box["x1"] = cmp.x1; box["y1"] = cmp.y1;
 			result["bounding_box"] = box;
 			WriteResponse(id, result);
+			return;
+		}
+
+		if (method == "asset.inspect")
+		{
+			const Json::Value params = request.get("params", Json::Value(Json::objectValue));
+			const std::string path = params.get("path", "").asString();
+			std::string error;
+			if (!ValidateRelativePath(path, error))
+			{
+				WriteError(id, "path_not_allowed", error, "Use a relative asset path.");
+				return;
+			}
+			if (!fs::exists(fs::absolute(path)))
+			{
+				WriteError(id, "invalid_params", "file not found: " + path, "Check the path under the working directory.");
+				return;
+			}
+			Assimp::Importer importer;
+			const aiScene* scene = importer.ReadFile(fs::absolute(path).string(),
+				aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_ValidateDataStructure);
+			if (!scene)
+			{
+				WriteError(id, "import_failed", importer.GetErrorString(),
+				           "Check the file format and dependencies.");
+				return;
+			}
+			std::function<std::size_t(const aiNode*)> countNodes = [&](const aiNode* node) -> std::size_t
+			{
+				if (!node) return 0;
+				std::size_t n = 1;
+				for (unsigned i = 0; i < node->mNumChildren; ++i) n += countNodes(node->mChildren[i]);
+				return n;
+			};
+			Json::Value result;
+			result["ok"] = true;
+			result["path"] = fs::absolute(path).string();
+			result["meshes"] = Json::Value::UInt(scene->mNumMeshes);
+			result["materials"] = Json::Value::UInt(scene->mNumMaterials);
+			result["animations"] = Json::Value::UInt(scene->mNumAnimations);
+			result["nodes"] = Json::Value::UInt64(countNodes(scene->mRootNode));
+			WriteResponse(id, result);
+			AfterCompleted();
 			return;
 		}
 

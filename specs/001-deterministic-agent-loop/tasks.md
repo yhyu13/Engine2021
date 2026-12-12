@@ -413,6 +413,10 @@ Each task ends with a runnable check; "Done" means the check passed.
 - [x] **T-107** Material parameters (AF-041 partial): material.get and
   material.graph now cover kd/alpha/metallic/roughness/emissive.
 
+- [x] **T-108** Headless import CLI (AF-037): asset.inspect loads meshes via
+  Assimp; import-asset.py prints JSON and exits non-zero on failure. Done:
+  MaleHuman.obj reports 1 mesh/2 materials; tooling test covers success/failure.
+
 ## Dependencies summary
 
 T-001 → T-002 → {T-003, T-004} → T-005 → T-006

@@ -32,6 +32,7 @@ namespace longmarch
 				{"path_not_allowed", {"Use a relative .png path under the working directory.", "Path escapes the sandbox root"}},
 				{"log_unavailable", {"Run at least one frame so the log exists.", "Log file missing"}},
 				{"permission_denied", {"Ask the session owner for a higher tool tier.", "Tool tier not granted"}},
+				{"import_failed", {"Check the file format and dependencies.", "Asset import failed"}},
 				{"vetoed", {"Call hook.clear or let the hook return true.", "Frame-end hook vetoed the mutation"}},
 				{"lua_error", {"Sandbox exposes base/math/string/table with an instruction limit.", "Lua execution failed"}},
 				{"protocol_incompatible", {"Use a client that speaks protocol 0.1.", "Protocol major version mismatch"}},

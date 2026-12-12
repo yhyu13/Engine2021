@@ -1,0 +1,11 @@
+{
+  "name": "asset_inspect",
+  "steps": [
+    {"tool": "asset.inspect", "params": {"path": "asset/scene/MaleHuman.obj"},
+     "expect": {"path": "ok", "op": "eq", "value": true}},
+    {"tool": "asset.inspect", "params": {"path": "asset/scene/MaleHuman.obj"},
+     "expect": {"path": "meshes", "op": "gt", "value": 0}},
+    {"tool": "asset.inspect", "params": {"path": "asset/scene/nope.obj"}, "expect_error": "invalid_params"},
+    {"tool": "asset.inspect", "params": {"path": "../etc/passwd"}, "expect_error": "path_not_allowed"}
+  ]
+}

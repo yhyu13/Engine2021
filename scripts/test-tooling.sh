@@ -109,6 +109,18 @@ assert all(abs(math.sqrt(sum(v*v for v in n)) - 1.0) < 1e-3 for n in norms), "no
 PY
 echo "PASS: procedural mesh determinism and normals"
 
+# --- import CLI -----------------------------------------------------------
+"$ROOT/scripts/import-asset.py" asset/scene/MaleHuman.obj >"$TMP/import.json"
+python3 - "$TMP/import.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+assert r["ok"] is True and r["meshes"] > 0, r
+PY
+if "$ROOT/scripts/import-asset.py" asset/scene/missing.obj >/dev/null 2>&1; then
+  echo "FAIL: missing asset import succeeded"; exit 1
+fi
+echo "PASS: headless import CLI"
+
 # --- budget report ---------------------------------------------------------
 "$ROOT/scripts/budget-report.py" --json --no-load >"$TMP/budget.json"
 python3 - "$TMP/budget.json" <<'PY'

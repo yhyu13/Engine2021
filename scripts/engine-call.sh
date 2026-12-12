@@ -19,9 +19,22 @@ PY
 cd "$ROOT/samples/demo"
 ERR="$(mktemp)"; OUT="$(mktemp)"
 trap 'rm -f "$ERR" "$OUT"' EXIT
-if ! printf '%s\n' "$REQ" | timeout 150 ./run-linux.sh --agent --agent-exit-after 1 >"$OUT" 2>"$ERR"; then
+QUIT='{"jsonrpc":"2.0","id":2,"method":"engine.quit"}'
+if ! printf '%s\n' "$REQ" "$QUIT" | timeout 150 ./run-linux.sh --agent >"$OUT" 2>"$ERR"; then
   echo "engine-call failed; last log lines:" >&2
   tail -20 "$ERR" >&2
   exit 1
 fi
-cat "$OUT"
+python3 - "$OUT" <<'PY'
+import json, sys
+for line in open(sys.argv[1]):
+    line = line.strip()
+    if not line:
+        continue
+    msg = json.loads(line)
+    if msg.get("id") == 1:
+        print(line)
+        sys.exit(0)
+print("engine-call: no reply for request id 1", file=sys.stderr)
+sys.exit(1)
+PY
